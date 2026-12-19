@@ -1,0 +1,38 @@
+[package]
+name = "pinfer-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+arbitrary = { version = "1", features = ["derive"] }
+libfuzzer-sys = "0.4"
+pinfer-gguf = { path = "../crates/pinfer-gguf" }
+pinfer-tok = { path = "../crates/pinfer-tok" }
+
+# Not part of the main workspace: it needs nightly and sanitizer flags.
+[workspace]
+
+[[bin]]
+name = "gguf_parse"
+path = "fuzz_targets/gguf_parse.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "tok_encode"
+path = "fuzz_targets/tok_encode.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "tok_build"
+path = "fuzz_targets/tok_build.rs"
+test = false
+doc = false
+bench = false

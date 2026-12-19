@@ -1,0 +1,26 @@
+
+real	0m48.711s
+user	1m3.729s
+sys	0m4.265s
+ays vs gguf-dump --json --json-array
+# date: 2026-12-19T18:46:25Z  pinfer: pinfer 0.1.0 (isa: scalar)
+# gguf-py: 0.19.0
+qwen3-0.6b-bf16.gguf: OK
+qwen3-0.6b-f16.gguf: OK
+qwen3-0.6b-f32.gguf: OK
+qwen3-0.6b-q4_0.gguf: OK
+qwen3-0.6b-q8_0.gguf: OK
+qwen3-1.7b-bf16.gguf: OK
+qwen3-1.7b-f16.gguf: OK
+qwen3-1.7b-q4_0.gguf: OK
+qwen3-1.7b-q8_0.gguf: OK
+MATCH qwen3-0.6b-bf16.gguf: 43 metadata entries, 311 tensors, identical
+MATCH qwen3-0.6b-f16.gguf: 43 metadata entries, 311 tensors, identical
+MATCH qwen3-0.6b-f32.gguf: 43 metadata entries, 311 tensors, identical
+MATCH qwen3-0.6b-q4_0.gguf: 43 metadata entries, 311 tensors, identical
+MATCH qwen3-0.6b-q8_0.gguf: 43 metadata entries, 311 tensors, identical
+MATCH qwen3-1.7b-bf16.gguf: 43 metadata entries, 311 tensors, identical
+MATCH qwen3-1.7b-f16.gguf: 43 metadata entries, 311 tensors, identical
+MATCH qwen3-1.7b-q4_0.gguf: 43 metadata entries, 311 tensors, identical
+MATCH qwen3-1.7b-q8_0.gguf: 43 metadata entries, 311 tensors, identical
+MATCH synthetic.gguf: 30 metadata entries, 7 tensors, identical

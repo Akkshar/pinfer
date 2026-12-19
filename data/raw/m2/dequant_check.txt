@@ -1,0 +1,106 @@
+# dequant_check: pinfer-gguf dequantisation vs the gguf Python package, compared bit for bit
+# gguf-py 0.19.0, numpy 2.5.5, 2026-12-19T18:49:56Z
+
+## qwen3-0.6b-q8_0.gguf
+size: 804759680 bytes
+sha256: 4866b9f48947883b30022617755034b83bb851e23e51221a63f24c6761d5ec79
+reference dump: 311 tensors {'Q8_0': 198, 'F32': 113} in 19.0 s
+cargo test exit code: 0 (19.2 s)
+model: /home/akksh/pi-infer-work/gguf/qwen3-0.6b-q8_0.gguf
+    F32: 113 tensors, 65536 elements compared
+   Q8_0: 198 tensors, 751566848 elements compared
+  311 of 311 tensors compared, 0 failed
+
+## qwen3-0.6b-q4_0.gguf
+size: 428976256 bytes
+sha256: 56bc06107c31c0c2d3f8b8a23a86ae97ff67825511772826ad0eef3d057d66c0
+reference dump: 311 tensors {'Q4_0': 198, 'F32': 113} in 57.1 s
+cargo test exit code: 0 (12.4 s)
+model: /home/akksh/pi-infer-work/gguf/qwen3-0.6b-q4_0.gguf
+    F32: 113 tensors, 65536 elements compared
+   Q4_0: 198 tensors, 751566848 elements compared
+  311 of 311 tensors compared, 0 failed
+
+## qwen3-0.6b-f16.gguf
+size: 1509347712 bytes
+sha256: 74878aba1d10648eae3d6cfef822f8c59ce3217b3808b35fce2dd02d975952a2
+reference dump: 311 tensors {'F16': 198, 'F32': 113} in 33.3 s
+cargo test exit code: 0 (7.7 s)
+model: /home/akksh/pi-infer-work/gguf/qwen3-0.6b-f16.gguf
+    F16: 198 tensors, 751566848 elements compared
+    F32: 113 tensors, 65536 elements compared
+  311 of 311 tensors compared, 0 failed
+
+## qwen3-0.6b-bf16.gguf
+size: 1509347712 bytes
+sha256: d1d00d370d9f7d19673054e2860e62ee2897bb90eb1dd0cda72f54b519c24786
+reference dump: 311 tensors {'BF16': 198, 'F32': 113} in 53.1 s
+cargo test exit code: 0 (7.2 s)
+model: /home/akksh/pi-infer-work/gguf/qwen3-0.6b-bf16.gguf
+   BF16: 198 tensors, 751566848 elements compared
+    F32: 113 tensors, 65536 elements compared
+  311 of 311 tensors compared, 0 failed
+
+## qwen3-0.6b-f32.gguf
+size: 3012481408 bytes
+sha256: 783a7541cd8b9d65345bda9a6b03165b2b4a2bf95199747d0e0fed4f00d7bbde
+reference dump: 311 tensors {'F32': 311} in 24.9 s
+cargo test exit code: 0 (10.7 s)
+model: /home/akksh/pi-infer-work/gguf/qwen3-0.6b-f32.gguf
+    F32: 311 tensors, 751632384 elements compared
+  311 of 311 tensors compared, 0 failed
+
+## qwen3-1.7b-q8_0.gguf
+size: 2165045376 bytes
+sha256: 837f9c8bb0a1ff24f899b3fdb0978eb62f789a2b88713be54c4099cb886a6fd4
+reference dump: 311 tensors {'Q8_0': 198, 'F32': 113} in 78.2 s
+cargo test exit code: 0 (17.2 s)
+model: /home/akksh/pi-infer-work/gguf/qwen3-1.7b-q8_0.gguf
+    F32: 113 tensors, 123904 elements compared
+   Q8_0: 198 tensors, 2031616000 elements compared
+  311 of 311 tensors compared, 0 failed
+
+## qwen3-1.7b-q4_0.gguf
+size: 1149237376 bytes
+sha256: 537b105946889c2ca081c5c7f763649f83f65356aa0d30d0ee6efd785d889217
+reference dump: 311 tensors {'Q4_0': 198, 'F32': 113} in 79.1 s
+cargo test exit code: 0 (12.4 s)
+model: /home/akksh/pi-infer-work/gguf/qwen3-1.7b-q4_0.gguf
+    F32: 113 tensors, 123904 elements compared
+   Q4_0: 198 tensors, 2031616000 elements compared
+  311 of 311 tensors compared, 0 failed
+
+## qwen3-1.7b-f16.gguf
+size: 4069679488 bytes
+sha256: fc14489d533f56104b2285b9e1a328d88edb1813b3d99ed94a8d619f5ba61738
+reference dump: 311 tensors {'F16': 198, 'F32': 113} in 75.6 s
+cargo test exit code: 0 (12.1 s)
+model: /home/akksh/pi-infer-work/gguf/qwen3-1.7b-f16.gguf
+    F16: 198 tensors, 2031616000 elements compared
+    F32: 113 tensors, 123904 elements compared
+  311 of 311 tensors compared, 0 failed
+
+## qwen3-1.7b-bf16.gguf
+size: 4069679488 bytes
+sha256: 7b147f8d7b909659bccc3c3aa27be7185166aa33ae2ac985e99dcdbb3b88a74f
+reference dump: 311 tensors {'BF16': 198, 'F32': 113} in 89.1 s
+cargo test exit code: 0 (16.4 s)
+model: /home/akksh/pi-infer-work/gguf/qwen3-1.7b-bf16.gguf
+   BF16: 198 tensors, 2031616000 elements compared
+    F32: 113 tensors, 123904 elements compared
+  311 of 311 tensors compared, 0 failed
+
+## synthetic.gguf
+size: 4768 bytes
+sha256: f03f0d699bae504dc93d818a4556942cd365d5dd207ad7af0352cae9f43f7bed
+reference dump: 7 tensors {'F32': 3, 'F16': 1, 'BF16': 1, 'Q8_0': 1, 'Q4_0': 1} in 0.1 s
+cargo test exit code: 0 (0.2 s)
+model: /home/akksh/pi-infer-work/dequant-refs/synthetic.gguf
+   BF16: 1 tensors, 320 elements compared
+    F16: 1 tensors, 320 elements compared
+    F32: 3 tensors, 408 elements compared
+   Q4_0: 1 tensors, 320 elements compared
+   Q8_0: 1 tensors, 320 elements compared
+  7 of 7 tensors compared, 0 failed
+
+RESULT: all tensors bit-identical

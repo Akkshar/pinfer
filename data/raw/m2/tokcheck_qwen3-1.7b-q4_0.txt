@@ -1,0 +1,28 @@
+# tokcheck: pinfer tokenize vs HF tokenizers
+# tokenizers 0.23.3, python 3.12.3, 2026-12-19T19:02:00Z
+gguf: qwen3-1.7b-q4_0.gguf sha256 537b105946889c2ca081c5c7f763649f83f65356aa0d30d0ee6efd785d889217
+tokenizer.json: sha256 aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4
+wikitext: wiki.test.raw sha256 173c87a53759e0201f33e0ccf978e510c2042d7f2cb78229d9a50d79b9e7dd08 (1290590 bytes)
+items: 9369 = 4359 wikitext + 260 edge + 4750 random (seed 20261220); HF 1.2 s, pinfer 0.4 s
+wikitext full: 299078 tokens
+total tokens compared: 742095
+
+strict  (HF without the NFC normalizer): 9369/9369 identical
+default (HF as shipped, NFC): 9233/9369 identical; 136 items are changed by NFC, 136 differ
+  differs only because NFC rewrites the text: [unicode spaces]
+  differs only because NFC rewrites the text: [combining marks]
+  differs only because NFC rewrites the text: [hangul jamo]
+  differs only because NFC rewrites the text: [angstrom/ohm]
+  differs only because NFC rewrites the text: [random text 14]
+  differs only because NFC rewrites the text: [random text 59]
+  differs only because NFC rewrites the text: [random text 105]
+  differs only because NFC rewrites the text: [random text 113]
+  differs only because NFC rewrites the text: [random text 133]
+  differs only because NFC rewrites the text: [random text 138]
+  differs only because NFC rewrites the text: [random text 192]
+  differs only because NFC rewrites the text: [random text 195]
+  ... and 124 more such items (all inputs that are not NFC)
+decode: pinfer decode == HF decode on 9369/9369 id lists
+round trip: decode(encode(x)) == x on 9369/9369 items (invalid UTF-8 compared after errors='replace')
+
+RESULT: PASS

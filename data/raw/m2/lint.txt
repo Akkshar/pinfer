@@ -1,0 +1,12 @@
+## cargo fmt --all --check
+fmt: clean
+## clippy x86_64 (-D warnings)
+    Checking pinfer-cli v0.1.0 (/home/akksh/pi-infer-m2/crates/pinfer-cli)
+    Checking membw v0.1.0 (/home/akksh/pi-infer-m2/tools/membw)
+    Checking peakops v0.1.0 (/home/akksh/pi-infer-m2/tools/peakops)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 40.10s
+## clippy aarch64-unknown-linux-musl (-D warnings)
+    Checking pinfer-gguf v0.1.0 (/home/akksh/pi-infer-m2/crates/pinfer-gguf)
+    Checking pinfer-tok v0.1.0 (/home/akksh/pi-infer-m2/crates/pinfer-tok)
+    Checking pinfer-cli v0.1.0 (/home/akksh/pi-infer-m2/crates/pinfer-cli)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 7.15s

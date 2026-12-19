@@ -11,3 +11,8 @@ target/
 .venv/
 __pycache__/
 .pytest_cache/
+
+# cargo-fuzz
+fuzz/target/
+fuzz/artifacts/
+fuzz/corpus/

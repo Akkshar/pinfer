@@ -7,6 +7,9 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  schedule:
+    # fuzz-weekly (PLAN.md §5.2): Mondays 03:00 UTC. Only that job runs on a schedule.
+    - cron: "0 3 * * 1"
 
 permissions:
   contents: read
@@ -21,6 +24,7 @@ env:
 
 jobs:
   lint:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -37,6 +41,7 @@ jobs:
       - run: cargo clippy --workspace --all-targets --locked --target aarch64-unknown-linux-musl -- -D warnings
 
   test-x86:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -53,6 +58,8 @@ jobs:
         with:
           enable-cache: true
           cache-dependency-glob: harness/uv.lock
+      - name: Build pinfer for the harness parity tests (inspect vs gguf-dump)
+        run: cargo build --locked -p pinfer-cli
       - name: Harness tests
         working-directory: harness
         run: |
@@ -60,6 +67,7 @@ jobs:
           uv run --frozen pytest -q
 
   test-a76-qemu:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -78,3 +86,39 @@ jobs:
         run: cargo test --workspace --locked --target aarch64-unknown-linux-musl
         env:
           PINFER_ISA: scalar
+
+  # PLAN.md §5.2: 10 minutes per target. Long runs are local (WSL, nightly).
+  fuzz-weekly:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [gguf_parse, tok_encode, tok_build]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install nightly (cargo-fuzz needs sanitizer flags)
+        run: rustup toolchain install nightly --profile minimal
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: fuzz
+      - name: Install cargo-fuzz
+        run: cargo +nightly install cargo-fuzz --locked
+      - name: Seed corpus (synthetic GGUF from the harness)
+        if: matrix.target == 'gguf_parse'
+        run: |
+          python3 -m venv "$RUNNER_TEMP/seedenv"
+          "$RUNNER_TEMP/seedenv/bin/pip" install --quiet gguf==0.19.0 numpy==2.5.5
+          PYTHON="$RUNNER_TEMP/seedenv/bin/python" fuzz/seed.sh
+      - name: Fuzz ${{ matrix.target }} for 10 minutes
+        run: >
+          cargo +nightly fuzz run ${{ matrix.target }} --
+          -max_total_time=600 -rss_limit_mb=2048 -print_final_stats=1
+          ${{ matrix.target == 'gguf_parse' && '-dict=fuzz/gguf.dict' || '' }}
+      - name: Keep the failing input
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fuzz-${{ matrix.target }}-crash
+          path: fuzz/artifacts/${{ matrix.target }}/

@@ -1,0 +1,36 @@
+## qemu: qemu-aarch64 version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.20); runner: -cpu cortex-a76
+## cargo test --workspace --locked --target aarch64-unknown-linux-musl
+     Running unittests src/main.rs (target/aarch64-unknown-linux-musl/debug/deps/membw-94060d7465ae5a6e)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+     Running unittests src/main.rs (target/aarch64-unknown-linux-musl/debug/deps/peakops-fb12ab3f7939adf9)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+     Running unittests src/main.rs (target/aarch64-unknown-linux-musl/debug/deps/pinfer-193c3b91fc6b048a)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+     Running unittests src/lib.rs (target/aarch64-unknown-linux-musl/debug/deps/pinfer_gguf-e7f81376219783d8)
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.46s
+     Running tests/reference.rs (target/aarch64-unknown-linux-musl/debug/deps/reference-c193dca1ba5e4384)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+     Running unittests src/lib.rs (target/aarch64-unknown-linux-musl/debug/deps/pinfer_kernels-79e7295cb5fc70b6)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+     Running unittests src/lib.rs (target/aarch64-unknown-linux-musl/debug/deps/pinfer_lab-7f52d8911794156a)
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.60s
+     Running unittests src/main.rs (target/aarch64-unknown-linux-musl/debug/deps/pinfer_lab-4acb8c0fac88288e)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/bin/pinfer-measure.rs (target/aarch64-unknown-linux-musl/debug/deps/pinfer_measure-68ba08328151090b)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/lib.rs (target/aarch64-unknown-linux-musl/debug/deps/pinfer_model-5aeccec0237d56b2)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/lib.rs (target/aarch64-unknown-linux-musl/debug/deps/pinfer_pool-1f08a6162315528b)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/lib.rs (target/aarch64-unknown-linux-musl/debug/deps/pinfer_sample-1e96be86d7d2c1b2)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/lib.rs (target/aarch64-unknown-linux-musl/debug/deps/pinfer_tok-09d49041c4ae0f0b)
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.92s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+QEMUDONE

@@ -16,4 +16,8 @@ name = "pinfer"
 path = "src/main.rs"
 
 [dependencies]
+clap = { version = "4", features = ["derive"] }
+pinfer-gguf = { path = "../pinfer-gguf" }
 pinfer-kernels = { path = "../pinfer-kernels" }
+pinfer-tok = { version = "0.1.0", path = "../pinfer-tok" }
+serde_json = { version = "1", features = ["preserve_order"] }
