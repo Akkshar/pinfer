@@ -1,0 +1,39 @@
+# Functional smoke of the runner: one short run, no benchmode, no ceilings.
+# Usable at night (seconds, fan untouched). Never data.
+[campaign]
+name = "smoke-m1"
+kind = "pilot"
+description = "runner smoke: one llama-bench run, pp32 + tg8"
+n = 1
+order_seed = 1
+max_block_minutes = 10
+run_timeout_s = 300
+max_attempts = 1
+session_warmups = 0
+
+[gates]
+# Relaxed: no benchmode means the ondemand governor and an idle-speed fan.
+start_temp_c = 70.0
+cooldown_cap_s = 30
+canary_min_ghz = 1.0
+min_sample_clock_ghz = 0.0
+
+[matrix]
+threads = [4]
+tests = ["pp32", "tg8"]
+
+[[engine]]
+name = "llama-pthread"
+kind = "llama-bench"
+bin = "~/pi-infer/llama.cpp/build-pthread/bin/llama-bench"
+build = "llama.cpp b13385, GGML_OPENMP=OFF (pthread), GGML_NATIVE=ON, Release; pi/build-llama.sh"
+# The runner adds -C <mask of the T CPUs> --cpu-strict 1 and pins the process.
+pinning = "cpumask"
+args = ["-fa", "on", "-ctk", "f16", "-ctv", "f16", "-b", "2048", "-ub", "512", "-r", "1"]
+
+[[model]]
+name = "qwen3-0.6b-q4_0"
+file = "~/pi-infer/models/qwen3-0.6b-q4_0.gguf"
+sha256 = "56bc06107c31c0c2d3f8b8a23a86ae97ff67825511772826ad0eef3d057d66c0"
+size = 428976256
+quant = "Q4_0"

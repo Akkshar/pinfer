@@ -265,7 +265,7 @@ Caches: L1d 64 KiB, L2 512 KiB per core, L3 2 MiB shared, 64 B lines. Pages are 
 | **pp N** (prompt tok/s) | Process N prompt tokens (N=512, ubatch 512) from an empty context; tok/s = N ÷ wall time. Logits for the last token only. Same as `llama-bench -p 512`. | `pinfer bench`, `llama-bench -o jsonl` |
 | **tg N** (generation tok/s) | Decode N tokens one at a time from depth d (d=0 and d=2048), fixed token IDs, sampling excluded. Same as `llama-bench -n 128 -d d`. Sampling cost is reported separately. | same |
 | Load time | exec → first token ready, with a warm page cache. Cold-cache load once per campaign. | `pinfer-measure` |
-| Memory | Peak RSS (VmHWM, `ru_maxrss`), and anon vs file RSS from `/proc/pid/smaps_rollup` sampled every 50 ms | `pinfer-measure` (fork/exec wrapper, works for both engines) |
+| Memory | Peak RSS (VmHWM, `ru_maxrss`), and anon vs file RSS from `/proc/pid/statm` sampled every 50 ms (M1: statm instead of `smaps_rollup`, cheaper per sample) | `pinfer-measure` (fork/exec wrapper, works for both engines) |
 | PMU | cycles, instructions, BUS_ACCESS (0x19), L2D/L3D refills, via `perf_event_open` on the child (inherited, user-space only; `perf_event_paranoid=2` allows this) | `pinfer-measure` |
 | DRAM bytes/token | (bus accesses or L3 refills × 64 B) ÷ tokens. **Calibrated in M1** against `membw`, whose traffic is known. | derived |
 | Ceilings | Read-only / copy / triad bandwidth, NEON, T=1..4, working sets 16 KiB → 1 GiB (L1/L2/L3/DRAM plateaus); SDOT (vector and by-element), FMLA f32/f16 peak throughput, T=1..4 | `tools/membw`, `tools/peakops` |
@@ -297,14 +297,14 @@ The Pi has a fan on the PWM header (`pwm-fan`, states 0–4, trips at 50 / 60 / 
   3. the temperature reached ≥ 68 °C;
   4. the start temperature was > 55 °C (the runner waits for ≤ 55 °C before starting, with a 10-minute cap);
   5. the clock canary (a fixed dependent-add loop timed before and after each run) shows < 2.35 GHz effective;
-  6. loadavg > 0.5 or an unexpected process > 5 % CPU at the start.
+  6. loadavg > 0.5 or an unexpected process > 5 % CPU at the start. *(M1: busy CPUs over a 2 s `/proc/stat` window > 0.5 instead of loadavg, which includes our own previous run; loadavg is recorded. Also added: any 1 Hz `measure_clock arm` sample < 2.35 GHz. Exact rules: `docs/METHOD.md` §2.)*
 - **Environment:** room AC/fan setting noted in the manifest and kept constant (a lesson from an earlier project); no ssh traffic during runs (the runner is Pi-side and detached).
 
 ### 4.4 Repeatability rules
 
 1. **The lock.** Every timed run and every build that uses more than one core for more than a minute holds `~/pi-lock` (protocol in §7.3). Nothing pi-infer runs is timed without it.
 2. **A frozen campaign spec.** `campaigns/<name>.toml` lists engines, builds, models (sha256), tests, thread counts, CPU sets, N and order seed. It is committed **before** the campaign runs; the runner refuses to start on a dirty spec. The analysis rule (§4.6) is in `docs/METHOD.md`, also committed before the campaign.
-3. **Warm-up.** One discarded warm-up run per (engine, model, threads) block. The page cache is warm; the model's sha256 is verified at campaign start (another project power-cuts the Pi, so files can rot).
+3. **Warm-up.** One discarded warm-up run per (engine, model, threads) block. *(M1: interleaving leaves no blocks, so it is one discarded run per session plus llama-bench's own warm-up; `docs/METHOD.md` §1.)* The page cache is warm; the model's sha256 is verified at campaign start (another project power-cuts the Pi, so files can rot).
 4. **N = 10 valid runs per cell.** Engines are **interleaved in randomised blocks** (seeded), not "all A then all B", so drift hits both engines equally.
 5. **Same day, same boot.** Ceilings (`membw`, `peakops`) are re-measured at the start and end of each campaign. A > 3 % change between start and end flags the campaign.
 6. **Statistics.** Median + IQR per cell. The engine ratio is reported as the **ratio of medians with a bootstrap 95 % CI** (10,000 resamples, percentile method).
