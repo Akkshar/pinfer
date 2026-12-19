@@ -326,7 +326,12 @@ def render_md(manifest: dict, runs: list[dict], rows: list[dict], ceil: list[dic
         L.append("")
     drift = ceiling_drift(ceil)
     L += ["## Ceiling drift (start vs end of session, > 3 % flags the campaign)", ""]
-    L += [f"- **FLAG** {d}" for d in drift] if drift else ["- none over 3 %" if ceil else "- no ceilings recorded"]
+    if not ceil:
+        L.append("- no ceilings recorded")
+    elif not any("-end-" in r.get("_file", "") for r in ceil):
+        L.append("- not checked: no end-of-session ceilings (the session stopped before them)")
+    else:
+        L += [f"- **FLAG** {d}" for d in drift] if drift else ["- none over 3 %"]
     L.append("")
     L += ["## W2 done test (PLAN.md §6.1)", ""] + [f"- {c}" for c in done_checks(rows, membw, peak)] + [""]
     return "\n".join(L)

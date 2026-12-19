@@ -113,6 +113,7 @@ def test_build_writes_csv_and_md_with_pilot_banner_and_done_checks(tmp_path, run
     assert "PILOT, not the baseline" in md
     assert "membw read T=1 512 MiB: 13.60 GB/s" in md and "PASS" in md
     assert "peakops sdot T=1: 153.4 GOP/s per core" in md
+    assert "not checked: no end-of-session ceilings" in md
     # Best tg for 0.6B Q4_0 is pthread at 25.5 tok/s: within ±25 % of 25.
     assert "25.5 tok/s vs ~25.0" in md
     assert "| tg128 | 2 | 11.50 [10.75–12.25] (4) | 25.50 [24.75–26.25] (4) | llama-pthread |" in md
