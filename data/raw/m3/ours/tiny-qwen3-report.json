@@ -1,0 +1,167 @@
+{
+  "limit": 1e-06,
+  "ref": "/home/akksh/pi-infer-work/fixtures/tiny-qwen3/golden",
+  "got": "/home/akksh/pi-infer-work/m3-out/tiny-qwen3",
+  "missing_prompts": [],
+  "prompts": [
+    {
+      "id": "chat",
+      "failures": [],
+      "n_tokens": 11,
+      "logits_nmse_max": 3.734992654215487e-13,
+      "logits_nmse_mean": 2.6270820343762805e-13,
+      "logits_nmse_worst_position": 3,
+      "logits_positions_over_limit": 0,
+      "top1_mismatches": 0,
+      "top1_min_ref_margin": 0.027017593383789062,
+      "stages": [
+        {
+          "stage": 0,
+          "nmse": 0.0,
+          "nmse_max_position": 0.0
+        },
+        {
+          "stage": 1,
+          "nmse": 1.3781427511244647e-13,
+          "nmse_max_position": 2.1513191723855027e-13
+        },
+        {
+          "stage": 2,
+          "nmse": 2.2402381210810773e-13,
+          "nmse_max_position": 3.1175850255847824e-13
+        },
+        {
+          "stage": 3,
+          "nmse": 2.3585088972809495e-13,
+          "nmse_max_position": 3.446363320468312e-13
+        }
+      ],
+      "greedy_tokens": 16,
+      "greedy_identical": true,
+      "decode_topk_nmse_max": 4.501173110648099e-14,
+      "decode_steps_over_limit": 0,
+      "pass": true
+    },
+    {
+      "id": "code",
+      "failures": [],
+      "n_tokens": 9,
+      "logits_nmse_max": 4.342139643430176e-13,
+      "logits_nmse_mean": 2.431110663723541e-13,
+      "logits_nmse_worst_position": 5,
+      "logits_positions_over_limit": 0,
+      "top1_mismatches": 0,
+      "top1_min_ref_margin": 0.018796920776367188,
+      "stages": [
+        {
+          "stage": 0,
+          "nmse": 0.0,
+          "nmse_max_position": 0.0
+        },
+        {
+          "stage": 1,
+          "nmse": 1.1266787054244447e-13,
+          "nmse_max_position": 2.482019188629371e-13
+        },
+        {
+          "stage": 2,
+          "nmse": 2.026454611472647e-13,
+          "nmse_max_position": 4.4094950377493735e-13
+        },
+        {
+          "stage": 3,
+          "nmse": 2.1889890748012749e-13,
+          "nmse_max_position": 4.049594649417354e-13
+        }
+      ],
+      "greedy_tokens": 16,
+      "greedy_identical": true,
+      "decode_topk_nmse_max": 2.3992783258217488e-14,
+      "decode_steps_over_limit": 0,
+      "pass": true
+    },
+    {
+      "id": "cjk",
+      "failures": [],
+      "n_tokens": 6,
+      "logits_nmse_max": 3.8694957205858713e-13,
+      "logits_nmse_mean": 2.7352914493847346e-13,
+      "logits_nmse_worst_position": 3,
+      "logits_positions_over_limit": 0,
+      "top1_mismatches": 0,
+      "top1_min_ref_margin": 0.070648193359375,
+      "stages": [
+        {
+          "stage": 0,
+          "nmse": 0.0,
+          "nmse_max_position": 0.0
+        },
+        {
+          "stage": 1,
+          "nmse": 1.5901955113773966e-13,
+          "nmse_max_position": 2.3724188297254706e-13
+        },
+        {
+          "stage": 2,
+          "nmse": 2.575524962295271e-13,
+          "nmse_max_position": 3.956617480380901e-13
+        },
+        {
+          "stage": 3,
+          "nmse": 2.442912639236214e-13,
+          "nmse_max_position": 3.592305893814832e-13
+        }
+      ],
+      "greedy_tokens": 16,
+      "greedy_identical": true,
+      "decode_topk_nmse_max": 3.7352040622579974e-14,
+      "decode_steps_over_limit": 0,
+      "pass": true
+    },
+    {
+      "id": "digits",
+      "failures": [],
+      "n_tokens": 27,
+      "logits_nmse_max": 4.1231144212196125e-13,
+      "logits_nmse_mean": 2.7622251260691304e-13,
+      "logits_nmse_worst_position": 19,
+      "logits_positions_over_limit": 0,
+      "top1_mismatches": 0,
+      "top1_min_ref_margin": 0.024478912353515625,
+      "stages": [
+        {
+          "stage": 0,
+          "nmse": 0.0,
+          "nmse_max_position": 0.0
+        },
+        {
+          "stage": 1,
+          "nmse": 1.5761498337515714e-13,
+          "nmse_max_position": 3.3276312007742634e-13
+        },
+        {
+          "stage": 2,
+          "nmse": 2.4157754119508987e-13,
+          "nmse_max_position": 4.234238620483952e-13
+        },
+        {
+          "stage": 3,
+          "nmse": 2.5040126493255e-13,
+          "nmse_max_position": 3.8792064827452255e-13
+        }
+      ],
+      "greedy_tokens": 16,
+      "greedy_identical": true,
+      "decode_topk_nmse_max": 4.233320475216164e-14,
+      "decode_steps_over_limit": 0,
+      "pass": true
+    }
+  ],
+  "worst_stage_nmse": [
+    0.0,
+    1.5901955113773966e-13,
+    2.575524962295271e-13,
+    2.5040126493255e-13
+  ],
+  "pass": true
+}

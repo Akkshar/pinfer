@@ -1,0 +1,22 @@
+{
+ "description": "M3 CI golden prompts for the tiny random Qwen3 (4 prompts, 16 greedy tokens).",
+ "greedy_new_tokens": 16,
+ "prompts": [
+  {
+   "id": "chat",
+   "text": "<|im_start|>user\nHello there!<|im_end|>\n<|im_start|>assistant\n"
+  },
+  {
+   "id": "code",
+   "text": "fn main() { println!(\"hi\"); }\n"
+  },
+  {
+   "id": "cjk",
+   "text": "你好，世界。こんにちは。"
+  },
+  {
+   "id": "digits",
+   "text": "In 2026, 12345 + 6789 = 19134."
+  }
+ ]
+}

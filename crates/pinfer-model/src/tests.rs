@@ -1,0 +1,684 @@
+//! Unit tests. The forward pass is checked against an independent naive f64
+//! implementation (written the Hugging Face way: explicit matrices,
+//! `rotate_half`, repeated KV heads) on small random models; the real
+//! reference is the HF golden harness (`tests/golden.rs`).
+
+use std::collections::HashMap;
+
+use pinfer_gguf::{GgmlType, GgufBuilder, Value, dequantize};
+
+use crate::generate::{argmax, greedy_continue, top_k};
+use crate::ops::{RopeTable, dot, rmsnorm, rope, silu, softmax};
+use crate::{Error, LogitsAt, Model, RopeKind, Taps};
+
+// ---------------------------------------------------------------- fixtures
+
+struct Rng(u64);
+
+impl Rng {
+    fn next(&mut self) -> f32 {
+        // xorshift64*, mapped to [-1, 1).
+        self.0 ^= self.0 >> 12;
+        self.0 ^= self.0 << 25;
+        self.0 ^= self.0 >> 27;
+        let r = self.0.wrapping_mul(0x2545_F491_4F6C_DD1D) >> 40;
+        (r as f32 / (1u64 << 24) as f32) * 2.0 - 1.0
+    }
+}
+
+#[derive(Clone)]
+struct Tiny {
+    arch: &'static str,
+    n_layers: usize,
+    n_embd: usize,
+    n_ff: usize,
+    n_head: usize,
+    n_kv: usize,
+    head_dim: usize,
+    vocab: usize,
+    theta: f32,
+    eps: f32,
+    tied: bool,
+}
+
+impl Tiny {
+    fn qwen3() -> Tiny {
+        Tiny {
+            arch: "qwen3",
+            n_layers: 2,
+            n_embd: 32,
+            n_ff: 64,
+            n_head: 4,
+            n_kv: 2,
+            head_dim: 16, // not n_embd / n_head: Qwen3 decouples them
+            vocab: 50,
+            theta: 1_000_000.0,
+            eps: 1e-6,
+            tied: true,
+        }
+    }
+
+    fn llama() -> Tiny {
+        Tiny {
+            arch: "llama",
+            head_dim: 8,
+            theta: 10_000.0,
+            eps: 1e-5,
+            ..Tiny::qwen3()
+        }
+    }
+
+    fn qk_norm(&self) -> bool {
+        self.arch == "qwen3"
+    }
+
+    fn q_dim(&self) -> usize {
+        self.n_head * self.head_dim
+    }
+
+    fn kv_dim(&self) -> usize {
+        self.n_kv * self.head_dim
+    }
+
+    /// Names, `[rows][cols]` shapes and random values of every tensor.
+    fn weights(&self, seed: u64) -> Vec<(String, usize, usize, Vec<f32>)> {
+        let mut rng = Rng(seed | 1);
+        let mut out = Vec::new();
+        let mut add = |name: String, rows: usize, cols: usize, norm: bool| {
+            let v: Vec<f32> = (0..rows * cols)
+                .map(|_| {
+                    let r = rng.next();
+                    if norm { 1.0 + 0.3 * r } else { 0.35 * r }
+                })
+                .collect();
+            out.push((name, rows, cols, v));
+        };
+        add("token_embd.weight".into(), self.vocab, self.n_embd, false);
+        add("output_norm.weight".into(), 1, self.n_embd, true);
+        if !self.tied {
+            add("output.weight".into(), self.vocab, self.n_embd, false);
+        }
+        for l in 0..self.n_layers {
+            let n = |s: &str| format!("blk.{l}.{s}.weight");
+            add(n("attn_norm"), 1, self.n_embd, true);
+            add(n("attn_q"), self.q_dim(), self.n_embd, false);
+            add(n("attn_k"), self.kv_dim(), self.n_embd, false);
+            add(n("attn_v"), self.kv_dim(), self.n_embd, false);
+            add(n("attn_output"), self.n_embd, self.q_dim(), false);
+            if self.qk_norm() {
+                add(n("attn_q_norm"), 1, self.head_dim, true);
+                add(n("attn_k_norm"), 1, self.head_dim, true);
+            }
+            add(n("ffn_norm"), 1, self.n_embd, true);
+            add(n("ffn_gate"), self.n_ff, self.n_embd, false);
+            add(n("ffn_up"), self.n_ff, self.n_embd, false);
+            add(n("ffn_down"), self.n_embd, self.n_ff, false);
+        }
+        out
+    }
+
+    fn builder(&self) -> GgufBuilder {
+        let p = self.arch;
+        let u = |v: usize| Value::U32(v as u32);
+        GgufBuilder::new()
+            .kv("general.architecture", Value::Str(p.into()))
+            .kv(&format!("{p}.block_count"), u(self.n_layers))
+            .kv(&format!("{p}.embedding_length"), u(self.n_embd))
+            .kv(&format!("{p}.feed_forward_length"), u(self.n_ff))
+            .kv(&format!("{p}.attention.head_count"), u(self.n_head))
+            .kv(&format!("{p}.attention.head_count_kv"), u(self.n_kv))
+            .kv(&format!("{p}.attention.key_length"), u(self.head_dim))
+            .kv(&format!("{p}.attention.value_length"), u(self.head_dim))
+            .kv(
+                &format!("{p}.attention.layer_norm_rms_epsilon"),
+                Value::F32(self.eps),
+            )
+            .kv(&format!("{p}.rope.freq_base"), Value::F32(self.theta))
+            .kv(&format!("{p}.context_length"), u(128))
+    }
+
+    /// The GGUF bytes with every matrix stored as `ty` (norms stay F32).
+    fn gguf(&self, seed: u64, ty: GgmlType) -> Vec<u8> {
+        let mut b = self.builder();
+        for (name, rows, cols, v) in self.weights(seed) {
+            let is_norm = rows == 1;
+            if is_norm {
+                b = b.tensor(&name, &[cols as u64], GgmlType::F32, f32_bytes(&v));
+            } else if ty == GgmlType::F32 {
+                b = b.tensor(&name, &[cols as u64, rows as u64], ty, f32_bytes(&v));
+            } else {
+                b = b.tensor(&name, &[cols as u64, rows as u64], ty, quantize_q8_0(&v));
+            }
+        }
+        b.build()
+    }
+}
+
+fn f32_bytes(v: &[f32]) -> Vec<u8> {
+    v.iter().flat_map(|x| x.to_le_bytes()).collect()
+}
+
+/// A plain Q8_0 quantiser (scale = max|x| / 127, round to nearest).
+fn quantize_q8_0(v: &[f32]) -> Vec<u8> {
+    let mut out = Vec::new();
+    for blk in v.as_chunks::<32>().0 {
+        let amax = blk.iter().fold(0f32, |m, x| m.max(x.abs()));
+        let d = amax / 127.0;
+        let inv = if d == 0.0 { 0.0 } else { 1.0 / d };
+        out.extend_from_slice(&half::f16::from_f32(d).to_bits().to_le_bytes());
+        out.extend(blk.iter().map(|x| (x * inv).round() as i8 as u8));
+    }
+    out
+}
+
+fn model(t: &Tiny, seed: u64, ty: GgmlType) -> Model {
+    Model::from_bytes(t.gguf(seed, ty)).unwrap()
+}
+
+// ------------------------------------------------- the naive f64 reference
+
+type Mat64 = Vec<Vec<f64>>;
+
+struct Naive {
+    t: Tiny,
+    w: HashMap<String, (usize, usize, Vec<f64>)>,
+}
+
+impl Naive {
+    fn new(t: &Tiny, weights: Vec<(String, usize, usize, Vec<f32>)>) -> Naive {
+        let w = weights
+            .into_iter()
+            .map(|(n, r, c, v)| (n, (r, c, v.into_iter().map(f64::from).collect())))
+            .collect();
+        Naive { t: t.clone(), w }
+    }
+
+    fn matvec(&self, name: &str, x: &[f64]) -> Vec<f64> {
+        let (rows, cols, v) = &self.w[name];
+        assert_eq!(*cols, x.len(), "{name}");
+        (0..*rows)
+            .map(|r| (0..*cols).map(|c| v[r * cols + c] * x[c]).sum())
+            .collect()
+    }
+
+    fn norm(&self, name: &str, x: &[f64]) -> Vec<f64> {
+        let g = &self.w[name].2;
+        let ms = x.iter().map(|v| v * v).sum::<f64>() / x.len() as f64;
+        let r = 1.0 / (ms + f64::from(self.t.eps)).sqrt();
+        x.iter().zip(g).map(|(v, g)| g * (v * r)).collect()
+    }
+
+    /// RoPE of one head at `pos`, the Hugging Face way for NeoX (`x * cos +
+    /// rotate_half(x) * sin` over the full vector) and by explicit pairs for
+    /// the interleaved layout.
+    fn rope(&self, x: &[f64], pos: usize) -> Vec<f64> {
+        let d = x.len();
+        let half = d / 2;
+        let ang = |i: usize| pos as f64 * f64::from(self.t.theta).powf(-2.0 * i as f64 / d as f64);
+        if self.t.arch == "qwen3" {
+            let rot: Vec<f64> = x[half..]
+                .iter()
+                .map(|v| -v)
+                .chain(x[..half].iter().copied())
+                .collect();
+            (0..d)
+                .map(|j| x[j] * ang(j % half).cos() + rot[j] * ang(j % half).sin())
+                .collect()
+        } else {
+            let mut out = vec![0.0; d];
+            for i in 0..half {
+                let (c, s) = (ang(i).cos(), ang(i).sin());
+                out[2 * i] = x[2 * i] * c - x[2 * i + 1] * s;
+                out[2 * i + 1] = x[2 * i] * s + x[2 * i + 1] * c;
+            }
+            out
+        }
+    }
+
+    /// Logits at every position.
+    fn forward(&self, tokens: &[u32]) -> Mat64 {
+        let t = &self.t;
+        let (hd, group) = (t.head_dim, t.n_head / t.n_kv);
+        let embd = &self.w["token_embd.weight"];
+        let mut x: Mat64 = tokens
+            .iter()
+            .map(|&tok| embd.2[tok as usize * embd.1..(tok as usize + 1) * embd.1].to_vec())
+            .collect();
+        for l in 0..t.n_layers {
+            let n = |s: &str| format!("blk.{l}.{s}.weight");
+            let (mut qs, mut ks, mut vs) = (Vec::new(), Vec::new(), Vec::new());
+            for (pos, xi) in x.iter().enumerate() {
+                let h = self.norm(&n("attn_norm"), xi);
+                let (q, k, v) = (
+                    self.matvec(&n("attn_q"), &h),
+                    self.matvec(&n("attn_k"), &h),
+                    self.matvec(&n("attn_v"), &h),
+                );
+                let prep = |m: Vec<f64>, norm: &str| -> Vec<Vec<f64>> {
+                    m.chunks(hd)
+                        .map(|head| {
+                            let head = if t.qk_norm() {
+                                self.norm(&n(norm), head)
+                            } else {
+                                head.to_vec()
+                            };
+                            self.rope(&head, pos)
+                        })
+                        .collect()
+                };
+                qs.push(prep(q, "attn_q_norm"));
+                ks.push(prep(k, "attn_k_norm"));
+                vs.push(v.chunks(hd).map(<[f64]>::to_vec).collect::<Vec<_>>());
+            }
+            for i in 0..x.len() {
+                let mut cat = Vec::new();
+                for (h, qh) in qs[i].iter().enumerate() {
+                    let kvh = h / group;
+                    let mut s: Vec<f64> = (0..=i)
+                        .map(|j| {
+                            qh.iter().zip(&ks[j][kvh]).map(|(a, b)| a * b).sum::<f64>()
+                                / (hd as f64).sqrt()
+                        })
+                        .collect();
+                    let m = s.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+                    s.iter_mut().for_each(|v| *v = (*v - m).exp());
+                    let z: f64 = s.iter().sum();
+                    cat.extend((0..hd).map(|d| {
+                        s.iter()
+                            .zip(&vs)
+                            .map(|(sj, vj)| sj / z * vj[kvh][d])
+                            .sum::<f64>()
+                    }));
+                }
+                let o = self.matvec(&n("attn_output"), &cat);
+                x[i].iter_mut().zip(&o).for_each(|(a, b)| *a += b);
+                let h = self.norm(&n("ffn_norm"), &x[i]);
+                let (g, u) = (
+                    self.matvec(&n("ffn_gate"), &h),
+                    self.matvec(&n("ffn_up"), &h),
+                );
+                let act: Vec<f64> = g
+                    .iter()
+                    .zip(&u)
+                    .map(|(g, u)| g / (1.0 + (-g).exp()) * u)
+                    .collect();
+                let d = self.matvec(&n("ffn_down"), &act);
+                x[i].iter_mut().zip(&d).for_each(|(a, b)| *a += b);
+            }
+        }
+        let head = if t.tied {
+            "token_embd.weight"
+        } else {
+            "output.weight"
+        };
+        x.iter()
+            .map(|xi| {
+                let h = self.norm("output_norm.weight", xi);
+                let (rows, _, v) = &self.w[head];
+                (0..*rows)
+                    .map(|r| {
+                        v[r * h.len()..(r + 1) * h.len()]
+                            .iter()
+                            .zip(&h)
+                            .map(|(a, b)| a * b)
+                            .sum()
+                    })
+                    .collect()
+            })
+            .collect()
+    }
+}
+
+fn nmse(got: &[f32], want: &[f64]) -> f64 {
+    let num: f64 = got
+        .iter()
+        .zip(want)
+        .map(|(&a, &b)| (f64::from(a) - b).powi(2))
+        .sum();
+    let den: f64 = want.iter().map(|b| b * b).sum();
+    num / den
+}
+
+const PROMPT: [u32; 7] = [3, 17, 49, 0, 22, 22, 8];
+
+// ------------------------------------------------------------------- tests
+
+#[test]
+fn qwen3_forward_matches_naive_f64() {
+    let t = Tiny::qwen3();
+    let m = model(&t, 7, GgmlType::F32);
+    let naive = Naive::new(&t, t.weights(7));
+    let mut cache = m.new_cache(16);
+    let logits = m.forward(&mut cache, &PROMPT, LogitsAt::All, None).unwrap();
+    let want = naive.forward(&PROMPT);
+    for (i, w) in want.iter().enumerate() {
+        let e = nmse(&logits[i * t.vocab..(i + 1) * t.vocab], w);
+        assert!(e < 1e-11, "position {i}: nmse {e}");
+    }
+}
+
+#[test]
+fn llama_forward_matches_naive_f64_with_untied_head() {
+    let t = Tiny {
+        tied: false,
+        ..Tiny::llama()
+    };
+    let m = model(&t, 11, GgmlType::F32);
+    assert!(!m.tied_head());
+    let naive = Naive::new(&t, t.weights(11));
+    let mut cache = m.new_cache(16);
+    let logits = m.forward(&mut cache, &PROMPT, LogitsAt::All, None).unwrap();
+    for (i, w) in naive.forward(&PROMPT).iter().enumerate() {
+        let e = nmse(&logits[i * t.vocab..(i + 1) * t.vocab], w);
+        assert!(e < 1e-11, "position {i}: nmse {e}");
+    }
+}
+
+#[test]
+fn config_is_read_from_metadata() {
+    let m = model(&Tiny::qwen3(), 1, GgmlType::F32);
+    let c = m.config();
+    assert_eq!(
+        (c.n_layers, c.n_embd, c.n_ff, c.n_head, c.n_kv_head),
+        (2, 32, 64, 4, 2)
+    );
+    assert_eq!((c.head_dim, c.n_rot, c.vocab), (16, 16, 50));
+    assert_eq!(c.rope, RopeKind::Neox);
+    assert!(c.qk_norm && m.tied_head());
+    assert_eq!(c.rope_theta, 1_000_000.0);
+    let c = model(&Tiny::llama(), 1, GgmlType::F32).config().clone();
+    assert_eq!(c.rope, RopeKind::Norm);
+    assert!(!c.qk_norm);
+}
+
+#[test]
+fn incremental_decode_equals_prefill_bit_for_bit() {
+    let t = Tiny::qwen3();
+    let m = model(&t, 3, GgmlType::F32);
+    let mut c1 = m.new_cache(16);
+    let all = m.forward(&mut c1, &PROMPT, LogitsAt::All, None).unwrap();
+    let mut c2 = m.new_cache(16);
+    let mut one_by_one = Vec::new();
+    for &tok in &PROMPT {
+        one_by_one.extend(m.forward(&mut c2, &[tok], LogitsAt::Last, None).unwrap());
+    }
+    assert_eq!(all, one_by_one);
+    // Prefill in two chunks.
+    let mut c3 = m.new_cache(16);
+    let mut chunked = m
+        .forward(&mut c3, &PROMPT[..3], LogitsAt::All, None)
+        .unwrap();
+    chunked.extend(
+        m.forward(&mut c3, &PROMPT[3..], LogitsAt::All, None)
+            .unwrap(),
+    );
+    assert_eq!(all, chunked);
+    assert_eq!(c3.len(), PROMPT.len());
+}
+
+#[test]
+fn thread_count_does_not_change_a_bit() {
+    let t = Tiny::qwen3();
+    let mut m = model(&t, 5, GgmlType::F32);
+    let mut cache = m.new_cache(16);
+    let one = m.forward(&mut cache, &PROMPT, LogitsAt::All, None).unwrap();
+    m.set_threads(3);
+    m.par_min_macs = 0; // force the parallel paths on this tiny model
+    let mut cache = m.new_cache(16);
+    let three = m.forward(&mut cache, &PROMPT, LogitsAt::All, None).unwrap();
+    assert_eq!(one, three);
+    let mut c = m.new_cache(16);
+    m.forward(&mut c, &PROMPT, LogitsAt::None, None).unwrap();
+    let step = m.forward(&mut c, &[9], LogitsAt::Last, None).unwrap();
+    m.set_threads(1);
+    let mut c = m.new_cache(16);
+    m.forward(&mut c, &PROMPT, LogitsAt::None, None).unwrap();
+    assert_eq!(step, m.forward(&mut c, &[9], LogitsAt::Last, None).unwrap());
+}
+
+#[test]
+fn q8_0_weights_equal_forward_on_the_dequantised_f32_weights() {
+    let t = Tiny::qwen3();
+    // The F32 model that holds exactly the values the Q8_0 file decodes to.
+    let mut b = t.builder();
+    for (name, rows, cols, v) in t.weights(13) {
+        if rows == 1 {
+            b = b.tensor(&name, &[cols as u64], GgmlType::F32, f32_bytes(&v));
+        } else {
+            let mut deq = vec![0f32; v.len()];
+            dequantize(GgmlType::Q8_0, &quantize_q8_0(&v), &mut deq).unwrap();
+            b = b.tensor(
+                &name,
+                &[cols as u64, rows as u64],
+                GgmlType::F32,
+                f32_bytes(&deq),
+            );
+        }
+    }
+    let f32_model = Model::from_bytes(b.build()).unwrap();
+    let q_model = model(&t, 13, GgmlType::Q8_0);
+    let (mut c1, mut c2) = (f32_model.new_cache(16), q_model.new_cache(16));
+    let a = f32_model
+        .forward(&mut c1, &PROMPT, LogitsAt::All, None)
+        .unwrap();
+    let q = q_model
+        .forward(&mut c2, &PROMPT, LogitsAt::All, None)
+        .unwrap();
+    assert_eq!(a, q);
+    // And Q8_0 stays close to the unquantised model.
+    let orig = model(&t, 13, GgmlType::F32);
+    let mut c3 = orig.new_cache(16);
+    let o = orig.forward(&mut c3, &PROMPT, LogitsAt::All, None).unwrap();
+    let want: Vec<f64> = o.iter().map(|&v| f64::from(v)).collect();
+    assert!(nmse(&q, &want) < 1e-3);
+}
+
+#[test]
+fn taps_have_the_documented_shapes() {
+    let t = Tiny::qwen3();
+    let m = model(&t, 2, GgmlType::F32);
+    let mut cache = m.new_cache(16);
+    let mut taps = Taps::default();
+    m.forward(&mut cache, &PROMPT, LogitsAt::None, Some(&mut taps))
+        .unwrap();
+    let n = PROMPT.len() * t.n_embd;
+    assert_eq!(taps.embed.len(), n);
+    assert_eq!(taps.layers.len(), t.n_layers);
+    assert!(taps.layers.iter().all(|l| l.len() == n));
+    assert_eq!(taps.final_norm.len(), n);
+    // The embed tap really is the embedding rows.
+    let w = t.weights(2);
+    let embd = &w[0].3;
+    assert_eq!(&taps.embed[..t.n_embd], &embd[3 * t.n_embd..4 * t.n_embd]);
+}
+
+#[test]
+fn greedy_continue_equals_a_manual_loop() {
+    let t = Tiny::qwen3();
+    let m = model(&t, 4, GgmlType::F32);
+    let mut cache = m.new_cache(32);
+    let last = m
+        .forward(&mut cache, &PROMPT, LogitsAt::Last, None)
+        .unwrap();
+    let steps = greedy_continue(&m, &mut cache, &last, 6, 3).unwrap();
+    let mut ids = PROMPT.to_vec();
+    for s in &steps {
+        let mut c = m.new_cache(32);
+        let l = m.forward(&mut c, &ids, LogitsAt::Last, None).unwrap();
+        assert_eq!(s.token as usize, argmax(&l).unwrap());
+        assert_eq!(s.top, top_k(&l, 3));
+        assert_eq!(s.top[0].0, s.token);
+        ids.push(s.token);
+    }
+}
+
+#[test]
+fn errors_are_reported_not_panicked() {
+    let t = Tiny::qwen3();
+    let m = model(&t, 1, GgmlType::F32);
+    let mut cache = m.new_cache(4);
+    assert!(matches!(
+        m.forward(&mut cache, &[], LogitsAt::Last, None),
+        Err(Error::EmptyInput)
+    ));
+    assert!(matches!(
+        m.forward(&mut cache, &[50], LogitsAt::Last, None),
+        Err(Error::TokenOutOfRange {
+            token: 50,
+            vocab: 50
+        })
+    ));
+    assert!(matches!(
+        m.forward(&mut cache, &[1, 2, 3, 4, 5], LogitsAt::Last, None),
+        Err(Error::ContextFull {
+            needed: 5,
+            capacity: 4
+        })
+    ));
+    assert!(cache.is_empty(), "a failed call must not advance the cache");
+    m.forward(&mut cache, &[1, 2, 3, 4], LogitsAt::None, None)
+        .unwrap();
+    assert!(matches!(
+        m.forward(&mut cache, &[1], LogitsAt::Last, None),
+        Err(Error::ContextFull { .. })
+    ));
+    cache.truncate(2);
+    m.forward(&mut cache, &[1], LogitsAt::Last, None).unwrap();
+}
+
+#[test]
+fn bad_models_are_rejected() {
+    let t = Tiny::qwen3();
+    // Unknown architecture.
+    let b = GgufBuilder::new().kv("general.architecture", Value::Str("gpt2".into()));
+    assert!(matches!(
+        Model::from_bytes(b.build()),
+        Err(Error::UnsupportedArch(_))
+    ));
+    // Missing tensor.
+    let mut b = t.builder();
+    for (name, rows, cols, v) in t.weights(1) {
+        if name != "blk.1.ffn_up.weight" {
+            let dims = if rows == 1 {
+                vec![cols as u64]
+            } else {
+                vec![cols as u64, rows as u64]
+            };
+            b = b.tensor(&name, &dims, GgmlType::F32, f32_bytes(&v));
+        }
+    }
+    assert!(
+        matches!(Model::from_bytes(b.build()), Err(Error::MissingTensor(n)) if n == "blk.1.ffn_up.weight")
+    );
+    // Wrong shape (a transposed matrix).
+    let mut b = t.builder();
+    for (name, rows, cols, v) in t.weights(1) {
+        let dims = if name == "blk.0.attn_q.weight" {
+            vec![rows as u64, cols as u64]
+        } else if rows == 1 {
+            vec![cols as u64]
+        } else {
+            vec![cols as u64, rows as u64]
+        };
+        b = b.tensor(&name, &dims, GgmlType::F32, f32_bytes(&v));
+    }
+    assert!(matches!(
+        Model::from_bytes(b.build()),
+        Err(Error::BadTensor { .. })
+    ));
+    // Features the forward pass does not implement.
+    for (key, val) in [
+        ("qwen3.rope.scaling.type", Value::Str("yarn".into())),
+        ("qwen3.attention.sliding_window", Value::U32(64)),
+        ("qwen3.expert_count", Value::U32(8)),
+    ] {
+        let mut b = t.builder().kv(key, val);
+        for (name, rows, cols, v) in t.weights(1) {
+            let dims = if rows == 1 {
+                vec![cols as u64]
+            } else {
+                vec![cols as u64, rows as u64]
+            };
+            b = b.tensor(&name, &dims, GgmlType::F32, f32_bytes(&v));
+        }
+        assert!(
+            matches!(Model::from_bytes(b.build()), Err(Error::BadConfig(_))),
+            "{key}"
+        );
+    }
+}
+
+// --------------------------------------------------------------------- ops
+
+#[test]
+fn dot_matches_a_plain_sum() {
+    for n in [0usize, 1, 7, 8, 9, 31, 128, 131] {
+        let a: Vec<f32> = (0..n).map(|i| (i as f32 * 0.37).sin()).collect();
+        let b: Vec<f32> = (0..n).map(|i| (i as f32 * 0.11).cos()).collect();
+        let want: f64 = a
+            .iter()
+            .zip(&b)
+            .map(|(&x, &y)| f64::from(x) * f64::from(y))
+            .sum();
+        assert!((f64::from(dot(&a, &b)) - want).abs() < 1e-4, "n={n}");
+    }
+}
+
+#[test]
+fn rmsnorm_softmax_silu_known_values() {
+    let mut out = [0f32; 3];
+    rmsnorm(&mut out, &[3.0, 0.0, 4.0], &[1.0, 2.0, 0.5], 0.0);
+    let r = (25.0f64 / 3.0).sqrt();
+    assert!((f64::from(out[0]) - 3.0 / r).abs() < 1e-6);
+    assert_eq!(out[1], 0.0);
+    assert!((f64::from(out[2]) - 0.5 * 4.0 / r).abs() < 1e-6);
+    let mut s = [1.0f32, 2.0, 3.0, 1000.0];
+    softmax(&mut s);
+    assert!((s.iter().sum::<f32>() - 1.0).abs() < 1e-6 && s[3] > 0.999);
+    assert_eq!(silu(0.0), 0.0);
+    assert!((silu(20.0) - 20.0).abs() < 1e-6 && silu(-20.0).abs() < 1e-6);
+    assert!((silu(1.0) - 0.731_058_6).abs() < 1e-6);
+}
+
+#[test]
+fn rope_layouts_rotate_the_right_pairs() {
+    // Position 0: identity. Position p, frequency 1 (i = 0): a plain rotation.
+    let table = RopeTable::new(10_000.0, 4, 0, 3);
+    let (c0, s0) = table.row(0);
+    assert!(c0.iter().all(|&c| c == 1.0) && s0.iter().all(|&s| s == 0.0));
+    let (c2, s2) = table.row(2);
+    let ang = 2.0f64; // position 2 * frequency 10000^0
+    assert!(
+        (f64::from(c2[0]) - ang.cos()).abs() < 1e-6 && (f64::from(s2[0]) - ang.sin()).abs() < 1e-6
+    );
+    // NeoX pairs (0,2) and (1,3); the interleaved layout pairs (0,1) and (2,3).
+    let mut neox = [1.0f32, 0.0, 0.0, 0.0];
+    rope(RopeKind::Neox, &mut neox, c2, s2);
+    assert!((f64::from(neox[0]) - ang.cos()).abs() < 1e-6);
+    assert!((f64::from(neox[2]) - ang.sin()).abs() < 1e-6 && neox[1] == 0.0 && neox[3] == 0.0);
+    let mut norm = [1.0f32, 0.0, 0.0, 0.0];
+    rope(RopeKind::Norm, &mut norm, c2, s2);
+    assert!((f64::from(norm[0]) - ang.cos()).abs() < 1e-6);
+    assert!((f64::from(norm[1]) - ang.sin()).abs() < 1e-6 && norm[2] == 0.0 && norm[3] == 0.0);
+}
+
+#[test]
+fn argmax_and_top_k_semantics() {
+    assert_eq!(
+        argmax(&[1.0, 5.0, 5.0, 2.0]).unwrap(),
+        1,
+        "first maximum on ties"
+    );
+    assert!(matches!(
+        argmax(&[1.0, f32::NAN]),
+        Err(Error::NonFinite { position: 1 })
+    ));
+    assert!(matches!(
+        argmax(&[f32::INFINITY]),
+        Err(Error::NonFinite { .. })
+    ));
+    let l = [0.5f32, 2.0, 2.0, -1.0, 3.0];
+    assert_eq!(top_k(&l, 3), vec![(4, 3.0), (1, 2.0), (2, 2.0)]);
+    assert_eq!(top_k(&l, 9).len(), 5);
+    assert!(top_k(&l, 0).is_empty());
+}

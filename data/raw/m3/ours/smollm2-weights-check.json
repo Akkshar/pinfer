@@ -1,0 +1,1095 @@
+{
+ "arch": "llama",
+ "limit": 0.02,
+ "worst": 0.006994717519445659,
+ "tensors": [
+  {
+   "tensor": "model.norm.weight",
+   "rel_rms_error": 0.0
+  },
+  {
+   "tensor": "model.embed_tokens.weight",
+   "rel_rms_error": 0.006994717519445659
+  },
+  {
+   "tensor": "model.layers.0.self_attn.k_proj.weight",
+   "rel_rms_error": 0.006211724551065498
+  },
+  {
+   "tensor": "model.layers.0.input_layernorm.weight",
+   "rel_rms_error": 0.0
+  },
+  {
+   "tensor": "model.layers.0.self_attn.o_proj.weight",
+   "rel_rms_error": 0.006643404480799274
+  },
+  {
+   "tensor": "model.layers.0.self_attn.q_proj.weight",
+   "rel_rms_error": 0.006359494298308151
+  },
+  {
+   "tensor": "model.layers.0.self_attn.v_proj.weight",
+   "rel_rms_error": 0.0061669520092986155
+  },
+  {
+   "tensor": "model.layers.0.mlp.down_proj.weight",
+   "rel_rms_error": 0.0055889334972107725
+  },
+  {
+   "tensor": "model.layers.0.mlp.gate_proj.weight",
+   "rel_rms_error": 0.005451257559193652
+  },
+  {
+   "tensor": "model.layers.0.post_attention_layernorm.weight",
+   "rel_rms_error": 0.0
+  },
+  {
+   "tensor": "model.layers.0.mlp.up_proj.weight",
+   "rel_rms_error": 0.00545239626138074
+  },
+  {
+   "tensor": "model.layers.1.self_attn.k_proj.weight",
+   "rel_rms_error": 0.005503568265071343
+  },
+  {
+   "tensor": "model.layers.1.input_layernorm.weight",
+   "rel_rms_error": 0.0
+  },
+  {
+   "tensor": "model.layers.1.self_attn.o_proj.weight",
+   "rel_rms_error": 0.005554786429518704
+  },
+  {
+   "tensor": "model.layers.1.self_attn.q_proj.weight",
+   "rel_rms_error": 0.005513923939906232
+  },
+  {
+   "tensor": "model.layers.1.self_attn.v_proj.weight",
+   "rel_rms_error": 0.005574736519561366
+  },
+  {
+   "tensor": "model.layers.1.mlp.down_proj.weight",
+   "rel_rms_error": 0.0054995882328047795
+  },
+  {
+   "tensor": "model.layers.1.mlp.gate_proj.weight",
+   "rel_rms_error": 0.005410643620928233
+  },
+  {
+   "tensor": "model.layers.1.post_attention_layernorm.weight",
+   "rel_rms_error": 0.0
+  },
+  {
+   "tensor": "model.layers.1.mlp.up_proj.weight",
+   "rel_rms_error": 0.005425328865013985
+  },
+  {
+   "tensor": "model.layers.2.self_attn.k_proj.weight",
+   "rel_rms_error": 0.005583152538959579
+  },
+  {
+   "tensor": "model.layers.2.input_layernorm.weight",
+   "rel_rms_error": 0.0
+  },
+  {
+   "tensor": "model.layers.2.self_attn.o_proj.weight",
+   "rel_rms_error": 0.005599002675442078
+  },
+  {
+   "tensor": "model.layers.2.self_attn.q_proj.weight",
+   "rel_rms_error": 0.005630213702639015
+  },
+  {
+   "tensor": "model.layers.2.self_attn.v_proj.weight",
+   "rel_rms_error": 0.005522907296010602
+  },
+  {
+   "tensor": "model.layers.2.mlp.down_proj.weight",
+   "rel_rms_error": 0.00555485539068293
+  },
+  {
+   "tensor": "model.layers.2.mlp.gate_proj.weight",
+   "rel_rms_error": 0.005442019686026736
+  },
+  {
+   "tensor": "model.layers.2.post_attention_layernorm.weight",
+   "rel_rms_error": 0.0
+  },
+  {
+   "tensor": "model.layers.2.mlp.up_proj.weight",
+   "rel_rms_error": 0.005449175226252872
+  },
+  {
+   "tensor": "model.layers.3.self_attn.k_proj.weight",
+   "rel_rms_error": 0.005476267271442557
+  },
+  {
+   "tensor": "model.layers.3.input_layernorm.weight",
+   "rel_rms_error": 0.0
+  },
+  {
+   "tensor": "model.layers.3.self_attn.o_proj.weight",
+   "rel_rms_error": 0.00547490569644349
+  },
+  {
+   "tensor": "model.layers.3.self_attn.q_proj.weight",
+   "rel_rms_error": 0.005574970472051614
+  },
+  {
+   "tensor": "model.layers.3.self_attn.v_proj.weight",
+   "rel_rms_error": 0.00581809739795973
+  },
+  {
+   "tensor": "model.layers.3.mlp.down_proj.weight",
+   "rel_rms_error": 0.005470404549122215
+  },
+  {
+   "tensor": "model.layers.3.mlp.gate_proj.weight",
+   "rel_rms_error": 0.0054121773990733054
+  },
+  {
+   "tensor": "model.layers.3.post_attention_layernorm.weight",
+   "rel_rms_error": 0.0
+  },
+  {
+   "tensor": "model.layers.3.mlp.up_proj.weight",
+   "rel_rms_error": 0.005441642381678633
+  },
+  {
+   "tensor": "model.layers.4.self_attn.k_proj.weight",
+   "rel_rms_error": 0.005490157459279913
+  },
+  {
+   "tensor": "model.layers.4.input_layernorm.weight",
+   "rel_rms_error": 0.0
+  },
+  {
+   "tensor": "model.layers.4.self_attn.o_proj.weight",
+   "rel_rms_error": 0.005404193126428954
+  },
+  {
+   "tensor": "model.layers.4.self_attn.q_proj.weight",
+   "rel_rms_error": 0.0055134307862936905
+  },
+  {
+   "tensor": "model.layers.4.self_attn.v_proj.weight",
+   "rel_rms_error": 0.005678228636501738
+  },
+  {
+   "tensor": "model.layers.4.mlp.down_proj.weight",
+   "rel_rms_error": 0.005460824863011616
+  },
+  {
+   "tensor": "model.layers.4.mlp.gate_proj.weight",
+   "rel_rms_error": 0.00541505586714097
+  },
+  {
+   "tensor": "model.layers.4.post_attention_layernorm.weight",
+   "rel_rms_error": 0.0
+  },
+  {
+   "tensor": "model.layers.4.mlp.up_proj.weight",
+   "rel_rms_error": 0.005434637547091689
+  },
+  {
+   "tensor": "model.layers.5.self_attn.k_proj.weight",
+   "rel_rms_error": 0.0058045185077328885
+  },
+  {
+   "tensor": "model.layers.5.input_layernorm.weight",
+   "rel_rms_error": 0.0
+  },
+  {
+   "tensor": "model.layers.5.self_attn.o_proj.weight",
+   "rel_rms_error": 0.005474770834971877
+  },
+  {
+   "tensor": "model.layers.5.self_attn.q_proj.weight",
+   "rel_rms_error": 0.005649813961016551
+  },
+  {
+   "tensor": "model.layers.5.self_attn.v_proj.weight",
+   "rel_rms_error": 0.0055456820212542186
+  },
+  {
+   "tensor": "model.layers.5.mlp.down_proj.weight",
+   "rel_rms_error": 0.005451049363894942
+  },
+  {
+   "tensor": "model.layers.5.mlp.gate_proj.weight",
+   "rel_rms_error": 0.005409202426715517
+  },
+  {
+   "tensor": "model.layers.5.post_attention_layernorm.weight",
+   "rel_rms_error": 0.0
+  },
+  {
+   "tensor": "model.layers.5.mlp.up_proj.weight",
+   "rel_rms_error": 0.005433804374413093
+  },
+  {
+   "tensor": "model.layers.6.self_attn.k_proj.weight",
+   "rel_rms_error": 0.005495573178840253
+  },
+  {
+   "tensor": "model.layers.6.input_layernorm.weight",
+   "rel_rms_error": 0.0
+  },
+  {
+   "tensor": "model.layers.6.self_attn.o_proj.weight",
+   "rel_rms_error": 0.005470002528610625
+  },
+  {
+   "tensor": "model.layers.6.self_attn.q_proj.weight",
+   "rel_rms_error": 0.005522262995809833
+  },
+  {
+   "tensor": "model.layers.6.self_attn.v_proj.weight",
+   "rel_rms_error": 0.005505158805388635
+  },
+  {
+   "tensor": "model.layers.6.mlp.down_proj.weight",
+   "rel_rms_error": 0.005471983341814419
+  },
+  {
+   "tensor": "model.layers.6.mlp.gate_proj.weight",
+   "rel_rms_error": 0.005426159183681942
+  },
+  {
+   "tensor": "model.layers.6.post_attention_layernorm.weight",
+   "rel_rms_error": 0.0
+  },
+  {
+   "tensor": "model.layers.6.mlp.up_proj.weight",
+   "rel_rms_error": 0.005482098360208609
+  },
+  {
+   "tensor": "model.layers.7.self_attn.k_proj.weight",
+   "rel_rms_error": 0.005718682108536654
+  },
+  {
+   "tensor": "model.layers.7.input_layernorm.weight",
+   "rel_rms_error": 0.0
+  },
+  {
+   "tensor": "model.layers.7.self_attn.o_proj.weight",
+   "rel_rms_error": 0.005471236180449147
+  },
+  {
+   "tensor": "model.layers.7.self_attn.q_proj.weight",
+   "rel_rms_error": 0.005668004104634974
+  },
+  {
+   "tensor": "model.layers.7.self_attn.v_proj.weight",
+   "rel_rms_error": 0.00556807531930823
+  },
+  {
+   "tensor": "model.layers.7.mlp.down_proj.weight",
+   "rel_rms_error": 0.00548188746570085
+  },
+  {
+   "tensor": "model.layers.7.mlp.gate_proj.weight",
+   "rel_rms_error": 0.005430954648724546
+  },
+  {
+   "tensor": "model.layers.7.post_attention_layernorm.weight",
+   "rel_rms_error": 0.0
+  },
+  {
+   "tensor": "model.layers.7.mlp.up_proj.weight",
+   "rel_rms_error": 0.005455949286384562
+  },
+  {
+   "tensor": "model.layers.8.self_attn.k_proj.weight",
+   "rel_rms_error": 0.0056968812481042125
+  },
+  {
+   "tensor": "model.layers.8.input_layernorm.weight",
+   "rel_rms_error": 0.0
+  },
+  {
+   "tensor": "model.layers.8.self_attn.o_proj.weight",
+   "rel_rms_error": 0.005458277390402888
+  },
+  {
+   "tensor": "model.layers.8.self_attn.q_proj.weight",
+   "rel_rms_error": 0.005665655936233525
+  },
+  {
+   "tensor": "model.layers.8.self_attn.v_proj.weight",
+   "rel_rms_error": 0.005562998264001321
+  },
+  {
+   "tensor": "model.layers.8.mlp.down_proj.weight",
+   "rel_rms_error": 0.0055411677910574535
+  },
+  {
+   "tensor": "model.layers.8.mlp.gate_proj.weight",
+   "rel_rms_error": 0.005449898239976819
+  },
+  {
+   "tensor": "model.layers.8.post_attention_layernorm.weight",
+   "rel_rms_error": 0.0
+  },
+  {
+   "tensor": "model.layers.8.mlp.up_proj.weight",
+   "rel_rms_error": 0.005481773176783432
+  },
+  {
+   "tensor": "model.layers.9.self_attn.k_proj.weight",
+   "rel_rms_error": 0.005648657923067772
+  },
+  {
+   "tensor": "model.layers.9.input_layernorm.weight",
+   "rel_rms_error": 0.0
+  },
+  {
+   "tensor": "model.layers.9.self_attn.o_proj.weight",
+   "rel_rms_error": 0.005430003291592725
+  },
+  {
+   "tensor": "model.layers.9.self_attn.q_proj.weight",
+   "rel_rms_error": 0.005589805978267232
+  },
+  {
+   "tensor": "model.layers.9.self_attn.v_proj.weight",
+   "rel_rms_error": 0.005563367913992803
+  },
+  {
+   "tensor": "model.layers.9.mlp.down_proj.weight",
+   "rel_rms_error": 0.005610287163231855
+  },
+  {
+   "tensor": "model.layers.9.mlp.gate_proj.weight",
+   "rel_rms_error": 0.005475223680174603
+  },
+  {
+   "tensor": "model.layers.9.post_attention_layernorm.weight",
+   "rel_rms_error": 0.0
+  },
+  {
+   "tensor": "model.layers.9.mlp.up_proj.weight",
+   "rel_rms_error": 0.005478530419174882
+  },
+  {
+   "tensor": "model.layers.10.self_attn.k_proj.weight",
+   "rel_rms_error": 0.0054433258856744745
+  },
+  {
+   "tensor": "model.layers.10.input_layernorm.weight",
+   "rel_rms_error": 0.0
+  },
+  {
+   "tensor": "model.layers.10.self_attn.o_proj.weight",
+   "rel_rms_error": 0.005400039346035602
+  },
+  {
+   "tensor": "model.layers.10.self_attn.q_proj.weight",
+   "rel_rms_error": 0.0054962971175500875
+  },
+  {
+   "tensor": "model.layers.10.self_attn.v_proj.weight",
+   "rel_rms_error": 0.005617136596896398
+  },
+  {
+   "tensor": "model.layers.10.mlp.down_proj.weight",
+   "rel_rms_error": 0.005632121115325293
+  },
+  {
+   "tensor": "model.layers.10.mlp.gate_proj.weight",
+   "rel_rms_error": 0.005453738229651986
+  },
+  {
+   "tensor": "model.layers.10.post_attention_layernorm.weight",
+   "rel_rms_error": 0.0
+  },
+  {
+   "tensor": "model.layers.10.mlp.up_proj.weight",
+   "rel_rms_error": 0.0055029097797177
+  },
+  {
+   "tensor": "model.layers.11.self_attn.k_proj.weight",
+   "rel_rms_error": 0.005487211891219726
+  },
+  {
+   "tensor": "model.layers.11.input_layernorm.weight",
+   "rel_rms_error": 0.0
+  },
+  {
+   "tensor": "model.layers.11.self_attn.o_proj.weight",
+   "rel_rms_error": 0.00545360201493816
+  },
+  {
+   "tensor": "model.layers.11.self_attn.q_proj.weight",
+   "rel_rms_error": 0.005682349957965945
+  },
+  {
+   "tensor": "model.layers.11.self_attn.v_proj.weight",
+   "rel_rms_error": 0.005751769696217334
+  },
+  {
+   "tensor": "model.layers.11.mlp.down_proj.weight",
+   "rel_rms_error": 0.005690283508719084
+  },
+  {
+   "tensor": "model.layers.11.mlp.gate_proj.weight",
+   "rel_rms_error": 0.005465423738730489
+  },
+  {
+   "tensor": "model.layers.11.post_attention_layernorm.weight",
+   "rel_rms_error": 0.0
+  },
+  {
+   "tensor": "model.layers.11.mlp.up_proj.weight",
+   "rel_rms_error": 0.0055236555004919705
+  },
+  {
+   "tensor": "model.layers.12.self_attn.k_proj.weight",
+   "rel_rms_error": 0.005486655719012671
+  },
+  {
+   "tensor": "model.layers.12.input_layernorm.weight",
+   "rel_rms_error": 0.0
+  },
+  {
+   "tensor": "model.layers.12.self_attn.o_proj.weight",
+   "rel_rms_error": 0.005448163149599022
+  },
+  {
+   "tensor": "model.layers.12.self_attn.q_proj.weight",
+   "rel_rms_error": 0.00549094808924973
+  },
+  {
+   "tensor": "model.layers.12.self_attn.v_proj.weight",
+   "rel_rms_error": 0.005532779873087637
+  },
+  {
+   "tensor": "model.layers.12.mlp.down_proj.weight",
+   "rel_rms_error": 0.005677042069373795
+  },
+  {
+   "tensor": "model.layers.12.mlp.gate_proj.weight",
+   "rel_rms_error": 0.0054855102086454905
+  },
+  {
+   "tensor": "model.layers.12.post_attention_layernorm.weight",
+   "rel_rms_error": 0.0
+  },
+  {
+   "tensor": "model.layers.12.mlp.up_proj.weight",
+   "rel_rms_error": 0.00552617905327627
+  },
+  {
+   "tensor": "model.layers.13.self_attn.k_proj.weight",
+   "rel_rms_error": 0.005487470764113301
+  },
+  {
+   "tensor": "model.layers.13.input_layernorm.weight",
+   "rel_rms_error": 0.0
+  },
+  {
+   "tensor": "model.layers.13.self_attn.o_proj.weight",
+   "rel_rms_error": 0.005435782346066385
+  },
+  {
+   "tensor": "model.layers.13.self_attn.q_proj.weight",
+   "rel_rms_error": 0.005579839361745319
+  },
+  {
+   "tensor": "model.layers.13.self_attn.v_proj.weight",
+   "rel_rms_error": 0.005512678504533413
+  },
+  {
+   "tensor": "model.layers.13.mlp.down_proj.weight",
+   "rel_rms_error": 0.0056356165631101605
+  },
+  {
+   "tensor": "model.layers.13.mlp.gate_proj.weight",
+   "rel_rms_error": 0.005507660014156926
+  },
+  {
+   "tensor": "model.layers.13.post_attention_layernorm.weight",
+   "rel_rms_error": 0.0
+  },
+  {
+   "tensor": "model.layers.13.mlp.up_proj.weight",
+   "rel_rms_error": 0.005522503510156137
+  },
+  {
+   "tensor": "model.layers.14.self_attn.k_proj.weight",
+   "rel_rms_error": 0.005724946709424019
+  },
+  {
+   "tensor": "model.layers.14.input_layernorm.weight",
+   "rel_rms_error": 0.0
+  },
+  {
+   "tensor": "model.layers.14.self_attn.o_proj.weight",
+   "rel_rms_error": 0.005435692840739615
+  },
+  {
+   "tensor": "model.layers.14.self_attn.q_proj.weight",
+   "rel_rms_error": 0.005599745798864501
+  },
+  {
+   "tensor": "model.layers.14.self_attn.v_proj.weight",
+   "rel_rms_error": 0.005641881277634999
+  },
+  {
+   "tensor": "model.layers.14.mlp.down_proj.weight",
+   "rel_rms_error": 0.005745380635864957
+  },
+  {
+   "tensor": "model.layers.14.mlp.gate_proj.weight",
+   "rel_rms_error": 0.005554862438995313
+  },
+  {
+   "tensor": "model.layers.14.post_attention_layernorm.weight",
+   "rel_rms_error": 0.0
+  },
+  {
+   "tensor": "model.layers.14.mlp.up_proj.weight",
+   "rel_rms_error": 0.005546025592823297
+  },
+  {
+   "tensor": "model.layers.15.self_attn.k_proj.weight",
+   "rel_rms_error": 0.00567389993056108
+  },
+  {
+   "tensor": "model.layers.15.input_layernorm.weight",
+   "rel_rms_error": 0.0
+  },
+  {
+   "tensor": "model.layers.15.self_attn.o_proj.weight",
+   "rel_rms_error": 0.005477612245728071
+  },
+  {
+   "tensor": "model.layers.15.self_attn.q_proj.weight",
+   "rel_rms_error": 0.005673431049189302
+  },
+  {
+   "tensor": "model.layers.15.self_attn.v_proj.weight",
+   "rel_rms_error": 0.005687374136115216
+  },
+  {
+   "tensor": "model.layers.15.mlp.down_proj.weight",
+   "rel_rms_error": 0.005772746221983218
+  },
+  {
+   "tensor": "model.layers.15.mlp.gate_proj.weight",
+   "rel_rms_error": 0.005639298698900196
+  },
+  {
+   "tensor": "model.layers.15.post_attention_layernorm.weight",
+   "rel_rms_error": 0.0
+  },
+  {
+   "tensor": "model.layers.15.mlp.up_proj.weight",
+   "rel_rms_error": 0.00559865175109693
+  },
+  {
+   "tensor": "model.layers.16.self_attn.k_proj.weight",
+   "rel_rms_error": 0.005509503938784012
+  },
+  {
+   "tensor": "model.layers.16.input_layernorm.weight",
+   "rel_rms_error": 0.0
+  },
+  {
+   "tensor": "model.layers.16.self_attn.o_proj.weight",
+   "rel_rms_error": 0.005469226390860519
+  },
+  {
+   "tensor": "model.layers.16.self_attn.q_proj.weight",
+   "rel_rms_error": 0.005531097096002698
+  },
+  {
+   "tensor": "model.layers.16.self_attn.v_proj.weight",
+   "rel_rms_error": 0.00594429313438549
+  },
+  {
+   "tensor": "model.layers.16.mlp.down_proj.weight",
+   "rel_rms_error": 0.005667156161244906
+  },
+  {
+   "tensor": "model.layers.16.mlp.gate_proj.weight",
+   "rel_rms_error": 0.005615711890545758
+  },
+  {
+   "tensor": "model.layers.16.post_attention_layernorm.weight",
+   "rel_rms_error": 0.0
+  },
+  {
+   "tensor": "model.layers.16.mlp.up_proj.weight",
+   "rel_rms_error": 0.005576199386308745
+  },
+  {
+   "tensor": "model.layers.17.self_attn.k_proj.weight",
+   "rel_rms_error": 0.005884353700021895
+  },
+  {
+   "tensor": "model.layers.17.input_layernorm.weight",
+   "rel_rms_error": 0.0
+  },
+  {
+   "tensor": "model.layers.17.self_attn.o_proj.weight",
+   "rel_rms_error": 0.005404885900599964
+  },
+  {
+   "tensor": "model.layers.17.self_attn.q_proj.weight",
+   "rel_rms_error": 0.006083649689615818
+  },
+  {
+   "tensor": "model.layers.17.self_attn.v_proj.weight",
+   "rel_rms_error": 0.005608332468538498
+  },
+  {
+   "tensor": "model.layers.17.mlp.down_proj.weight",
+   "rel_rms_error": 0.005636327920511797
+  },
+  {
+   "tensor": "model.layers.17.mlp.gate_proj.weight",
+   "rel_rms_error": 0.005615222000520489
+  },
+  {
+   "tensor": "model.layers.17.post_attention_layernorm.weight",
+   "rel_rms_error": 0.0
+  },
+  {
+   "tensor": "model.layers.17.mlp.up_proj.weight",
+   "rel_rms_error": 0.00560451165483622
+  },
+  {
+   "tensor": "model.layers.18.self_attn.k_proj.weight",
+   "rel_rms_error": 0.005839994308928114
+  },
+  {
+   "tensor": "model.layers.18.input_layernorm.weight",
+   "rel_rms_error": 0.0
+  },
+  {
+   "tensor": "model.layers.18.self_attn.o_proj.weight",
+   "rel_rms_error": 0.005414991692639197
+  },
+  {
+   "tensor": "model.layers.18.self_attn.q_proj.weight",
+   "rel_rms_error": 0.005874858894385296
+  },
+  {
+   "tensor": "model.layers.18.self_attn.v_proj.weight",
+   "rel_rms_error": 0.006180677290243856
+  },
+  {
+   "tensor": "model.layers.18.mlp.down_proj.weight",
+   "rel_rms_error": 0.005631152855490116
+  },
+  {
+   "tensor": "model.layers.18.mlp.gate_proj.weight",
+   "rel_rms_error": 0.005632654936529046
+  },
+  {
+   "tensor": "model.layers.18.post_attention_layernorm.weight",
+   "rel_rms_error": 0.0
+  },
+  {
+   "tensor": "model.layers.18.mlp.up_proj.weight",
+   "rel_rms_error": 0.005597161801757063
+  },
+  {
+   "tensor": "model.layers.19.self_attn.k_proj.weight",
+   "rel_rms_error": 0.005562808318812137
+  },
+  {
+   "tensor": "model.layers.19.input_layernorm.weight",
+   "rel_rms_error": 0.0
+  },
+  {
+   "tensor": "model.layers.19.self_attn.o_proj.weight",
+   "rel_rms_error": 0.00551476902204231
+  },
+  {
+   "tensor": "model.layers.19.self_attn.q_proj.weight",
+   "rel_rms_error": 0.0061077192315991775
+  },
+  {
+   "tensor": "model.layers.19.self_attn.v_proj.weight",
+   "rel_rms_error": 0.005490860637646587
+  },
+  {
+   "tensor": "model.layers.19.mlp.down_proj.weight",
+   "rel_rms_error": 0.005662559827547058
+  },
+  {
+   "tensor": "model.layers.19.mlp.gate_proj.weight",
+   "rel_rms_error": 0.00569717267215578
+  },
+  {
+   "tensor": "model.layers.19.post_attention_layernorm.weight",
+   "rel_rms_error": 0.0
+  },
+  {
+   "tensor": "model.layers.19.mlp.up_proj.weight",
+   "rel_rms_error": 0.00563647584388996
+  },
+  {
+   "tensor": "model.layers.20.self_attn.k_proj.weight",
+   "rel_rms_error": 0.005772687113101849
+  },
+  {
+   "tensor": "model.layers.20.input_layernorm.weight",
+   "rel_rms_error": 0.0
+  },
+  {
+   "tensor": "model.layers.20.self_attn.o_proj.weight",
+   "rel_rms_error": 0.0054262404443527245
+  },
+  {
+   "tensor": "model.layers.20.self_attn.q_proj.weight",
+   "rel_rms_error": 0.005641944700729282
+  },
+  {
+   "tensor": "model.layers.20.self_attn.v_proj.weight",
+   "rel_rms_error": 0.006280554315743025
+  },
+  {
+   "tensor": "model.layers.20.mlp.down_proj.weight",
+   "rel_rms_error": 0.00569789392112743
+  },
+  {
+   "tensor": "model.layers.20.mlp.gate_proj.weight",
+   "rel_rms_error": 0.005719553902558044
+  },
+  {
+   "tensor": "model.layers.20.post_attention_layernorm.weight",
+   "rel_rms_error": 0.0
+  },
+  {
+   "tensor": "model.layers.20.mlp.up_proj.weight",
+   "rel_rms_error": 0.005647663061727928
+  },
+  {
+   "tensor": "model.layers.21.self_attn.k_proj.weight",
+   "rel_rms_error": 0.005619059390830027
+  },
+  {
+   "tensor": "model.layers.21.input_layernorm.weight",
+   "rel_rms_error": 0.0
+  },
+  {
+   "tensor": "model.layers.21.self_attn.o_proj.weight",
+   "rel_rms_error": 0.005459371029592498
+  },
+  {
+   "tensor": "model.layers.21.self_attn.q_proj.weight",
+   "rel_rms_error": 0.0056656150313811405
+  },
+  {
+   "tensor": "model.layers.21.self_attn.v_proj.weight",
+   "rel_rms_error": 0.005790440859695437
+  },
+  {
+   "tensor": "model.layers.21.mlp.down_proj.weight",
+   "rel_rms_error": 0.0056032564263866465
+  },
+  {
+   "tensor": "model.layers.21.mlp.gate_proj.weight",
+   "rel_rms_error": 0.0056622250806109995
+  },
+  {
+   "tensor": "model.layers.21.post_attention_layernorm.weight",
+   "rel_rms_error": 0.0
+  },
+  {
+   "tensor": "model.layers.21.mlp.up_proj.weight",
+   "rel_rms_error": 0.005561309655414274
+  },
+  {
+   "tensor": "model.layers.22.self_attn.k_proj.weight",
+   "rel_rms_error": 0.005578363456062722
+  },
+  {
+   "tensor": "model.layers.22.input_layernorm.weight",
+   "rel_rms_error": 0.0
+  },
+  {
+   "tensor": "model.layers.22.self_attn.o_proj.weight",
+   "rel_rms_error": 0.005464569237678207
+  },
+  {
+   "tensor": "model.layers.22.self_attn.q_proj.weight",
+   "rel_rms_error": 0.005665721805598016
+  },
+  {
+   "tensor": "model.layers.22.self_attn.v_proj.weight",
+   "rel_rms_error": 0.005721190252051738
+  },
+  {
+   "tensor": "model.layers.22.mlp.down_proj.weight",
+   "rel_rms_error": 0.005601549689628226
+  },
+  {
+   "tensor": "model.layers.22.mlp.gate_proj.weight",
+   "rel_rms_error": 0.005719792277812871
+  },
+  {
+   "tensor": "model.layers.22.post_attention_layernorm.weight",
+   "rel_rms_error": 0.0
+  },
+  {
+   "tensor": "model.layers.22.mlp.up_proj.weight",
+   "rel_rms_error": 0.005583376034274527
+  },
+  {
+   "tensor": "model.layers.23.self_attn.k_proj.weight",
+   "rel_rms_error": 0.005814771759951992
+  },
+  {
+   "tensor": "model.layers.23.input_layernorm.weight",
+   "rel_rms_error": 0.0
+  },
+  {
+   "tensor": "model.layers.23.self_attn.o_proj.weight",
+   "rel_rms_error": 0.005391703952467515
+  },
+  {
+   "tensor": "model.layers.23.self_attn.q_proj.weight",
+   "rel_rms_error": 0.0058142192582661895
+  },
+  {
+   "tensor": "model.layers.23.self_attn.v_proj.weight",
+   "rel_rms_error": 0.006510868348843633
+  },
+  {
+   "tensor": "model.layers.23.mlp.down_proj.weight",
+   "rel_rms_error": 0.0055305767336721635
+  },
+  {
+   "tensor": "model.layers.23.mlp.gate_proj.weight",
+   "rel_rms_error": 0.0055292103793958625
+  },
+  {
+   "tensor": "model.layers.23.post_attention_layernorm.weight",
+   "rel_rms_error": 0.0
+  },
+  {
+   "tensor": "model.layers.23.mlp.up_proj.weight",
+   "rel_rms_error": 0.005527315307796381
+  },
+  {
+   "tensor": "model.layers.24.self_attn.k_proj.weight",
+   "rel_rms_error": 0.005703392027049331
+  },
+  {
+   "tensor": "model.layers.24.input_layernorm.weight",
+   "rel_rms_error": 0.0
+  },
+  {
+   "tensor": "model.layers.24.self_attn.o_proj.weight",
+   "rel_rms_error": 0.0054233468832594585
+  },
+  {
+   "tensor": "model.layers.24.self_attn.q_proj.weight",
+   "rel_rms_error": 0.005744130638915114
+  },
+  {
+   "tensor": "model.layers.24.self_attn.v_proj.weight",
+   "rel_rms_error": 0.006138524317118785
+  },
+  {
+   "tensor": "model.layers.24.mlp.down_proj.weight",
+   "rel_rms_error": 0.005545962041931685
+  },
+  {
+   "tensor": "model.layers.24.mlp.gate_proj.weight",
+   "rel_rms_error": 0.005474925200373119
+  },
+  {
+   "tensor": "model.layers.24.post_attention_layernorm.weight",
+   "rel_rms_error": 0.0
+  },
+  {
+   "tensor": "model.layers.24.mlp.up_proj.weight",
+   "rel_rms_error": 0.005484181773993513
+  },
+  {
+   "tensor": "model.layers.25.self_attn.k_proj.weight",
+   "rel_rms_error": 0.00551638381113046
+  },
+  {
+   "tensor": "model.layers.25.input_layernorm.weight",
+   "rel_rms_error": 0.0
+  },
+  {
+   "tensor": "model.layers.25.self_attn.o_proj.weight",
+   "rel_rms_error": 0.005444445267989077
+  },
+  {
+   "tensor": "model.layers.25.self_attn.q_proj.weight",
+   "rel_rms_error": 0.0055306395030554935
+  },
+  {
+   "tensor": "model.layers.25.self_attn.v_proj.weight",
+   "rel_rms_error": 0.005487442332508168
+  },
+  {
+   "tensor": "model.layers.25.mlp.down_proj.weight",
+   "rel_rms_error": 0.005429951808222474
+  },
+  {
+   "tensor": "model.layers.25.mlp.gate_proj.weight",
+   "rel_rms_error": 0.005425622478684881
+  },
+  {
+   "tensor": "model.layers.25.post_attention_layernorm.weight",
+   "rel_rms_error": 0.0
+  },
+  {
+   "tensor": "model.layers.25.mlp.up_proj.weight",
+   "rel_rms_error": 0.005400211697903701
+  },
+  {
+   "tensor": "model.layers.26.self_attn.k_proj.weight",
+   "rel_rms_error": 0.005647763406894712
+  },
+  {
+   "tensor": "model.layers.26.input_layernorm.weight",
+   "rel_rms_error": 0.0
+  },
+  {
+   "tensor": "model.layers.26.self_attn.o_proj.weight",
+   "rel_rms_error": 0.005396034990240694
+  },
+  {
+   "tensor": "model.layers.26.self_attn.q_proj.weight",
+   "rel_rms_error": 0.005589520501433223
+  },
+  {
+   "tensor": "model.layers.26.self_attn.v_proj.weight",
+   "rel_rms_error": 0.005604892542400896
+  },
+  {
+   "tensor": "model.layers.26.mlp.down_proj.weight",
+   "rel_rms_error": 0.005445080150359881
+  },
+  {
+   "tensor": "model.layers.26.mlp.gate_proj.weight",
+   "rel_rms_error": 0.005453484112546018
+  },
+  {
+   "tensor": "model.layers.26.post_attention_layernorm.weight",
+   "rel_rms_error": 0.0
+  },
+  {
+   "tensor": "model.layers.26.mlp.up_proj.weight",
+   "rel_rms_error": 0.005405408007803521
+  },
+  {
+   "tensor": "model.layers.27.self_attn.k_proj.weight",
+   "rel_rms_error": 0.0056090286319503855
+  },
+  {
+   "tensor": "model.layers.27.input_layernorm.weight",
+   "rel_rms_error": 0.0
+  },
+  {
+   "tensor": "model.layers.27.self_attn.o_proj.weight",
+   "rel_rms_error": 0.005460409877150271
+  },
+  {
+   "tensor": "model.layers.27.self_attn.q_proj.weight",
+   "rel_rms_error": 0.0055934949180078165
+  },
+  {
+   "tensor": "model.layers.27.self_attn.v_proj.weight",
+   "rel_rms_error": 0.005468843366548849
+  },
+  {
+   "tensor": "model.layers.27.mlp.down_proj.weight",
+   "rel_rms_error": 0.005467374480798252
+  },
+  {
+   "tensor": "model.layers.27.mlp.gate_proj.weight",
+   "rel_rms_error": 0.005580942657962618
+  },
+  {
+   "tensor": "model.layers.27.post_attention_layernorm.weight",
+   "rel_rms_error": 0.0
+  },
+  {
+   "tensor": "model.layers.27.mlp.up_proj.weight",
+   "rel_rms_error": 0.005439250238975116
+  },
+  {
+   "tensor": "model.layers.28.self_attn.k_proj.weight",
+   "rel_rms_error": 0.005719623136771694
+  },
+  {
+   "tensor": "model.layers.28.input_layernorm.weight",
+   "rel_rms_error": 0.0
+  },
+  {
+   "tensor": "model.layers.28.self_attn.o_proj.weight",
+   "rel_rms_error": 0.005420680371216602
+  },
+  {
+   "tensor": "model.layers.28.self_attn.q_proj.weight",
+   "rel_rms_error": 0.00561760645209713
+  },
+  {
+   "tensor": "model.layers.28.self_attn.v_proj.weight",
+   "rel_rms_error": 0.005559135258645932
+  },
+  {
+   "tensor": "model.layers.28.mlp.down_proj.weight",
+   "rel_rms_error": 0.005452904235132075
+  },
+  {
+   "tensor": "model.layers.28.mlp.gate_proj.weight",
+   "rel_rms_error": 0.005451111141072102
+  },
+  {
+   "tensor": "model.layers.28.post_attention_layernorm.weight",
+   "rel_rms_error": 0.0
+  },
+  {
+   "tensor": "model.layers.28.mlp.up_proj.weight",
+   "rel_rms_error": 0.0053780998981658446
+  },
+  {
+   "tensor": "model.layers.29.self_attn.k_proj.weight",
+   "rel_rms_error": 0.005639974978945601
+  },
+  {
+   "tensor": "model.layers.29.input_layernorm.weight",
+   "rel_rms_error": 0.0
+  },
+  {
+   "tensor": "model.layers.29.self_attn.o_proj.weight",
+   "rel_rms_error": 0.005429483620527471
+  },
+  {
+   "tensor": "model.layers.29.self_attn.q_proj.weight",
+   "rel_rms_error": 0.005739817768578195
+  },
+  {
+   "tensor": "model.layers.29.self_attn.v_proj.weight",
+   "rel_rms_error": 0.005656575663062571
+  },
+  {
+   "tensor": "model.layers.29.mlp.down_proj.weight",
+   "rel_rms_error": 0.005676873602206521
+  },
+  {
+   "tensor": "model.layers.29.mlp.gate_proj.weight",
+   "rel_rms_error": 0.005527771324779168
+  },
+  {
+   "tensor": "model.layers.29.post_attention_layernorm.weight",
+   "rel_rms_error": 0.0
+  },
+  {
+   "tensor": "model.layers.29.mlp.up_proj.weight",
+   "rel_rms_error": 0.0054519200967724675
+  }
+ ]
+}

@@ -1,0 +1,282 @@
+//! The scalar f32 forward pass (PLAN.md §3.5, milestone M3): the reference
+//! the optimised engine is checked against, and itself checked against
+//! Hugging Face fp32 by the golden harness.
+//!
+//! One code path serves prefill (many tokens) and decode (one token): the
+//! tokens of a call are appended to the KV cache and attend to everything
+//! before them. Each output element is computed by the same instructions
+//! whatever the batch size or thread count.
+
+use pinfer_gguf::dequantize;
+
+use crate::cache::KvCache;
+use crate::error::{Error, Result};
+use crate::ops::{RopeTable, dot, rmsnorm, rmsnorm_inplace, rope, silu, softmax};
+use crate::par::par_chunks_mut;
+use crate::weights::{Mat, Model};
+
+/// Weight rows dequantised at a time; they stay in L2 while every token
+/// of the call is multiplied with them.
+const ROW_BLOCK: usize = 16;
+/// Products below this many multiply-adds are not worth a thread fork.
+pub(crate) const PAR_MIN_MACS: usize = 1 << 18;
+
+/// For which of the call's positions to compute logits.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LogitsAt {
+    /// Every position (`tokens.len() * vocab` values).
+    All,
+    /// Only the last position (`vocab` values).
+    Last,
+    /// None (the cache is filled and an empty vector is returned).
+    None,
+}
+
+/// The residual stream at the stage boundaries, for the per-layer golden
+/// comparison. Every field is `[tokens][n_embd]`, flattened.
+#[derive(Clone, Debug, Default)]
+pub struct Taps {
+    /// The token embeddings (the input of layer 0).
+    pub embed: Vec<f32>,
+    /// The output of each transformer layer.
+    pub layers: Vec<Vec<f32>>,
+    /// After the final RMSNorm (the input of the output head).
+    pub final_norm: Vec<f32>,
+}
+
+impl Model {
+    /// Run `tokens` through the model, appending them to `cache`.
+    ///
+    /// Returns the logits for the positions selected by `at`, row-major
+    /// `[positions][vocab]`. If `taps` is given it is filled with the
+    /// hidden states of this call.
+    pub fn forward(
+        &self,
+        cache: &mut KvCache,
+        tokens: &[u32],
+        at: LogitsAt,
+        mut taps: Option<&mut Taps>,
+    ) -> Result<Vec<f32>> {
+        let c = &self.cfg;
+        let t = tokens.len();
+        if t == 0 {
+            return Err(Error::EmptyInput);
+        }
+        if let Some(&bad) = tokens.iter().find(|&&tok| tok as usize >= c.vocab) {
+            return Err(Error::TokenOutOfRange {
+                token: bad,
+                vocab: c.vocab,
+            });
+        }
+        cache.ensure(t)?;
+        let pos0 = cache.len();
+        let (n_embd, hd) = (c.n_embd, c.head_dim);
+        let (q_dim, kv_dim) = (c.q_dim(), c.kv_dim());
+
+        // Token embeddings.
+        let mut x = vec![0f32; t * n_embd];
+        {
+            let bytes = self.mat_bytes(&self.embd);
+            let rb = self.embd.row_bytes;
+            for (row, &tok) in x.chunks_exact_mut(n_embd).zip(tokens) {
+                let r = tok as usize;
+                dequantize(self.embd.ty, &bytes[r * rb..(r + 1) * rb], row)?;
+            }
+        }
+        if let Some(tp) = taps.as_deref_mut() {
+            tp.embed = x.clone();
+            tp.layers.clear();
+        }
+
+        let table = RopeTable::new(c.rope_theta, c.n_rot, pos0, t);
+        let scale = (hd as f64).powf(-0.5) as f32;
+        let group = c.n_head / c.n_kv_head;
+        let n_keys_max = pos0 + t;
+
+        let mut xn = vec![0f32; t * n_embd];
+        let mut q = vec![0f32; t * q_dim];
+        let mut k = vec![0f32; t * kv_dim];
+        let mut v = vec![0f32; t * kv_dim];
+        let mut attn = vec![0f32; t * q_dim];
+        let mut proj = vec![0f32; t * n_embd];
+        let mut gate = vec![0f32; t * c.n_ff];
+        let mut up = vec![0f32; t * c.n_ff];
+
+        for (li, ly) in self.layers.iter().enumerate() {
+            // Attention block.
+            for (o, i) in xn.chunks_exact_mut(n_embd).zip(x.chunks_exact(n_embd)) {
+                rmsnorm(o, i, &ly.attn_norm, c.rms_eps);
+            }
+            self.matmul(&ly.wq, &xn, t, &mut q);
+            self.matmul(&ly.wk, &xn, t, &mut k);
+            self.matmul(&ly.wv, &xn, t, &mut v);
+            if let (Some(qn), Some(kn)) = (&ly.q_norm, &ly.k_norm) {
+                // Qwen3: RMSNorm over each head's vector, before RoPE.
+                for head in q.chunks_exact_mut(hd) {
+                    rmsnorm_inplace(head, qn, c.rms_eps);
+                }
+                for head in k.chunks_exact_mut(hd) {
+                    rmsnorm_inplace(head, kn, c.rms_eps);
+                }
+            }
+            for i in 0..t {
+                let (cos, sin) = table.row(i);
+                for head in q[i * q_dim..(i + 1) * q_dim].chunks_exact_mut(hd) {
+                    rope(c.rope, head, cos, sin);
+                }
+                for head in k[i * kv_dim..(i + 1) * kv_dim].chunks_exact_mut(hd) {
+                    rope(c.rope, head, cos, sin);
+                }
+                cache.put(
+                    li,
+                    pos0 + i,
+                    &k[i * kv_dim..(i + 1) * kv_dim],
+                    &v[i * kv_dim..(i + 1) * kv_dim],
+                );
+            }
+            let (kc, vc) = cache.layer(li, n_keys_max);
+            let q_ref = &q;
+            par_chunks_mut(
+                &mut attn,
+                q_dim,
+                self.attn_threads(t, n_keys_max),
+                |first, part| {
+                    let mut scores = vec![0f32; n_keys_max];
+                    for (j, out) in part.chunks_exact_mut(q_dim).enumerate() {
+                        let ti = first + j;
+                        let n_keys = pos0 + ti + 1;
+                        for h in 0..c.n_head {
+                            let kvh = h / group;
+                            let qh = &q_ref[ti * q_dim + h * hd..ti * q_dim + (h + 1) * hd];
+                            let s = &mut scores[..n_keys];
+                            for (p, sp) in s.iter_mut().enumerate() {
+                                let at = p * kv_dim + kvh * hd;
+                                *sp = dot(qh, &kc[at..at + hd]) * scale;
+                            }
+                            softmax(s);
+                            let o = &mut out[h * hd..(h + 1) * hd];
+                            o.fill(0.0);
+                            for (p, &w) in s.iter().enumerate() {
+                                let at = p * kv_dim + kvh * hd;
+                                for (od, &vd) in o.iter_mut().zip(&vc[at..at + hd]) {
+                                    *od += w * vd;
+                                }
+                            }
+                        }
+                    }
+                },
+            );
+            self.matmul(&ly.wo, &attn, t, &mut proj);
+            for (xv, pv) in x.iter_mut().zip(&proj) {
+                *xv += *pv;
+            }
+
+            // Feed-forward block (SwiGLU).
+            for (o, i) in xn.chunks_exact_mut(n_embd).zip(x.chunks_exact(n_embd)) {
+                rmsnorm(o, i, &ly.ffn_norm, c.rms_eps);
+            }
+            self.matmul(&ly.w_gate, &xn, t, &mut gate);
+            self.matmul(&ly.w_up, &xn, t, &mut up);
+            for (g, u) in gate.iter_mut().zip(&up) {
+                *g = silu(*g) * *u;
+            }
+            self.matmul(&ly.w_down, &gate, t, &mut proj);
+            for (xv, pv) in x.iter_mut().zip(&proj) {
+                *xv += *pv;
+            }
+            if let Some(tp) = taps.as_deref_mut() {
+                tp.layers.push(x.clone());
+            }
+        }
+        cache.advance(t);
+
+        // Final norm and output head.
+        for (o, i) in xn.chunks_exact_mut(n_embd).zip(x.chunks_exact(n_embd)) {
+            rmsnorm(o, i, &self.output_norm, c.rms_eps);
+        }
+        if let Some(tp) = taps {
+            tp.final_norm = xn.clone();
+        }
+        let (rows, first) = match at {
+            LogitsAt::All => (t, 0),
+            LogitsAt::Last => (1, t - 1),
+            LogitsAt::None => return Ok(Vec::new()),
+        };
+        let head = self.output.as_ref().unwrap_or(&self.embd);
+        let mut logits = vec![0f32; rows * c.vocab];
+        self.matmul(
+            head,
+            &xn[first * n_embd..(first + rows) * n_embd],
+            rows,
+            &mut logits,
+        );
+        Ok(logits)
+    }
+
+    fn attn_threads(&self, t: usize, n_keys: usize) -> usize {
+        if t * n_keys * self.cfg.q_dim() < self.par_min_macs {
+            1
+        } else {
+            self.threads
+        }
+    }
+
+    /// `out[i] = W · x[i]` for `t` input vectors (`x` is `[t][cols]`, `out`
+    /// is `[t][rows]`). The weight rows are dequantised on the fly.
+    pub(crate) fn matmul(&self, m: &Mat, x: &[f32], t: usize, out: &mut [f32]) {
+        debug_assert_eq!(x.len(), t * m.cols);
+        debug_assert_eq!(out.len(), t * m.rows);
+        let bytes = self.mat_bytes(m);
+        let threads = if m.rows * m.cols * t < self.par_min_macs {
+            1
+        } else {
+            self.threads
+        };
+        if t == 1 {
+            par_chunks_mut(out, 1, threads, |r0, part| {
+                mat_rows(m, bytes, r0, x, 1, part)
+            });
+            return;
+        }
+        // Compute `[rows][t]` (contiguous per weight row, so threads own
+        // disjoint chunks), then transpose into `[t][rows]`.
+        let mut tmp = vec![0f32; m.rows * t];
+        par_chunks_mut(&mut tmp, t, threads, |r0, part| {
+            mat_rows(m, bytes, r0, x, t, part)
+        });
+        for (row, vals) in tmp.chunks_exact(t).enumerate() {
+            for (ti, &val) in vals.iter().enumerate() {
+                out[ti * m.rows + row] = val;
+            }
+        }
+    }
+}
+
+/// Products of weight rows `r0 ..` (as many as `part` has `[t]`-chunks) with
+/// all `t` input vectors, stored `[row][t]`.
+fn mat_rows(m: &Mat, bytes: &[u8], r0: usize, x: &[f32], t: usize, part: &mut [f32]) {
+    let n = part.len() / t;
+    let cols = m.cols;
+    let mut scratch = vec![0f32; ROW_BLOCK.min(n) * cols];
+    let mut r = 0;
+    while r < n {
+        let nb = ROW_BLOCK.min(n - r);
+        for b in 0..nb {
+            let row = r0 + r + b;
+            // The sizes were validated at load time, so this cannot fail.
+            dequantize(
+                m.ty,
+                &bytes[row * m.row_bytes..(row + 1) * m.row_bytes],
+                &mut scratch[b * cols..(b + 1) * cols],
+            )
+            .expect("tensor sizes were validated at load");
+        }
+        for ti in 0..t {
+            let xt = &x[ti * cols..(ti + 1) * cols];
+            for b in 0..nb {
+                part[(r + b) * t + ti] = dot(&scratch[b * cols..(b + 1) * cols], xt);
+            }
+        }
+        r += nb;
+    }
+}

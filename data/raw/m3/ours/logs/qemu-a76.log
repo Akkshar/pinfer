@@ -1,0 +1,285 @@
+   Compiling serde_core v1.0.230
+   Compiling memchr v2.8.4
+   Compiling syn v3.0.10
+   Compiling zmij v1.0.23
+   Compiling hashbrown v0.17.2
+   Compiling equivalent v1.0.3
+   Compiling serde_json v1.0.157
+   Compiling serde v1.0.230
+   Compiling itoa v1.0.19
+   Compiling winnow v1.0.5
+   Compiling foldhash v0.2.0
+   Compiling toml_writer v1.2.0+spec-1.1.0
+   Compiling bit-vec v0.8.0
+   Compiling regex-syntax v0.8.12
+   Compiling utf8parse v0.2.2
+   Compiling colorchoice v1.0.6
+   Compiling anstyle v1.0.15
+   Compiling anstyle-query v1.1.6
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling heck v0.5.0
+   Compiling strsim v0.11.1
+   Compiling clap_lex v1.1.2
+   Compiling anstyle-parse v1.0.1
+   Compiling pinfer-kernels v0.1.0 (/home/akksh/pi-infer-m3/crates/pinfer-kernels)
+   Compiling pinfer-pool v0.1.0 (/home/akksh/pi-infer-m3/crates/pinfer-pool)
+   Compiling pinfer-sample v0.1.0 (/home/akksh/pi-infer-m3/crates/pinfer-sample)
+   Compiling pinfer-model v0.1.0 (/home/akksh/pi-infer-m3/crates/pinfer-model)
+   Compiling bit-set v0.8.0
+   Compiling pinfer-gguf v0.1.0 (/home/akksh/pi-infer-m3/crates/pinfer-gguf)
+   Compiling anstream v1.0.1
+   Compiling toml_parser v1.1.7+spec-1.1.0
+   Compiling clap_builder v4.6.10
+   Compiling aho-corasick v1.1.5
+   Compiling indexmap v2.15.0
+   Compiling regex-automata v0.4.19
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling serde_spanned v1.1.3
+   Compiling toml v1.2.3+spec-1.1.0
+   Compiling serde_derive v1.0.230
+   Compiling clap_derive v4.6.9
+   Compiling fancy-regex v0.21.0
+   Compiling clap v4.6.10
+   Compiling pinfer-tok v0.1.0 (/home/akksh/pi-infer-m3/crates/pinfer-tok)
+   Compiling pinfer-lab v0.1.0 (/home/akksh/pi-infer-m3/crates/pinfer-lab)
+   Compiling pinfer-cli v0.1.0 (/home/akksh/pi-infer-m3/crates/pinfer-cli)
+   Compiling membw v0.1.0 (/home/akksh/pi-infer-m3/tools/membw)
+   Compiling peakops v0.1.0 (/home/akksh/pi-infer-m3/tools/peakops)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.06s
+     Running unittests src/main.rs (target/aarch64-unknown-linux-musl/debug/deps/membw-94060d7465ae5a6e)
+
+running 3 tests
+test tests::kernels_compute_the_right_thing ... ok
+test tests::triad_values ... ok
+test tests::small_run_record ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running unittests src/main.rs (target/aarch64-unknown-linux-musl/debug/deps/peakops-fb12ab3f7939adf9)
+
+running 1 test
+test tests::every_kernel_runs ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running unittests src/main.rs (target/aarch64-unknown-linux-musl/debug/deps/pinfer-b8a312a23ac03029)
+
+running 2 tests
+test tokenize::tests::hex_round_trip ... ok
+test tokenize::tests::id_lines ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running unittests src/lib.rs (target/aarch64-unknown-linux-musl/debug/deps/pinfer_gguf-d198a4b6b25637c0)
+
+running 22 tests
+test quant::tests::f16_matches_ieee_for_every_bit_pattern ... ok
+test quant::tests::q4_0_block ... ok
+test quant::tests::q8_0_block ... ok
+test quant::tests::plain_types ... ok
+test quant::tests::negative_zero_and_specials ... ok
+test quant::tests::size_checks ... ok
+test tests::huge_array_lengths ... ok
+test tests::custom_alignment ... ok
+test tests::huge_counts_do_not_allocate_or_panic ... ok
+test tests::rejects_bad_header ... ok
+test tests::array_nesting_is_bounded ... ok
+test tests::rejects_bad_alignment ... ok
+test tests::tensor_data_checks_its_buffer ... ok
+test tests::rejects_bad_values ... ok
+test tests::rejects_bad_tensors ... ok
+test types::tests::block_layouts_match_ggml ... ok
+test tests::round_trip ... ok
+test tests::rejects_misaligned_and_out_of_range_offsets ... ok
+test types::tests::ids_round_trip ... ok
+test tests::open_maps_a_file ... ok
+test tests::every_prefix_of_a_valid_file_is_handled ... ok
+test tests::random_corruption_never_panics ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+
+     Running tests/reference.rs (target/aarch64-unknown-linux-musl/debug/deps/reference-56da1357a24f559d)
+
+running 1 test
+test dequant_matches_gguf_package_bit_for_bit ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running unittests src/lib.rs (target/aarch64-unknown-linux-musl/debug/deps/pinfer_kernels-79e7295cb5fc70b6)
+
+running 4 tests
+test tests::a76_selects_dotprod ... ok
+test tests::known_value ... ok
+test tests::dot_i8_extremes ... ok
+test tests::dot_i8_matches_scalar_on_ragged_lengths ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running unittests src/lib.rs (target/aarch64-unknown-linux-musl/debug/deps/pinfer_lab-7f52d8911794156a)
+
+running 23 tests
+test cpus::tests::default_sets_leave_cpu0_last ... ok
+test canary::tests::canary_runs_and_is_positive ... ok
+test gates::tests::clean_run_is_valid ... ok
+test gates::tests::missing_throttle_data_is_flagged ... ok
+test gates::tests::clock_gate_can_be_disabled ... ok
+test gates::tests::preset_sticky_bits_are_a_flag_not_a_failure ... ok
+test spec::tests::tests_parse ... ok
+test procfs::tests::stat_line_with_spaces_in_comm ... ok
+test cpus::tests::cpulist_and_mask ... ok
+test stats::tests::median_and_max ... ok
+test args::tests::parses ... ok
+test gates::tests::each_gate_trips ... ok
+test timefmt::tests::known_instants ... ok
+test stats::tests::sizes ... ok
+test lock::tests::acquire_refuse_release ... ok
+test llama::tests::parses_both_tests ... ok
+test campaign::tests::resume_counts_attempts ... ok
+test schedule::tests::deterministic_and_seed_dependent ... ok
+test spec::tests::parses_example_and_builds_args ... ok
+test schedule::tests::rounds_differ ... ok
+test schedule::tests::every_round_has_every_combo_once ... ok
+test spec::tests::rejects_bad_specs ... ok
+test measure::tests::runs_true_and_false ... ok
+
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s
+
+     Running unittests src/main.rs (target/aarch64-unknown-linux-musl/debug/deps/pinfer_lab-4acb8c0fac88288e)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/pinfer-measure.rs (target/aarch64-unknown-linux-musl/debug/deps/pinfer_measure-68ba08328151090b)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/aarch64-unknown-linux-musl/debug/deps/pinfer_model-66ed2b9d517d585f)
+
+running 19 tests
+test tests::argmax_and_top_k_semantics ... ok
+test npy::tests::f32_round_trip_and_alignment ... ok
+test npy::tests::reads_a_numpy_written_header ... ok
+test npy::tests::rejects_bad_files ... ok
+test tests::dot_matches_a_plain_sum ... ok
+test tests::rmsnorm_softmax_silu_known_values ... ok
+test npy::tests::i32_and_one_dim_and_scalar_shapes ... ok
+test tests::rope_layouts_rotate_the_right_pairs ... ok
+test par::tests::covers_every_chunk_once_for_any_thread_count ... ok
+test tests::config_is_read_from_metadata ... ok
+test tests::errors_are_reported_not_panicked ... ok
+test tests::taps_have_the_documented_shapes ... ok
+test tests::incremental_decode_equals_prefill_bit_for_bit ... ok
+test tests::bad_models_are_rejected ... ok
+test tests::q8_0_weights_equal_forward_on_the_dequantised_f32_weights ... ok
+test tests::qwen3_forward_matches_naive_f64 ... ok
+test tests::llama_forward_matches_naive_f64_with_untied_head ... ok
+test tests::greedy_continue_equals_a_manual_loop ... ok
+test tests::thread_count_does_not_change_a_bit ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+
+     Running tests/golden.rs (target/aarch64-unknown-linux-musl/debug/deps/golden-2ce2c0e5a3ed5e3e)
+
+running 1 test
+test forward_matches_hugging_face_golden has been running for over 60 seconds
+test forward_matches_hugging_face_golden ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 321.83s
+
+     Running unittests src/lib.rs (target/aarch64-unknown-linux-musl/debug/deps/pinfer_pool-1f08a6162315528b)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/aarch64-unknown-linux-musl/debug/deps/pinfer_sample-1e96be86d7d2c1b2)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/aarch64-unknown-linux-musl/debug/deps/pinfer_tok-6d2a42bf7361169d)
+
+running 30 tests
+test bpe::tests::lowest_rank_first ... ok
+test bpe::tests::merged_symbols_keep_merging ... ok
+test bpe::tests::no_rules_no_change ... ok
+test bpe::tests::ties_go_leftmost ... ok
+test bpe::tests::stale_candidates_are_skipped ... ok
+test bytes::tests::known_spellings ... ok
+test bytes::tests::foreign_chars_do_not_map ... ok
+test special::tests::empty_and_duplicate_strings ... ok
+test special::tests::longest_wins ... ok
+test bytes::tests::table_is_a_bijection ... ok
+test tests::gguf_metadata_errors ... ok
+test tests::decode_rejects_unknown_ids ... ok
+test tests::duplicate_merge_rules_use_the_later_rank ... ok
+test tests::ids_of_single_bytes_are_their_byte_values ... ok
+test tests::merges_apply_by_rank ... ok
+test tests::invalid_utf8_is_replaced ... ok
+test tests::builds_from_gguf_metadata ... ok
+test tests::special_tokens_are_recognised_in_text ... ok
+test tests::decode_inverts_encode ... ok
+test tests::build_errors_are_reported ... ok
+test pretok::tests::punctuation_takes_trailing_newlines ... ok
+test pretok::tests::digits_are_single ... ok
+test pretok::tests::leading_non_letter_joins_a_word ... ok
+test pretok::tests::words_and_punctuation ... ok
+test pretok::tests::long_whitespace_run_is_fine ... ok
+test pretok::tests::pieces_cover_the_text ... ok
+test pretok::tests::whitespace_runs ... ok
+test tests::random_text_never_panics_and_round_trips ... ok
+test tests::raw_bytes_never_panic ... ok
+test bpe::tests::long_words_are_fast_and_correct ... ok
+
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.58s
+
+   Doc-tests pinfer_gguf
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests pinfer_kernels
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests pinfer_lab
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests pinfer_model
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests pinfer_pool
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests pinfer_sample
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests pinfer_tok
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+real	5m40.000s
+user	6m30.122s
+sys	0m10.310s

@@ -1,0 +1,80 @@
+{
+  "tool": "pinfer dump",
+  "version": "0.1.0",
+  "isa": "scalar",
+  "model": "qwen3-0.6b-f32.gguf",
+  "model_bytes": 3012481408,
+  "arch": "Qwen3",
+  "n_layers": 28,
+  "n_embd": 1024,
+  "vocab": 151936,
+  "threads": null,
+  "prompts_file": "prompts.json",
+  "greedy_new_tokens": 128,
+  "topk": 8,
+  "ctx": 409,
+  "hidden_stages": [
+    "embed",
+    "layer 1..n_layers",
+    "final_norm"
+  ],
+  "total_seconds": 195.576025761,
+  "prompts": [
+    {
+      "id": "chat-template",
+      "n_tokens": 30,
+      "prefill_ms": 2631.777552,
+      "greedy_tokens": 128,
+      "decode_ms": 20787.893695000002
+    },
+    {
+      "id": "code",
+      "n_tokens": 90,
+      "prefill_ms": 3602.7971509999998,
+      "greedy_tokens": 128,
+      "decode_ms": 20847.720091
+    },
+    {
+      "id": "cjk-multilingual",
+      "n_tokens": 37,
+      "prefill_ms": 1587.2958669999998,
+      "greedy_tokens": 128,
+      "decode_ms": 20202.266645999996
+    },
+    {
+      "id": "digits-math",
+      "n_tokens": 123,
+      "prefill_ms": 4787.222761999999,
+      "greedy_tokens": 128,
+      "decode_ms": 20413.882643
+    },
+    {
+      "id": "long-repetitive",
+      "n_tokens": 281,
+      "prefill_ms": 11470.274893999998,
+      "greedy_tokens": 128,
+      "decode_ms": 21847.331143000003
+    },
+    {
+      "id": "prose",
+      "n_tokens": 77,
+      "prefill_ms": 2957.119069,
+      "greedy_tokens": 128,
+      "decode_ms": 20147.140967
+    },
+    {
+      "id": "whitespace-runs",
+      "n_tokens": 19,
+      "prefill_ms": 789.804674,
+      "greedy_tokens": 128,
+      "decode_ms": 19829.310289999998
+    },
+    {
+      "id": "emoji-unicode",
+      "n_tokens": 46,
+      "prefill_ms": 1752.145774,
+      "greedy_tokens": 128,
+      "decode_ms": 20558.849121000003
+    }
+  ]
+}

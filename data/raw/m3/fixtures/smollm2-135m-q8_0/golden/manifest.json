@@ -1,0 +1,89 @@
+{
+  "tool": "harness/reference.py",
+  "cache_key": "220d8f153a55f270900daf9c301c90edb3b11fbf30ed5ade17e82f16e3ab42f9",
+  "model": {
+    "kind": "gguf-dequantised",
+    "gguf": "SmolLM2-135M-Q8_0.gguf",
+    "gguf_sha256": "813966e2b5e5aba261f6f198849a13b815db3c77bf4e389e72aa1e0f35a0d455",
+    "hf_config": "config.json",
+    "hf_config_sha256": "1d556eab73b69c7f11f64c557a2f9c6f440bd4c6b89bb2584a6b498c92603843",
+    "fixture": "smollm2-135m-q8_0",
+    "tokenizer_sha256": "9ca9acddb6525a194ec8ac7a87f24fbba7232a9a15ffa1af0c1224fcd888e47c"
+  },
+  "lean": false,
+  "dtype": "float32",
+  "attn_implementation": "eager",
+  "n_layers": 30,
+  "hidden_size": 576,
+  "vocab_size": 49152,
+  "hidden_stages": [
+    "embed",
+    "layer 1..n_layers",
+    "final_norm"
+  ],
+  "greedy_new_tokens": 32,
+  "topk": 8,
+  "prompts_file": "m3-smollm2.json",
+  "prompts_file_sha256": "d7f33ba75ae0f6abd33df3ba2b7e69f9fa291e64ab4ccf3692cb0cfc74d086e1",
+  "reference_py_sha256": "b20b60f455afc91ef9729cafe02ea1f6515ed2b17348fc8c1417b856ebaece6e",
+  "versions": {
+    "python": "3.12.3",
+    "platform": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+    "torch": "2.16.0+cpu",
+    "transformers": "5.27.1",
+    "numpy": "2.5.5",
+    "gguf": "0.19.0",
+    "safetensors": "0.8.0",
+    "tokenizers": "0.23.3"
+  },
+  "torch_threads": 10,
+  "cpu_count": 20,
+  "timings": [
+    {
+      "id": "prose",
+      "n_tokens": 9,
+      "seconds": 0.73
+    },
+    {
+      "id": "code",
+      "n_tokens": 24,
+      "seconds": 0.78
+    },
+    {
+      "id": "digits",
+      "n_tokens": 41,
+      "seconds": 0.83
+    },
+    {
+      "id": "question",
+      "n_tokens": 12,
+      "seconds": 0.73
+    }
+  ],
+  "files": {
+    "prose/ids.npy": "fc0638a06766ae76d385616bc90e93940b50b300f5684856e8c6a569fb62b466",
+    "prose/logits.npy": "7cffefe6f08f1faeea30aad6591955eb40b7e2da5025d41d63a1adef7252768a",
+    "prose/hidden.npy": "aa5c35f2e5a6957d600652cde52bdb3ad876e197bffde6ab6a33114324017e55",
+    "prose/greedy_ids.npy": "6ea6f4f6d87b793d3b9eb5b1280a80d79c4f7c6368e3fab49c3ddb05020b4207",
+    "prose/greedy_top_ids.npy": "61f2ac21795df7054b97504d7bb842cafbc4e7b928bb4db2929b97ee08f293a7",
+    "prose/greedy_top_logits.npy": "2b00b83666919e222b595a784cc15f22a3c14d1f9f6897eb527786c397421b4e",
+    "code/ids.npy": "e16a2a5da69dfa4046b75747a4b44302ead0b981f1c8818840f1ff6ef32e63d9",
+    "code/logits.npy": "b88799138c1102add7701b8213c03b08ab91af68264a5f93d41bfeaaa583e65d",
+    "code/hidden.npy": "025f95cd053e881870c7575cd685612031b8ee1e6918ccdbdd60163b7a5ec0cf",
+    "code/greedy_ids.npy": "c7e4665105febf7819e5c69341db85b122cbe65e5682f67dd73f4cd3f7d36241",
+    "code/greedy_top_ids.npy": "efe95f0bfc0a77105e7b7fcde4273e29d0ee05e69baa26f71d6ee37865faff5b",
+    "code/greedy_top_logits.npy": "eb17a1fe74ce77630d0982ed62d78d20ba5aeefaaa8c49a078803aaba1c7da4d",
+    "digits/ids.npy": "cbdd176a9dce7f363f34dc26865304a83d6f7bd3b8a1e93337186e48b23e5b25",
+    "digits/logits.npy": "0352c02d45723e7d9b24177400acbe8048d17ecc200d661a431fd78ffc0b57b4",
+    "digits/hidden.npy": "c302f74b1a129c4966ff1d50b1d8797e1548376aecc0984c4d0cd03c37e988b7",
+    "digits/greedy_ids.npy": "5b7c82944c704fff078d6cd7b439270b7a5a6222cb43b19e6ad9cff24d96a9c1",
+    "digits/greedy_top_ids.npy": "38df75f6d947afbcb9c65d4ebeaf49d94f425a84ff2cdf7c01599946e1323032",
+    "digits/greedy_top_logits.npy": "9e2f16022770679cfc2ad37f861abb2a41ea3d7ef69e9706e135352c74b9936a",
+    "question/ids.npy": "94053562bfda0fe4ca1835d73e15048b1c141804f0801b3216f280c503896b59",
+    "question/logits.npy": "9a2fbbecc194605495a26a15ba5836b2d7b56a90be8c4004bdadc51f98ae163e",
+    "question/hidden.npy": "1e136dd39eba73a57115c3dd492a55f8827105f062a094c9825d0261681412ac",
+    "question/greedy_ids.npy": "489f2f1706f70b58604035511c6790ab21b4857534abd4ebb95b1aa6725468a7",
+    "question/greedy_top_ids.npy": "b0fd9c1c6c9c518c80dde71f59294dd4e12e455b719c7b52b947676a67d5239e",
+    "question/greedy_top_logits.npy": "c2a885f2e5d74edc147346b3e7224d9c9a65e709ef44d908782a4fd2ed4bc492"
+  }
+}

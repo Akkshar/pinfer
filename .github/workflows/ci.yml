@@ -43,33 +43,48 @@ jobs:
   test-x86:
     if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - name: Install pinned toolchain
         run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: harness/uv.lock
+      - name: Harness environment
+        working-directory: harness
+        run: uv sync --frozen
+      # Golden fixtures (M3): the tiny random Qwen3 and the SmolLM2-135M Q8_0
+      # file, each with Hugging Face fp32 logits and hidden states. Downloads
+      # are pinned by sha256 in models/MODELS.toml; goldens are never in git.
+      - name: Golden fixtures cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/fixtures
+          key: golden-fixtures-${{ hashFiles('models/MODELS.toml', 'harness/uv.lock', 'harness/golden.py', 'harness/reference.py', 'harness/make_tiny.py', 'harness/make_fixtures.py', 'harness/fetch_fixtures.py', 'harness/prompts/m3-tiny.json', 'harness/prompts/m3-smollm2.json') }}
+      - name: Build golden fixtures
+        working-directory: harness
+        run: |
+          uv run --frozen python make_fixtures.py --dest "$RUNNER_TEMP/fixtures"
+          echo "PINFER_GOLDEN_DIR=$RUNNER_TEMP/fixtures" >> "$GITHUB_ENV"
+          echo "PINFER_FIXTURES_DIR=$RUNNER_TEMP/fixtures" >> "$GITHUB_ENV"
       - run: cargo test --workspace --locked
       - name: Forced scalar path
         run: cargo test --workspace --locked
         env:
           PINFER_ISA: scalar
-      - uses: astral-sh/setup-uv@v6
-        with:
-          enable-cache: true
-          cache-dependency-glob: harness/uv.lock
-      - name: Build pinfer for the harness parity tests (inspect vs gguf-dump)
+      - name: Build pinfer for the harness tests (inspect vs gguf-dump, dump vs golden)
         run: cargo build --locked -p pinfer-cli
       - name: Harness tests
         working-directory: harness
-        run: |
-          uv sync --frozen
-          uv run --frozen pytest -q
+        run: uv run --frozen pytest -q
 
   test-a76-qemu:
     if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     env:
       # QEMU's cortex-a76 model has exactly the A76 features, so any
       # instruction beyond Armv8.2 + dotprod + fp16 raises SIGILL.
@@ -81,11 +96,31 @@ jobs:
       - name: Install pinned toolchain
         run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
+      # The golden files come from Hugging Face on x86 (same cache as test-x86);
+      # the aarch64 forward pass under QEMU must reproduce them.
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: harness/uv.lock
+      - name: Golden fixtures cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/fixtures
+          key: golden-fixtures-${{ hashFiles('models/MODELS.toml', 'harness/uv.lock', 'harness/golden.py', 'harness/reference.py', 'harness/make_tiny.py', 'harness/make_fixtures.py', 'harness/fetch_fixtures.py', 'harness/prompts/m3-tiny.json', 'harness/prompts/m3-smollm2.json') }}
+      - name: Build golden fixtures
+        working-directory: harness
+        run: |
+          uv sync --frozen
+          uv run --frozen python make_fixtures.py --dest "$RUNNER_TEMP/fixtures"
+          echo "PINFER_GOLDEN_DIR=$RUNNER_TEMP/fixtures" >> "$GITHUB_ENV"
       - run: cargo test --workspace --locked --target aarch64-unknown-linux-musl
+      # SmolLM2 takes ~5 minutes under QEMU (measured 322 s), so the forced
+      # scalar run checks the tiny model only.
       - name: Forced scalar path
         run: cargo test --workspace --locked --target aarch64-unknown-linux-musl
         env:
           PINFER_ISA: scalar
+          PINFER_GOLDEN_CASES: tiny-qwen3
 
   # PLAN.md §5.2: 10 minutes per target. Long runs are local (WSL, nightly).
   fuzz-weekly:

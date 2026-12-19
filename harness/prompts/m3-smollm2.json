@@ -1,0 +1,22 @@
+{
+ "description": "M3 CI golden prompts for SmolLM2-135M Q8_0 (4 prompts, 32 greedy tokens).",
+ "greedy_new_tokens": 32,
+ "prompts": [
+  {
+   "id": "prose",
+   "text": "The lighthouse keeper climbed the stairs every evening and"
+  },
+  {
+   "id": "code",
+   "text": "def add(a, b):\n    return a + b\n\nprint(add(2, 3))\n"
+  },
+  {
+   "id": "digits",
+   "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13"
+  },
+  {
+   "id": "question",
+   "text": "Q: What is the capital of France?\nA:"
+  }
+ ]
+}

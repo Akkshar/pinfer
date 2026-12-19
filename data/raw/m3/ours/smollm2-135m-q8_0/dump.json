@@ -1,0 +1,52 @@
+{
+  "tool": "pinfer dump",
+  "version": "0.1.0",
+  "isa": "scalar",
+  "model": "SmolLM2-135M-Q8_0.gguf",
+  "model_bytes": 144810560,
+  "arch": "Llama",
+  "n_layers": 30,
+  "n_embd": 576,
+  "vocab": 49152,
+  "threads": null,
+  "prompts_file": "prompts.json",
+  "greedy_new_tokens": 32,
+  "topk": 8,
+  "ctx": 73,
+  "hidden_stages": [
+    "embed",
+    "layer 1..n_layers",
+    "final_norm"
+  ],
+  "total_seconds": 4.0561978419999996,
+  "prompts": [
+    {
+      "id": "prose",
+      "n_tokens": 9,
+      "prefill_ms": 95.657355,
+      "greedy_tokens": 32,
+      "decode_ms": 838.012348
+    },
+    {
+      "id": "code",
+      "n_tokens": 24,
+      "prefill_ms": 211.225303,
+      "greedy_tokens": 32,
+      "decode_ms": 804.8725420000001
+    },
+    {
+      "id": "digits",
+      "n_tokens": 41,
+      "prefill_ms": 363.820545,
+      "greedy_tokens": 32,
+      "decode_ms": 806.9948009999999
+    },
+    {
+      "id": "question",
+      "n_tokens": 12,
+      "prefill_ms": 110.941277,
+      "greedy_tokens": 32,
+      "decode_ms": 800.605753
+    }
+  ]
+}

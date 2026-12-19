@@ -1,0 +1,30 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling zerocopy v0.8.66
+   Compiling libc v0.2.191
+   Compiling cfg-if v1.0.5
+   Compiling syn v2.0.119
+   Compiling memmap2 v0.9.12
+   Compiling zerocopy-derive v0.8.66
+   Compiling half v2.7.1
+   Compiling pinfer-gguf v0.1.0 (/home/akksh/pi-infer-m3/crates/pinfer-gguf)
+   Compiling pinfer-model v0.1.0 (/home/akksh/pi-infer-m3/crates/pinfer-model)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.06s
+     Running tests/golden.rs (target/debug/deps/golden-5d82be558dbe5ae0)
+
+running 1 test
+case smollm2-135m-q8_0:
+  code: 24 tokens, logits NMSE max 1.42e-11, worst stage 11 at 3.17e-12, decode NMSE max 1.82e-13
+  digits: 41 tokens, logits NMSE max 1.00e-11, worst stage 29 at 6.25e-12, decode NMSE max 4.01e-13
+  prose: 9 tokens, logits NMSE max 1.64e-10, worst stage 29 at 1.07e-11, decode NMSE max 5.27e-13
+  question: 12 tokens, logits NMSE max 5.22e-11, worst stage 29 at 3.61e-12, decode NMSE max 1.98e-12
+case tiny-qwen3:
+  chat: 11 tokens, logits NMSE max 3.73e-13, worst stage 3 at 2.36e-13, decode NMSE max 4.50e-14
+  cjk: 6 tokens, logits NMSE max 3.87e-13, worst stage 2 at 2.58e-13, decode NMSE max 3.74e-14
+  code: 9 tokens, logits NMSE max 4.34e-13, worst stage 3 at 2.19e-13, decode NMSE max 2.40e-14
+  digits: 27 tokens, logits NMSE max 4.12e-13, worst stage 3 at 2.50e-13, decode NMSE max 4.23e-14
+test forward_matches_hugging_face_golden ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.66s
+

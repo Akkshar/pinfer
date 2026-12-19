@@ -162,3 +162,44 @@ type = "Q4_0"
 command = "$QUANT --pure gguf/qwen3-1.7b-bf16.gguf gguf/qwen3-1.7b-q4_0.gguf Q4_0 8"
 size = 1149237376
 sha256 = "537b105946889c2ca081c5c7f763649f83f65356aa0d30d0ee6efd785d889217"
+
+# CI fixtures (M3). Small files that the golden tests need and that are not
+# kept in git; `python harness/fetch_fixtures.py --dest DIR` downloads them,
+# checks size and sha256, and CI caches the directory. The tiny random Qwen3
+# is built from the pinned Qwen3 tokenizer.json by harness/make_tiny.py, and
+# the SmolLM2 golden is Hugging Face fp32 run on the dequantised weights of
+# the Q8_0 file (harness/reference.py --gguf), both in harness/make_fixtures.py.
+# Both are Apache-2.0 repositories. Recorded 2026-12-20.
+[fixtures.qwen3-tokenizer.tokenizer]
+file = "tokenizer.json"
+url = "https://huggingface.co/Qwen/Qwen3-0.6B/resolve/c1899de289a04d12100db370d81485cdf75e47ca/tokenizer.json"
+size = 11422654
+sha256 = "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4"
+
+[fixtures.smollm2-135m-q8_0.gguf]
+file = "SmolLM2-135M-Q8_0.gguf"
+url = "https://huggingface.co/ggml-org/SmolLM2-135M-GGUF/resolve/1076b85d135017971845b19b8d07df1479155988/SmolLM2-135M-Q8_0.gguf"
+size = 144810560
+sha256 = "813966e2b5e5aba261f6f198849a13b815db3c77bf4e389e72aa1e0f35a0d455"
+
+[fixtures.smollm2-135m-q8_0.config]
+file = "config.json"
+url = "https://huggingface.co/HuggingFaceTB/SmolLM2-135M/resolve/93efa2f097d58c2a74874c7e644dbc9b0cee75a2/config.json"
+size = 704
+sha256 = "1d556eab73b69c7f11f64c557a2f9c6f440bd4c6b89bb2584a6b498c92603843"
+
+[fixtures.smollm2-135m-q8_0.tokenizer]
+file = "tokenizer.json"
+url = "https://huggingface.co/HuggingFaceTB/SmolLM2-135M/resolve/93efa2f097d58c2a74874c7e644dbc9b0cee75a2/tokenizer.json"
+size = 2104556
+sha256 = "9ca9acddb6525a194ec8ac7a87f24fbba7232a9a15ffa1af0c1224fcd888e47c"
+
+# Not needed by CI: the original bf16 checkpoint, only for the one-off check
+# that the dequantised, un-permuted Q8_0 weights are the original weights
+# (harness/check_smollm2_weights.py). Fetched with --optional.
+[fixtures.smollm2-135m-q8_0.original]
+file = "model.safetensors"
+optional = true
+url = "https://huggingface.co/HuggingFaceTB/SmolLM2-135M/resolve/93efa2f097d58c2a74874c7e644dbc9b0cee75a2/model.safetensors"
+size = 269060552
+sha256 = "80521b40281d6ce74e35c9282c22539e75aa0ac8578892b2a59955ef78d55da1"

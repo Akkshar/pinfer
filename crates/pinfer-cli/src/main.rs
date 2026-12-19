@@ -1,6 +1,7 @@
-//! The pinfer command-line tool. Subcommands: `inspect`, `tokenize` (M2). `run`,
-//! `bench`, `eval` and `dump` arrive in M3-M4.
+//! The pinfer command-line tool. Subcommands: `inspect`, `tokenize` (M2) and
+//! `dump` (M3). `run`, `bench` and `eval` arrive in M4.
 
+mod dump;
 mod inspect;
 mod tokenize;
 
@@ -54,6 +55,33 @@ enum Command {
         #[arg(long, requires = "hex_lines")]
         decode: bool,
     },
+    /// Run the f32 reference forward over a prompts file and write the golden
+    /// layout (logits, per-layer hidden states, greedy continuation).
+    Dump {
+        /// The GGUF file.
+        file: PathBuf,
+        /// Prompts file: {"prompts":[{"id","ids"|"text"}],"greedy_new_tokens":N}.
+        #[arg(long, value_name = "FILE")]
+        prompts: PathBuf,
+        /// Output directory (one sub-directory per prompt id).
+        #[arg(long, value_name = "DIR")]
+        out: PathBuf,
+        /// Greedy tokens per prompt (default: greedy_new_tokens of the file).
+        #[arg(long, value_name = "N")]
+        greedy: Option<usize>,
+        /// Worker threads (default: all cores). Results do not depend on it.
+        #[arg(long, value_name = "N")]
+        threads: Option<usize>,
+        /// Candidates recorded at each greedy step.
+        #[arg(long, value_name = "K", default_value_t = 8)]
+        topk: usize,
+        /// Context capacity (default: longest prompt + greedy tokens).
+        #[arg(long, value_name = "N")]
+        ctx: Option<usize>,
+        /// Only these prompt ids, comma separated.
+        #[arg(long, value_name = "ID,ID")]
+        ids: Option<String>,
+    },
 }
 
 fn main() -> ExitCode {
@@ -93,6 +121,27 @@ fn main() -> ExitCode {
                 hex_lines,
                 no_special,
                 decode,
+            },
+        ),
+        Some(Command::Dump {
+            file,
+            prompts,
+            out,
+            greedy,
+            threads,
+            topk,
+            ctx,
+            ids,
+        }) => dump::run(
+            &file,
+            &dump::Options {
+                prompts,
+                out,
+                greedy,
+                threads,
+                topk,
+                ctx,
+                only: ids,
             },
         ),
     };

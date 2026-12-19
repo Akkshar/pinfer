@@ -252,6 +252,7 @@ dependencies = [
  "clap",
  "pinfer-gguf",
  "pinfer-kernels",
+ "pinfer-model",
  "pinfer-tok",
  "serde_json",
 ]
@@ -281,6 +282,10 @@ dependencies = [
 [[package]]
 name = "pinfer-model"
 version = "0.1.0"
+dependencies = [
+ "half",
+ "pinfer-gguf",
+]
 
 [[package]]
 name = "pinfer-pool"

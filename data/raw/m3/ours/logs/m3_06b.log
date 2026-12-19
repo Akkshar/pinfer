@@ -1,0 +1,144 @@
+chat-template: 30 tokens, prefill 2632 ms, 128 greedy in 20788 ms
+code: 90 tokens, prefill 3603 ms, 128 greedy in 20848 ms
+cjk-multilingual: 37 tokens, prefill 1587 ms, 128 greedy in 20202 ms
+digits-math: 123 tokens, prefill 4787 ms, 128 greedy in 20414 ms
+long-repetitive: 281 tokens, prefill 11470 ms, 128 greedy in 21847 ms
+prose: 77 tokens, prefill 2957 ms, 128 greedy in 20147 ms
+whitespace-runs: 19 tokens, prefill 790 ms, 128 greedy in 19829 ms
+emoji-unicode: 46 tokens, prefill 1752 ms, 128 greedy in 20559 ms
+�█████████| 311/311 [00:01<00:00, 166.56it/s]
+model loaded in 3.9s
+chat-template: 30 tokens, 128 greedy, 10.7s
+code: 90 tokens, 128 greedy, 9.91s
+cjk-multilingual: 37 tokens, 128 greedy, 9.56s
+digits-math: 123 tokens, 128 greedy, 9.61s
+long-repetitive: 281 tokens, 128 greedy, 11.56s
+prose: 77 tokens, 128 greedy, 9.1s
+whitespace-runs: 19 tokens, 128 greedy, 8.85s
+emoji-unicode: 46 tokens, 128 greedy, 8.81s
+wrote /home/akksh/pi-infer-work/golden/0.6b-full (key 5e51b9a278c2)
+### lean reference
+Sat Dec 19 19:54:14 UTC 2026
+model loaded in 1.7s
+chat-template: 30 tokens, 128 greedy, 17.88s
+code: 90 tokens, 128 greedy, 18.21s
+cjk-multilingual: 37 tokens, 128 greedy, 16.47s
+digits-math: 123 tokens, 128 greedy, 17.82s
+long-repetitive: 281 tokens, 128 greedy, 21.2s
+prose: 77 tokens, 128 greedy, 18.21s
+whitespace-runs: 19 tokens, 128 greedy, 17.39s
+emoji-unicode: 46 tokens, 128 greedy, 16.63s
+wrote /home/akksh/pi-infer-work/golden/0.6b-lean (key 35991d864732)
+### lean vs full
+Sat Dec 19 19:56:46 UTC 2026
+# golden comparison (NMSE limit 1e-06)
+
+ref `/home/akksh/pi-infer-work/golden/0.6b-full`  vs  got `/home/akksh/pi-infer-work/golden/0.6b-lean`
+
+| prompt | tokens | logits NMSE max | top-1 mismatches | greedy | decode NMSE max | result |
+|---|---:|---:|---:|---|---:|---|
+| chat-template | 30 | 0.00e+00 | 0 | 128/128 identical | 0.00e+00 | pass |
+| code | 90 | 0.00e+00 | 0 | 128/128 identical | 0.00e+00 | pass |
+| cjk-multilingual | 37 | 0.00e+00 | 0 | 128/128 identical | 0.00e+00 | pass |
+| digits-math | 123 | 0.00e+00 | 0 | 128/128 identical | 0.00e+00 | pass |
+| long-repetitive | 281 | 1.38e-15 | 0 | 128/128 identical | 0.00e+00 | pass |
+| prose | 77 | 0.00e+00 | 0 | 128/128 identical | 0.00e+00 | pass |
+| whitespace-runs | 19 | 0.00e+00 | 0 | 128/128 identical | 0.00e+00 | pass |
+| emoji-unicode | 46 | 0.00e+00 | 0 | 128/128 identical | 0.00e+00 | pass |
+
+Residual-stream NMSE per stage, worst over prompts:
+
+| stage | NMSE |
+|---|---:|
+| embedding | 0.00e+00 |
+| layer 1 | 0.00e+00 |
+| layer 2 | 0.00e+00 |
+| layer 3 | 0.00e+00 |
+| layer 4 | 0.00e+00 |
+| layer 5 | 0.00e+00 |
+| layer 6 | 0.00e+00 |
+| layer 7 | 0.00e+00 |
+| layer 8 | 0.00e+00 |
+| layer 9 | 0.00e+00 |
+| layer 10 | 0.00e+00 |
+| layer 11 | 0.00e+00 |
+| layer 12 | 0.00e+00 |
+| layer 13 | 0.00e+00 |
+| layer 14 | 0.00e+00 |
+| layer 15 | 0.00e+00 |
+| layer 16 | 0.00e+00 |
+| layer 17 | 0.00e+00 |
+| layer 18 | 0.00e+00 |
+| layer 19 | 0.00e+00 |
+| layer 20 | 0.00e+00 |
+| layer 21 | 0.00e+00 |
+| layer 22 | 0.00e+00 |
+| layer 23 | 0.00e+00 |
+| layer 24 | 0.00e+00 |
+| layer 25 | 0.00e+00 |
+| layer 26 | 0.00e+00 |
+| layer 27 | 0.00e+00 |
+| layer 28 | 0.00e+00 |
+| final norm | 0.00e+00 |
+
+**PASS**
+
+lean vs full bit-identical logits: {'chat-template': True, 'code': True, 'cjk-multilingual': True, 'digits-math': True, 'long-repetitive': False, 'prose': True, 'whitespace-runs': True, 'emoji-unicode': True}
+lean vs full bit-identical hidden: {'chat-template': True, 'code': True, 'cjk-multilingual': True, 'digits-math': True, 'long-repetitive': True, 'prose': True, 'whitespace-runs': True, 'emoji-unicode': True}
+### pinfer dump f32
+Sat Dec 19 19:56:48 UTC 2026
+### compare
+Sat Dec 19 20:00:05 UTC 2026
+# golden comparison (NMSE limit 1e-06)
+
+ref `/home/akksh/pi-infer-work/golden/0.6b-full`  vs  got `/home/akksh/pi-infer-work/m3-out/0.6b-f32`
+
+| prompt | tokens | logits NMSE max | top-1 mismatches | greedy | decode NMSE max | result |
+|---|---:|---:|---:|---|---:|---|
+| chat-template | 30 | 2.83e-11 | 0 | 128/128 identical | 6.22e-13 | pass |
+| code | 90 | 8.23e-12 | 0 | 128/128 identical | 5.13e-13 | pass |
+| cjk-multilingual | 37 | 3.59e-12 | 0 | 128/128 identical | 6.97e-13 | pass |
+| digits-math | 123 | 3.71e-11 | 0 | 128/128 identical | 1.32e-12 | pass |
+| long-repetitive | 281 | 5.86e-11 | 0 | 128/128 identical | 3.18e-13 | pass |
+| prose | 77 | 1.67e-11 | 0 | 128/128 identical | 2.41e-11 | pass |
+| whitespace-runs | 19 | 8.44e-12 | 0 | 128/128 identical | 3.41e-13 | pass |
+| emoji-unicode | 46 | 4.48e-11 | 0 | 128/128 identical | 7.77e-13 | pass |
+
+Residual-stream NMSE per stage, worst over prompts:
+
+| stage | NMSE |
+|---|---:|
+| embedding | 0.00e+00 |
+| layer 1 | 1.78e-12 |
+| layer 2 | 1.65e-12 |
+| layer 3 | 6.18e-13 |
+| layer 4 | 6.18e-13 |
+| layer 5 | 6.18e-13 |
+| layer 6 | 6.19e-13 |
+| layer 7 | 6.19e-13 |
+| layer 8 | 6.20e-13 |
+| layer 9 | 6.21e-13 |
+| layer 10 | 6.23e-13 |
+| layer 11 | 6.25e-13 |
+| layer 12 | 6.27e-13 |
+| layer 13 | 6.28e-13 |
+| layer 14 | 6.30e-13 |
+| layer 15 | 6.65e-13 |
+| layer 16 | 6.95e-13 |
+| layer 17 | 8.54e-13 |
+| layer 18 | 9.46e-13 |
+| layer 19 | 9.95e-13 |
+| layer 20 | 1.07e-12 |
+| layer 21 | 1.14e-12 |
+| layer 22 | 1.15e-12 |
+| layer 23 | 1.15e-12 |
+| layer 24 | 1.18e-12 |
+| layer 25 | 1.17e-12 |
+| layer 26 | 1.26e-12 |
+| layer 27 | 1.46e-12 |
+| layer 28 | 1.33e-11 |
+| final norm | 8.68e-12 |
+
+**PASS**
+
+Sat Dec 19 20:00:09 UTC 2026

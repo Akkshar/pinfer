@@ -1,0 +1,29 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling libc v0.2.191
+   Compiling zerocopy v0.8.66
+   Compiling cfg-if v1.0.5
+   Compiling syn v2.0.119
+   Compiling memmap2 v0.9.12
+   Compiling zerocopy-derive v0.8.66
+   Compiling half v2.7.1
+   Compiling pinfer-gguf v0.1.0 (/home/akksh/pi-infer-m3/crates/pinfer-gguf)
+   Compiling pinfer-model v0.1.0 (/home/akksh/pi-infer-m3/crates/pinfer-model)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.31s
+     Running tests/golden.rs (target/aarch64-unknown-linux-musl/debug/deps/golden-2ce2c0e5a3ed5e3e)
+
+running 1 test
+case tiny-qwen3:
+  chat: 11 tokens, logits NMSE max 3.73e-13, worst stage 3 at 2.36e-13, decode NMSE max 4.50e-14
+  cjk: 6 tokens, logits NMSE max 3.87e-13, worst stage 2 at 2.58e-13, decode NMSE max 3.74e-14
+  code: 9 tokens, logits NMSE max 4.34e-13, worst stage 3 at 2.19e-13, decode NMSE max 2.40e-14
+  digits: 27 tokens, logits NMSE max 4.12e-13, worst stage 3 at 2.50e-13, decode NMSE max 4.23e-14
+test forward_matches_hugging_face_golden ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.90s
+
+
+real	0m12.294s
+user	0m18.567s
+sys	0m1.791s

@@ -10,3 +10,9 @@ publish.workspace = true
 
 [lints]
 workspace = true
+
+[dependencies]
+pinfer-gguf = { version = "0.1.0", path = "../pinfer-gguf" }
+
+[dev-dependencies]
+half = "2"

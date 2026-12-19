@@ -1,0 +1,38 @@
+{
+ "description": "M3 golden prompts for Qwen3-0.6B (8 prompts, 128 greedy tokens). Own text.",
+ "greedy_new_tokens": 128,
+ "prompts": [
+  {
+   "id": "chat-template",
+   "text": "<|im_start|>system\nYou are a helpful assistant.<|im_end|>\n<|im_start|>user\nExplain in two sentences why the sky is blue.<|im_end|>\n<|im_start|>assistant\n"
+  },
+  {
+   "id": "code",
+   "text": "def fib(n: int) -> int:\n    \"\"\"Return the n-th Fibonacci number.\"\"\"\n    a, b = 0, 1\n    for _ in range(n):\n        a, b = b, a + b\n    return a\n\n\nfn main() {\n    let v: Vec<u32> = (1..=10).map(|x| x * x).collect();\n    println!(\"{:?}\", v);\n}\n"
+  },
+  {
+   "id": "cjk-multilingual",
+   "text": "春天来了，花儿都开了。今日はいい天気ですね。散歩に行きましょう。한국어도 조금 할 수 있어요. Привет, как дела?"
+  },
+  {
+   "id": "digits-math",
+   "text": "The first twelve primes are 2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31 and 37. Pi is 3.14159265358979 and 12345 × 6789 = 83810205. In 2026 there were 365 days, 0.5 + 0.25 = 0.75."
+  },
+  {
+   "id": "long-repetitive",
+   "text": "The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. "
+  },
+  {
+   "id": "prose",
+   "text": "The lighthouse stood at the end of a long granite pier, its lamp turning slowly through the evening fog. Every night for forty years the keeper had climbed the same ninety-two steps, trimmed the wick, and written the weather in a worn green ledger. Tonight the ledger lay open, but the keeper's chair was empty, and the only sound was the sea against the stones."
+  },
+  {
+   "id": "whitespace-runs",
+   "text": "def f(x):\n\n\n    return x\t\t  # trailing   \n\n\n\n\n        \n  end\n\n\n\n   \t \n"
+  },
+  {
+   "id": "emoji-unicode",
+   "text": "Great job! 🎉🚀 Let's go 👩‍💻👨‍👩‍👧‍👦 — café naïve résumé ½ ± ∑ ≠ ∞ 🇮🇳 ✅"
+  }
+ ]
+}

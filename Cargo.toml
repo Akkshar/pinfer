@@ -19,3 +19,11 @@ undocumented_unsafe_blocks = "warn"
 [profile.release]
 codegen-units = 1
 debug = "line-tables-only"
+
+# Debug-profile tests run whole forward passes (golden tests): keep the hot
+# crates optimised so they finish in seconds. Overflow checks and debug
+# assertions stay on.
+[profile.dev.package.pinfer-gguf]
+opt-level = 3
+[profile.dev.package.pinfer-model]
+opt-level = 3

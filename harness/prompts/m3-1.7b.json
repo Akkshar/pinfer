@@ -1,0 +1,22 @@
+{
+ "description": "M3 golden prompts for Qwen3-1.7B (4 shorter prompts, 128 greedy tokens). Own text.",
+ "greedy_new_tokens": 128,
+ "prompts": [
+  {
+   "id": "chat-template",
+   "text": "<|im_start|>user\nName three prime numbers greater than 100.<|im_end|>\n<|im_start|>assistant\n"
+  },
+  {
+   "id": "code",
+   "text": "def is_even(n):\n    return n % 2 == 0\n\nprint([i for i in range(10) if is_even(i)])\n"
+  },
+  {
+   "id": "cjk-multilingual",
+   "text": "今天的天气很好。Das Wetter ist heute schön."
+  },
+  {
+   "id": "prose",
+   "text": "The old bridge creaked under the weight of the morning mist, and somewhere below, the river kept its own counsel."
+  }
+ ]
+}

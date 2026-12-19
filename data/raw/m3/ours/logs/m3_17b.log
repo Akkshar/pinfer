@@ -1,0 +1,65 @@
+chat-template: 19 tokens, prefill 5818 ms, 128 greedy in 47414 ms
+code: 31 tokens, prefill 4119 ms, 128 greedy in 44721 ms
+cjk-multilingual: 11 tokens, prefill 1343 ms, 128 greedy in 43575 ms
+prose: 25 tokens, prefill 2724 ms, 128 greedy in 43952 ms
+odel loaded in 3.0s
+chat-template: 19 tokens, 128 greedy, 110.03s
+code: 31 tokens, 128 greedy, 88.31s
+cjk-multilingual: 11 tokens, 128 greedy, 89.34s
+prose: 25 tokens, 128 greedy, 89.77s
+wrote /home/akksh/pi-infer-work/golden/1.7b-lean (key 140bad93e46c)
+               total        used        free      shared  buff/cache   available
+Mem:            5922         598         665           2        4807        5324
+### pinfer dump bf16
+Sat Dec 19 20:07:49 UTC 2026
+### compare
+Sat Dec 19 20:11:04 UTC 2026
+# golden comparison (NMSE limit 1e-06)
+
+ref `/home/akksh/pi-infer-work/golden/1.7b-lean`  vs  got `/home/akksh/pi-infer-work/m3-out/1.7b-bf16`
+
+| prompt | tokens | logits NMSE max | top-1 mismatches | greedy | decode NMSE max | result |
+|---|---:|---:|---:|---|---:|---|
+| chat-template | 19 | 7.92e-12 | 0 | 128/128 identical | 1.23e-12 | pass |
+| code | 31 | 3.21e-11 | 0 | 128/128 identical | 7.89e-12 | pass |
+| cjk-multilingual | 11 | 3.47e-11 | 0 | 128/128 identical | 1.44e-11 | pass |
+| prose | 25 | 5.63e-11 | 0 | 128/128 identical | 2.90e-13 | pass |
+
+Residual-stream NMSE per stage, worst over prompts:
+
+| stage | NMSE |
+|---|---:|
+| embedding | 0.00e+00 |
+| layer 1 | 7.60e-13 |
+| layer 2 | 6.62e-13 |
+| layer 3 | 5.24e-13 |
+| layer 4 | 5.24e-13 |
+| layer 5 | 5.24e-13 |
+| layer 6 | 5.24e-13 |
+| layer 7 | 5.24e-13 |
+| layer 8 | 5.24e-13 |
+| layer 9 | 5.24e-13 |
+| layer 10 | 5.25e-13 |
+| layer 11 | 5.26e-13 |
+| layer 12 | 5.27e-13 |
+| layer 13 | 5.28e-13 |
+| layer 14 | 5.29e-13 |
+| layer 15 | 5.32e-13 |
+| layer 16 | 5.35e-13 |
+| layer 17 | 5.42e-13 |
+| layer 18 | 5.54e-13 |
+| layer 19 | 5.66e-13 |
+| layer 20 | 5.86e-13 |
+| layer 21 | 6.07e-13 |
+| layer 22 | 6.32e-13 |
+| layer 23 | 6.55e-13 |
+| layer 24 | 6.86e-13 |
+| layer 25 | 6.80e-13 |
+| layer 26 | 6.24e-13 |
+| layer 27 | 5.41e-13 |
+| layer 28 | 3.70e-12 |
+| final norm | 2.77e-12 |
+
+**PASS**
+
+Sat Dec 19 20:11:05 UTC 2026
