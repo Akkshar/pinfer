@@ -43,13 +43,24 @@ per run id.
 |---|---|---|
 | 1 | `get_throttled` bits 0–3 set at any 1 Hz sample in the run | `throttled_now:0x…` |
 | 2 | Sticky bits 16–19 newly set between the pre- and post-run reads | `sticky_new:0x…` |
-| 3 | Temperature ≥ 68 °C at any sample | `temp_max:…` |
+| 3 | Temperature ≥ 75 °C at any sample (68 °C until 2026-12-20, see below) | `temp_max:…` |
 | 4 | Start temperature > 55 °C. The runner first waits for ≤ 55 °C (capped at 600 s) | `start_temp:…` |
 | 5 | Clock canary (fixed dependent-add loop on each run CPU) < 2.35 GHz before or after | `canary_pre:…`, `canary_post:…` |
 | 5b | Any 1 Hz firmware `measure_clock arm` sample < 2.35 GHz (added in M1) | `clock_dip:…` |
 | 6 | At start: busy CPUs over a 2 s `/proc/stat` window > 0.5, or a process that is not ours > 5 % of a CPU. The runner waits up to 60 s first | `busy_cpus:…`, `busy_proc:…` |
 | — | Engine exit code ≠ 0, timeout or signal | `engine_exit` |
 | — | A spec test missing from llama-bench's output | `tests_missing` |
+
+Gate 3 was 68 °C when the firmware's `temp_limit` was 70 (set by the RT
+study). In the rt-v2 pilot (`data/raw/pilot-m1-rtv2/`) the firmware soft
+limit (throttled bit 3) tripped at 65.6–69.4 °C, median 67.75 °C, with the
+fan at full: 36 of 56 attempts were invalid and 1.7B at T ≥ 3 never
+finished a valid run. On 2026-12-20, with the user's OK, `temp_limit` went
+back to the Pi 5 default of 85 and gate 3 rose to 75 °C. Gates 1 and 5b
+still invalidate any run the firmware throttles, so the higher limit
+cannot let a throttled run through; it only stops runs that the firmware
+would not have throttled from being thrown away. The baseline records
+`temp_limit` and every run's peak temperature.
 
 Gate 6 differs from PLAN.md's "loadavg > 0.5". The 1-minute load average
 includes our own previous run, so waiting for it to fall would add about two

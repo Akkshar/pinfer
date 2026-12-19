@@ -37,7 +37,7 @@ pub struct Gates {
 impl Default for Gates {
     fn default() -> Self {
         Gates {
-            max_temp_c: 68.0,
+            max_temp_c: 75.0,
             start_temp_c: 55.0,
             cooldown_cap_s: 600,
             canary_min_ghz: 2.35,
@@ -253,7 +253,7 @@ mod tests {
         check(e, "sticky_new");
         // Gate 3.
         let mut e = clean();
-        e.samples[0].temp_c = Some(68.0);
+        e.samples[0].temp_c = Some(75.0);
         check(e, "temp_max");
         // Gate 4.
         let mut e = clean();

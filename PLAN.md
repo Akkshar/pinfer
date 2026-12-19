@@ -287,14 +287,14 @@ Caches: L1d 64 KiB, L2 512 KiB per core, L3 2 MiB shared, 64 B lines. Pages are 
 
 ### 4.3 Thermal and clock control
 
-The Pi has a fan on the PWM header (`pwm-fan`, states 0–4, trips at 50 / 60 / 67.5 / 75 °C). `config.txt` keeps the study's `temp_limit=70`; pi-infer does not touch it.
+The Pi has a fan on the PWM header (`pwm-fan`, states 0–4, trips at 50 / 60 / 67.5 / 75 °C). `config.txt` had the study's `temp_limit=70`. *(2026-12-20, user OK: back to the Pi 5 default `temp_limit=85`, because at 70 the firmware soft limit tripped at ~66–68 °C even with the fan at full and invalidated 36 of 56 M1 pilot runs; `docs/METHOD.md` §2.)*
 
 - **Bench mode** (runtime only, reverts on reboot, needs sudo with the user's OK): governor `performance` on all 4 CPUs, fan `cur_state=4`. Undone at the end of each block.
 - **Logger at 1 Hz** for the whole run: `thermal_zone0` temperature, `vcgencmd get_throttled`, `vcgencmd measure_clock arm`, fan rpm, voltage alarm. `vcgencmd` needs the login user in the `video` group, a one-time sudo with the user's OK. Until then the logger falls back to sysfs temperature + `scaling_cur_freq` + the clock canary, and runs are marked "throttle-unverified".
 - **A run is INVALID and is re-queued** if any of these hold:
   1. `get_throttled` bits 0–3 are set at any sample;
   2. sticky bits 16–19 became newly set during the run;
-  3. the temperature reached ≥ 68 °C;
+  3. the temperature reached ≥ 75 °C *(68 °C until 2026-12-20, when `temp_limit` went back to 85; `docs/METHOD.md` §2)*;
   4. the start temperature was > 55 °C (the runner waits for ≤ 55 °C before starting, with a 10-minute cap);
   5. the clock canary (a fixed dependent-add loop timed before and after each run) shows < 2.35 GHz effective;
   6. loadavg > 0.5 or an unexpected process > 5 % CPU at the start. *(M1: busy CPUs over a 2 s `/proc/stat` window > 0.5 instead of loadavg, which includes our own previous run; loadavg is recorded. Also added: any 1 Hz `measure_clock arm` sample < 2.35 GHz. Exact rules: `docs/METHOD.md` §2.)*
