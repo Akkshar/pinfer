@@ -1,0 +1,32 @@
+date: 2026-12-18T13:48:48+00:00
+hostname: rt-testbed
+boot_id: 7cc88fbf-997e-4bbd-b8a7-e411599fc17e
+uptime_s: 9155.53
+kernel: 6.12.105-rt-v2+
+kernel_version: #4 SMP PREEMPT_RT Thu Oct  8 19:46:28 UTC 2026
+cmdline: reboot=w coherent_pool=1M 8250.nr_uarts=1 pci=pcie_bus_safe cgroup_disable=memory numa_policy=interleave nvme.max_host_mem_size_mb=0  smsc95xx.macaddr=xx:xx:xx:xx:xx:xx vc_mem.mem_base=0x3fc00000 vc_mem.mem_size=0x40000000  console=ttyAMA10,115200 multipath=off dwc_otg.lpm_enable=0 console=tty1 root=/dev/nvme0n1p2 rootfstype=ext4 rootwait nvme_core.default_ps_max_latency_us=0 pcie_aspm=off pcie_port_pm=off fixrtc
+config_txt_sha256: ca797d5e83f453ae1a6a6e67437f9640f9305efa581f4d902ce46a897870e7bc
+bootloader_build_ts: 1727096576
+bootloader_version: 2682625908f5585e5f4832bb82e74e7d757ec48f
+boot_mode: 6
+model: Raspberry Pi 5 Model B Rev 1.0
+mem_total_kb: 8244304
+mem_available_kb: 7977632
+loadavg: 0.60 0.36 0.30 1/266 3220
+policy0_cpus: 0 1 2 3
+policy0_governor: ondemand
+policy0_cur_khz: 2000000
+policy0_min_max_khz: 1500000-2400000
+thermal_policy: step_wise
+thermal_mode: enabled
+temp_mC: 57300
+thermal_trips: critical=110000 active=50000 active=60000 active=67500 active=75000
+fan_state: 1/4
+fan_rpm: 2525
+volt_lcrit_alarm: 0
+vcgencmd: unavailable (not in the video group?)
+perf_event_paranoid: 2
+pi_lock: pi-infer 2026-12-18T13:48:48+00:00 W1 setup: llama.cpp builds, smoke test, benchmode install
+gcc: gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+cmake: cmake version 3.28.3
+top_cpu: sshd:2.6 bash:2.5 systemd:0.4 

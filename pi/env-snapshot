@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# Print the Pi environment that every pi-infer run records (PLAN.md §4.4.8),
+# as "key: value" lines. Read-only; needs no sudo. vcgencmd fields need the
+# video group and are marked unavailable otherwise.
+set -u
+
+kv() { printf '%s: %s\n' "$1" "$2"; }
+rd() { cat "$1" 2>/dev/null | tr -d '\0' || echo "?"; }
+
+kv date "$(date -Is)"
+kv hostname "$(hostname)"
+kv boot_id "$(rd /proc/sys/kernel/random/boot_id)"
+kv uptime_s "$(cut -d' ' -f1 /proc/uptime)"
+kv kernel "$(uname -r)"
+kv kernel_version "$(uname -v)"
+kv cmdline "$(rd /proc/cmdline)"
+kv config_txt_sha256 "$(sha256sum /boot/firmware/config.txt 2>/dev/null | cut -d' ' -f1)"
+kv bootloader_build_ts "$(od -An -tu4 --endian=big /proc/device-tree/chosen/bootloader/build-timestamp 2>/dev/null | tr -d ' ')"
+kv bootloader_version "$(rd /proc/device-tree/chosen/bootloader/version)"
+kv boot_mode "$(od -An -tu4 --endian=big /proc/device-tree/chosen/bootloader/boot-mode 2>/dev/null | tr -d ' ')"
+kv model "$(rd /proc/device-tree/model)"
+kv mem_total_kb "$(awk '/MemTotal/{print $2}' /proc/meminfo)"
+kv mem_available_kb "$(awk '/MemAvailable/{print $2}' /proc/meminfo)"
+kv loadavg "$(rd /proc/loadavg)"
+for c in /sys/devices/system/cpu/cpufreq/policy*; do
+  p=$(basename "$c")
+  kv "${p}_cpus" "$(rd "$c/related_cpus")"
+  kv "${p}_governor" "$(rd "$c/scaling_governor")"
+  kv "${p}_cur_khz" "$(rd "$c/scaling_cur_freq")"
+  kv "${p}_min_max_khz" "$(rd "$c/scaling_min_freq")-$(rd "$c/scaling_max_freq")"
+done
+kv thermal_policy "$(rd /sys/class/thermal/thermal_zone0/policy)"
+kv thermal_mode "$(rd /sys/class/thermal/thermal_zone0/mode)"
+kv temp_mC "$(rd /sys/class/thermal/thermal_zone0/temp)"
+trips=""
+for i in 0 1 2 3 4; do
+  trips+="$(rd /sys/class/thermal/thermal_zone0/trip_point_${i}_type)=$(rd /sys/class/thermal/thermal_zone0/trip_point_${i}_temp) "
+done
+kv thermal_trips "${trips% }"
+kv fan_state "$(rd /sys/class/thermal/cooling_device0/cur_state)/$(rd /sys/class/thermal/cooling_device0/max_state)"
+for h in /sys/class/hwmon/hwmon*; do
+  [[ $(rd "$h/name") == pwmfan ]] && kv fan_rpm "$(rd "$h/fan1_input")"
+  [[ $(rd "$h/name") == rpi_volt ]] && kv volt_lcrit_alarm "$(rd "$h/in0_lcrit_alarm")"
+done
+if vcgencmd version >/dev/null 2>&1; then
+  kv vc_throttled "$(vcgencmd get_throttled | cut -d= -f2)"
+  kv vc_arm_clock_hz "$(vcgencmd measure_clock arm | cut -d= -f2)"
+  kv vc_temp "$(vcgencmd measure_temp | cut -d= -f2)"
+  kv vc_firmware "$(vcgencmd version | tr '\n' ' ')"
+  kv vc_bootloader "$(vcgencmd bootloader_version 2>/dev/null | head -1)"
+else
+  kv vcgencmd "unavailable (not in the video group?)"
+fi
+kv perf_event_paranoid "$(rd /proc/sys/kernel/perf_event_paranoid)"
+kv pi_lock "$(cat "$HOME/pi-lock" 2>/dev/null || echo free)"
+kv gcc "$(gcc --version 2>/dev/null | head -1)"
+kv cmake "$(cmake --version 2>/dev/null | head -1)"
+kv top_cpu "$(ps -eo pcpu,comm --sort=-pcpu --no-headers | head -3 | awk '{printf "%s:%s ", $2, $1}')"

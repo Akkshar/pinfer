@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+# Shared Pi lock (PLAN.md §7.3), used by every project on the Pi.
+#
+# ~/pi-lock holds one line: "<project> <start-ISO8601> <what>". It is created
+# atomically with noclobber. A held lock is never broken automatically.
+#
+#   pi-lock status                          print the holder; exit 0 if free, 1 if held
+#   pi-lock acquire <project> <what...>     take it, or print the holder and exit 1
+#   pi-lock release <project>               remove it, only if <project> holds it
+#   pi-lock run <project> <what...> -- <cmd...>
+#                                           take it, run cmd, release on any exit
+#
+# While held, ~/pi-lock.d/<project> records pid, boot_id and host so a stale
+# lock can be traced by a human. PI_LOCK overrides the lock path (for tests).
+set -u
+
+LOCK=${PI_LOCK:-$HOME/pi-lock}
+INFO_DIR=$(dirname "$LOCK")/$(basename "$LOCK").d
+
+die() { echo "pi-lock: $*" >&2; exit 1; }
+holder() { cat "$LOCK" 2>/dev/null; }
+
+stale_hint() {
+  local proj=${1%% *} info=$INFO_DIR/${1%% *}
+  [[ -f $info ]] || return 0
+  local pid boot
+  pid=$(sed -n 's/^pid=//p' "$info")
+  boot=$(sed -n 's/^boot_id=//p' "$info")
+  if [[ $boot != "$(cat /proc/sys/kernel/random/boot_id)" ]]; then
+    echo "pi-lock: note: $proj's lock is from an earlier boot (stale?). Not breaking it." >&2
+  elif [[ -n $pid ]] && ! kill -0 "$pid" 2>/dev/null; then
+    echo "pi-lock: note: $proj's pid $pid is gone (stale?). Not breaking it." >&2
+  fi
+}
+
+acquire() {
+  local project=$1; shift
+  [[ $project =~ ^[A-Za-z0-9._-]+$ ]] || die "bad project name: $project"
+  [[ $# -gt 0 ]] || die "acquire needs a description"
+  if ( set -C; printf '%s %s %s\n' "$project" "$(date -Is)" "$*" > "$LOCK" ) 2>/dev/null; then
+    mkdir -p "$INFO_DIR"
+    # pid is empty for a manual acquire (an interactive session holds it).
+    printf 'pid=%s\nboot_id=%s\nhost=%s\n' "${PI_LOCK_PID:-}" \
+      "$(cat /proc/sys/kernel/random/boot_id)" "$(hostname)" > "$INFO_DIR/$project"
+    echo "pi-lock: acquired: $(holder)" >&2
+    return 0
+  fi
+  local h; h=$(holder)
+  echo "pi-lock: REFUSED, held by: ${h:-<unreadable>}" >&2
+  [[ -n $h ]] && stale_hint "$h"
+  return 1
+}
+
+release() {
+  local project=$1 h
+  h=$(holder) || die "not held"
+  [[ ${h%% *} == "$project" ]] || die "held by another project, not removing: $h"
+  rm -f "$LOCK" "$INFO_DIR/$project"
+  echo "pi-lock: released ($project)" >&2
+}
+
+cmd=${1:-}; shift || true
+case $cmd in
+  status)
+    if h=$(holder); then echo "held: $h"; stale_hint "$h"; exit 1; else echo "free"; fi ;;
+  acquire)
+    [[ $# -ge 2 ]] || die "usage: pi-lock acquire <project> <what...>"
+    acquire "$@" ;;
+  release)
+    [[ $# -eq 1 ]] || die "usage: pi-lock release <project>"
+    release "$1" ;;
+  run)
+    [[ $# -ge 4 ]] || die "usage: pi-lock run <project> <what...> -- <cmd...>"
+    project=$1; shift
+    what=()
+    while [[ $# -gt 0 && $1 != -- ]]; do what+=("$1"); shift; done
+    [[ ${1:-} == -- ]] || die "run: missing -- before the command"
+    shift
+    [[ $# -gt 0 ]] || die "run: no command"
+    PI_LOCK_PID=$$ acquire "$project" "${what[@]}" || exit 1
+    trap 'release "$project"' EXIT
+    trap 'exit 130' INT TERM HUP
+    "$@"
+    exit $? ;;
+  *)
+    sed -n '2,15p' "$0"; exit 2 ;;
+esac

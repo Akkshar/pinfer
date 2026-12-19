@@ -1,0 +1,13 @@
+# Rust
+target/
+
+# Model weights, checkpoints and big arrays never go in git (PLAN.md §3.4, R13)
+*.gguf
+*.safetensors
+*.npy
+*.part
+
+# Python harness
+.venv/
+__pycache__/
+.pytest_cache/

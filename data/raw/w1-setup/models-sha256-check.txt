@@ -1,0 +1,9 @@
+qwen3-0.6b-bf16.gguf: OK
+qwen3-0.6b-f16.gguf: OK
+qwen3-0.6b-f32.gguf: OK
+qwen3-0.6b-q4_0.gguf: OK
+qwen3-0.6b-q8_0.gguf: OK
+qwen3-1.7b-bf16.gguf: OK
+qwen3-1.7b-f16.gguf: OK
+qwen3-1.7b-q4_0.gguf: OK
+qwen3-1.7b-q8_0.gguf: OK

@@ -1,0 +1,3 @@
+# /etc/sudoers.d/pinfer-benchmode (root:root 0440). Check with visudo -cf.
+# pi-infer bench mode (PLAN.md §7.1): exactly three invocations, no password.
+akksh ALL=(root) NOPASSWD: /usr/local/sbin/pinfer-benchmode on, /usr/local/sbin/pinfer-benchmode off, /usr/local/sbin/pinfer-benchmode status

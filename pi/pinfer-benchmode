@@ -1,0 +1,120 @@
+#!/bin/sh
+# /usr/local/sbin/pinfer-benchmode {on|off|status}   (root-owned, 0755)
+#
+# Bench mode for pi-infer timed runs (PLAN.md §4.3, §7.1). Runtime only: a
+# reboot reverts everything. Run through sudo; /etc/sudoers.d/pinfer-benchmode
+# allows exactly these three invocations without a password.
+#
+#   on      save the current state to /run/pinfer-benchmode.state, then set the
+#           cpufreq governor to `performance` on every policy (CPUs 0-3) and
+#           hold the fan at its maximum state (4).
+#   off     restore the saved state and delete the state file.
+#   status  print the current state (no changes).
+#
+# The fan: thermal_zone0 runs the step_wise governor (the only policy this
+# kernel has; no user_space), which rewrites cooling_device0 whenever its
+# targets change, so a manual cur_state does not stay put. `on` therefore
+# also lowers the four ACTIVE trip points to 20.0-21.5 C, so step_wise itself
+# keeps the fan at 4; `off` puts the saved trip temperatures back. The
+# critical trip (110 C) is never touched, and the governor keeps running.
+#
+# It takes no other arguments, reads no environment and accepts no paths.
+set -eu
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+umask 022
+
+STATE=/run/pinfer-benchmode.state
+Z=/sys/class/thermal/thermal_zone0
+FAN=/sys/class/thermal/cooling_device0
+LOW_TRIPS="20000 20500 21000 21500"   # m°C for the 4 active trips, in order
+
+say() { logger -t pinfer-benchmode -- "$*" 2>/dev/null || true; echo "$*"; }
+die() { echo "pinfer-benchmode: $*" >&2; exit 1; }
+
+[ "$(id -u)" -eq 0 ] || die "must run as root (sudo /usr/local/sbin/pinfer-benchmode ...)"
+[ $# -eq 1 ] || die "usage: pinfer-benchmode {on|off|status}"
+
+active_trips() {   # indices of the active trip points, in order
+  for f in "$Z"/trip_point_*_type; do
+    [ "$(cat "$f")" = active ] || continue
+    i=${f#"$Z"/trip_point_}; echo "${i%_type}"
+  done | sort -n
+}
+
+status() {
+  for p in /sys/devices/system/cpu/cpufreq/policy*; do
+    echo "$(basename "$p") cpus=[$(cat "$p/related_cpus")] governor=$(cat "$p/scaling_governor") cur_khz=$(cat "$p/scaling_cur_freq")"
+  done
+  trips=""
+  for i in $(active_trips); do trips="$trips $i:$(cat "$Z/trip_point_${i}_temp")"; done
+  rpm="?"
+  for h in /sys/class/hwmon/hwmon*; do
+    [ "$(cat "$h/name")" = pwmfan ] && rpm=$(cat "$h/fan1_input")
+  done
+  echo "thermal policy=$(cat "$Z/policy") temp_mC=$(cat "$Z/temp") active_trips=[${trips# }]"
+  echo "fan cur_state=$(cat "$FAN/cur_state")/$(cat "$FAN/max_state") rpm=$rpm"
+  if [ -f "$STATE" ]; then echo "benchmode: ON (saved state in $STATE)"; else echo "benchmode: off"; fi
+}
+
+on() {
+  if [ -f "$STATE" ]; then
+    say "already on; leaving the saved state alone"
+    status; return 0
+  fi
+  tmp=$(mktemp /run/pinfer-benchmode.XXXXXX)
+  for p in /sys/devices/system/cpu/cpufreq/policy*; do
+    echo "gov $(basename "$p") $(cat "$p/scaling_governor")" >> "$tmp"
+  done
+  for i in $(active_trips); do
+    echo "trip $i $(cat "$Z/trip_point_${i}_temp")" >> "$tmp"
+  done
+  echo "fan $(cat "$FAN/cur_state")" >> "$tmp"
+  mv "$tmp" "$STATE"
+
+  for p in /sys/devices/system/cpu/cpufreq/policy*; do
+    echo performance > "$p/scaling_governor"
+  done
+  set -- $LOW_TRIPS
+  for i in $(active_trips); do
+    [ $# -gt 0 ] || break
+    echo "$1" > "$Z/trip_point_${i}_temp"; shift
+  done
+  cat "$FAN/max_state" > "$FAN/cur_state"
+  say "on: governor=performance, fan=max, active trips lowered (saved to $STATE)"
+  status
+}
+
+off() {
+  if [ ! -f "$STATE" ]; then
+    say "not on; nothing to restore"
+    status; return 0
+  fi
+  while read -r kind key val; do
+    case $kind in
+      gov)
+        case $key in policy[0-9]|policy[0-9][0-9]) ;; *) die "bad state line: $kind $key" ;; esac
+        case $val in performance|ondemand|schedutil|powersave|conservative|userspace) ;; *) die "bad governor: $val" ;; esac
+        echo "$val" > "/sys/devices/system/cpu/cpufreq/$key/scaling_governor" ;;
+      trip)
+        case $key in [0-9]) ;; *) die "bad trip index: $key" ;; esac
+        case $val in ''|*[!0-9]*) die "bad trip temp: $val" ;; esac
+        echo "$val" > "$Z/trip_point_${key}_temp" ;;
+      fan)
+        case $key in [0-9]) ;; *) die "bad fan state: $key" ;; esac
+        # step_wise takes over again on its next poll; this is only a hint.
+        echo "$key" > "$FAN/cur_state" ;;
+      *) die "bad state line: $kind" ;;
+    esac
+  done < "$STATE"
+  rm -f "$STATE"
+  say "off: governor, trip points and fan restored"
+  status
+}
+
+case $1 in
+  on) on ;;
+  off) off ;;
+  status) status ;;
+  *) die "usage: pinfer-benchmode {on|off|status}" ;;
+esac

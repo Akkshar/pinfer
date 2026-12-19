@@ -1,0 +1,73 @@
+## 1. smoke tests
+### default: llama-cli -m qwen3-0.6b-q4_0.gguf -n 16 -st --simple-io
+  exit=0
+> The capital of France is
+[Start thinking]
+Okay, so I need to figure out the capital of France. Let
+[ Prompt: 174.5 t/s | Generation: 28.2 t/s ]
+### default: llama-completion -no-cnv
+The capital of France is Paris, and the capital of China is Beijing. The capital of the United States
+
+
+  exit=0
+### pthread: llama-cli -m qwen3-0.6b-q4_0.gguf -n 16 -st --simple-io
+  exit=0
+> The capital of France is
+[Start thinking]
+Okay, so the user is asking for the capital of France. Let
+[ Prompt: 166.6 t/s | Generation: 27.7 t/s ]
+### pthread: llama-completion -no-cnv
+The capital of France is Paris, and the capital of Italy is Rome. The capital of China is Beijing
+
+
+  exit=0
+## 2. manual fan state under step_wise (no benchmode)
+  original state=2; writing 4
+  t=  0s state=4 rpm=5231 temp=63900 gov=ondemand
+  t= 10s state=2 rpm=5263 temp=58950 gov=ondemand
+  t= 20s state=2 rpm=5229 temp=57850 gov=ondemand
+  t= 30s state=2 rpm=5231 temp=58400 gov=ondemand
+  t= 40s state=2 rpm=5245 temp=56750 gov=ondemand
+  t= 50s state=2 rpm=5216 temp=58950 gov=ondemand
+  t= 60s state=2 rpm=5201 temp=56200 gov=ondemand
+  wrote back 2
+## 3. pinfer-benchmode
+policy0 cpus=[0 1 2 3] governor=ondemand cur_khz=1600000
+thermal policy=step_wise temp_mC=57300 active_trips=[1:50000 2:60000 3:67500 4:75000]
+fan cur_state=2/4 rpm=5210
+benchmode: off
+on: governor=performance, fan=max, active trips lowered (saved to /run/pinfer-benchmode.state)
+policy0 cpus=[0 1 2 3] governor=performance cur_khz=2400000
+thermal policy=step_wise temp_mC=56750 active_trips=[1:20000 2:20500 3:21000 4:21500]
+fan cur_state=4/4 rpm=5210
+benchmode: ON (saved state in /run/pinfer-benchmode.state)
+  t=  0s state=4 rpm=5206 temp=59500 gov=performance
+  t= 15s state=4 rpm=8588 temp=57300 gov=performance
+  t= 30s state=4 rpm=8625 temp=56200 gov=performance
+  t= 45s state=4 rpm=8640 temp=55650 gov=performance
+  t= 60s state=4 rpm=8655 temp=56200 gov=performance
+  vcgencmd: throttled=0xe0000 frequency(0)=2400027136
+policy0 cpus=[0 1 2 3] governor=performance cur_khz=2400000
+thermal policy=step_wise temp_mC=56200 active_trips=[1:20000 2:20500 3:21000 4:21500]
+fan cur_state=4/4 rpm=8653
+benchmode: ON (saved state in /run/pinfer-benchmode.state)
+off: governor, trip points and fan restored
+policy0 cpus=[0 1 2 3] governor=ondemand cur_khz=2400000
+thermal policy=step_wise temp_mC=56750 active_trips=[1:50000 2:60000 3:67500 4:75000]
+fan cur_state=2/4 rpm=8653
+benchmode: off
+  t=after-offs state=1 rpm=3286 temp=53450 gov=ondemand
+## 4. env-snapshot after
+cmdline: reboot=w coherent_pool=1M 8250.nr_uarts=1 pci=pcie_bus_safe cgroup_disable=memory numa_policy=interleave nvme.max_host_mem_size_mb=0  smsc95xx.macaddr=xx:xx:xx:xx:xx:xx vc_mem.mem_base=0x3fc00000 vc_mem.mem_size=0x40000000  console=ttyAMA10,115200 multipath=off dwc_otg.lpm_enable=0 console=tty1 root=/dev/nvme0n1p2 rootfstype=ext4 rootwait nvme_core.default_ps_max_latency_us=0 pcie_aspm=off pcie_port_pm=off fixrtc
+policy0_governor: ondemand
+thermal_policy: step_wise
+thermal_mode: enabled
+thermal_trips: critical=110000 active=50000 active=60000 active=67500 active=75000
+fan_state: 1/4
+fan_rpm: 3290
+vc_throttled: 0xe0000
+vc_arm_clock_hz: 2200028928
+vc_temp: 53.8'C
+vc_firmware: 2024/09/23 14:02:56  Copyright (c) 2012 Broadcom version 26826259 (release) (embedded) 
+vc_bootloader: 2024/09/23 14:02:56
+pi_lock: pi-infer 2026-12-18T13:48:48+00:00 W1 setup: llama.cpp builds, smoke test, benchmode install

@@ -1,0 +1,29 @@
+[project]
+name = "pinfer-harness"
+version = "0.1.0"
+description = "Laptop-side reference, comparison and analysis tools for pi-infer."
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "torch==2.16.0",          # CPU wheel from the pytorch-cpu index
+  "transformers==5.27.1",
+  "numpy==2.5.5",
+  "gguf==0.19.0",
+]
+
+[dependency-groups]
+dev = ["pytest==9.2.0"]
+
+[tool.uv]
+package = false
+
+# CPU-only torch wheels (no CUDA download).
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu" }]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

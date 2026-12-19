@@ -1,0 +1,80 @@
+# CI without the Pi (PLAN.md §5.2). The toolchain comes from
+# rust-toolchain.toml (1.99.0 + rustfmt, clippy, musl targets).
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned toolchain
+        run: rustup toolchain install
+      - name: No large files in git (weights and datasets stay out, R13)
+        run: |
+          big=$(git ls-files -z | xargs -0 -r stat -c '%s %n' | awk '$1 > 5*1024*1024')
+          if [ -n "$big" ]; then echo "Files over 5 MB:"; echo "$big"; exit 1; fi
+      - run: cargo fmt --all --check
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo clippy --workspace --all-targets --locked --target aarch64-unknown-linux-musl -- -D warnings
+
+  test-x86:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned toolchain
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --workspace --locked
+      - name: Forced scalar path
+        run: cargo test --workspace --locked
+        env:
+          PINFER_ISA: scalar
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: harness/uv.lock
+      - name: Harness tests
+        working-directory: harness
+        run: |
+          uv sync --frozen
+          uv run --frozen pytest -q
+
+  test-a76-qemu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # QEMU's cortex-a76 model has exactly the A76 features, so any
+      # instruction beyond Armv8.2 + dotprod + fp16 raises SIGILL.
+      CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_RUNNER: qemu-aarch64 -cpu cortex-a76
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install QEMU user mode
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends qemu-user
+      - name: Install pinned toolchain
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --workspace --locked --target aarch64-unknown-linux-musl
+      - name: Forced scalar path
+        run: cargo test --workspace --locked --target aarch64-unknown-linux-musl
+        env:
+          PINFER_ISA: scalar

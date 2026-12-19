@@ -1,0 +1,12 @@
+[package]
+name = "pinfer-model"
+description = "Architecture configs, weights and repack, KV cache, forward pass, profiler. Milestones M3-M7."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true

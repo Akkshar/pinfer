@@ -1,0 +1,12 @@
+[package]
+name = "pinfer-lab"
+description = "Pi-side campaign runner, measurement wrapper, thermal logger and lock. Milestone M1."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true

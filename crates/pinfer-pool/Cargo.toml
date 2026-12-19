@@ -1,0 +1,12 @@
+[package]
+name = "pinfer-pool"
+description = "Pinned worker threads with a spin-then-futex barrier. Milestone M5."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
