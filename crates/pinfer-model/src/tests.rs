@@ -9,7 +9,7 @@ use pinfer_gguf::{GgmlType, GgufBuilder, Value, dequantize};
 
 use crate::generate::{argmax, greedy_continue, top_k};
 use crate::ops::{RopeTable, dot, rmsnorm, rope, silu, softmax};
-use crate::{Error, LogitsAt, Model, RopeKind, Taps};
+use crate::{Error, KvType, LogitsAt, Model, Numerics, RopeKind, Taps};
 
 // ---------------------------------------------------------------- fixtures
 
@@ -146,6 +146,8 @@ impl Tiny {
                 b = b.tensor(&name, &[cols as u64], GgmlType::F32, f32_bytes(&v));
             } else if ty == GgmlType::F32 {
                 b = b.tensor(&name, &[cols as u64, rows as u64], ty, f32_bytes(&v));
+            } else if ty == GgmlType::Q4_0 {
+                b = b.tensor(&name, &[cols as u64, rows as u64], ty, quantize_q4_0(&v));
             } else {
                 b = b.tensor(&name, &[cols as u64, rows as u64], ty, quantize_q8_0(&v));
             }
@@ -167,6 +169,27 @@ fn quantize_q8_0(v: &[f32]) -> Vec<u8> {
         let inv = if d == 0.0 { 0.0 } else { 1.0 / d };
         out.extend_from_slice(&half::f16::from_f32(d).to_bits().to_le_bytes());
         out.extend(blk.iter().map(|x| (x * inv).round() as i8 as u8));
+    }
+    out
+}
+
+/// ggml's reference Q4_0 quantiser: `d = m / -8` with `m` the value of
+/// largest magnitude, `q = min(15, trunc(x / d + 8.5))`.
+fn quantize_q4_0(v: &[f32]) -> Vec<u8> {
+    let mut out = Vec::new();
+    for blk in v.as_chunks::<32>().0 {
+        let (mut amax, mut max) = (0f32, 0f32);
+        for &x in blk {
+            if x.abs() > amax {
+                amax = x.abs();
+                max = x;
+            }
+        }
+        let d = max / -8.0;
+        let id = if d == 0.0 { 0.0 } else { 1.0 / d };
+        out.extend_from_slice(&half::f16::from_f32(d).to_bits().to_le_bytes());
+        let q = |x: f32| ((x * id + 8.5) as i8).min(15) as u8;
+        out.extend((0..16).map(|j| q(blk[j]) | (q(blk[j + 16]) << 4)));
     }
     out
 }
@@ -681,4 +704,148 @@ fn argmax_and_top_k_semantics() {
     assert_eq!(top_k(&l, 3), vec![(4, 3.0), (1, 2.0), (2, 2.0)]);
     assert_eq!(top_k(&l, 9).len(), 5);
     assert!(top_k(&l, 0).is_empty());
+}
+
+// ------------------------------------------- quantised numerics (M4)
+
+fn quant_model(t: &Tiny, seed: u64, ty: GgmlType) -> Model {
+    let mut m = model(t, seed, ty);
+    m.set_numerics(Numerics::Quant);
+    m
+}
+
+/// Every Q8_0/Q4_0 product of the quantised path equals, to f32 rounding,
+/// the f64 product of the dequantised weights with the Q8_0-quantised
+/// input: checks the row indexing, the batch transpose and the threads.
+#[test]
+fn quant_matmul_equals_f64_on_the_quantised_operands() {
+    use pinfer_kernels::quant::{QK, quantize_row_q8_0};
+    let t = Tiny::qwen3();
+    for ty in [GgmlType::Q8_0, GgmlType::Q4_0] {
+        let mut m = quant_model(&t, 21, ty);
+        let w = m.layers[0].w_down;
+        let (rows, cols) = (w.rows, w.cols);
+        let mut deq = vec![0f32; rows * cols];
+        dequantize(ty, m.mat_bytes(&w), &mut deq).unwrap();
+        let n = 5;
+        let mut rng = Rng(99);
+        let x: Vec<f32> = (0..n * cols).map(|_| rng.next() * 3.0).collect();
+        let mut want = vec![0f64; n * rows];
+        for ti in 0..n {
+            let (mut d, mut q) = (vec![0f32; cols / QK], vec![0i8; cols]);
+            quantize_row_q8_0(&x[ti * cols..(ti + 1) * cols], &mut d, &mut q);
+            for r in 0..rows {
+                want[ti * rows + r] = (0..cols)
+                    .map(|c| f64::from(deq[r * cols + c]) * f64::from(d[c / QK]) * f64::from(q[c]))
+                    .sum();
+            }
+        }
+        for threads in [1, 3] {
+            m.set_threads(threads);
+            m.par_min_macs = 0;
+            let mut got = vec![0f32; n * rows];
+            m.matmul(&w, &x, n, &mut got);
+            for (g, wv) in got.iter().zip(&want) {
+                assert!(
+                    (f64::from(*g) - wv).abs() <= 1e-5 * (1.0 + wv.abs()),
+                    "{ty}: {g} vs {wv}"
+                );
+            }
+            let mut one = vec![0f32; rows];
+            m.matmul(&w, &x[2 * cols..3 * cols], 1, &mut one);
+            assert_eq!(
+                one,
+                got[2 * rows..3 * rows],
+                "{ty}: t=1 differs from a batch row"
+            );
+        }
+    }
+}
+
+#[test]
+fn quant_numerics_stay_close_to_the_reference() {
+    let t = Tiny::qwen3();
+    for ty in [GgmlType::Q8_0, GgmlType::Q4_0] {
+        let r = model(&t, 13, ty);
+        let q = quant_model(&t, 13, ty);
+        let mut cr = r.new_cache(16);
+        let mut cq = q.new_cache(16);
+        assert_eq!((cr.kv_type(), cq.kv_type()), (KvType::F32, KvType::F16));
+        let lr = r.forward(&mut cr, &PROMPT, LogitsAt::All, None).unwrap();
+        let lq = q.forward(&mut cq, &PROMPT, LogitsAt::All, None).unwrap();
+        assert_ne!(lr, lq);
+        let want: Vec<f64> = lr.iter().map(|&v| f64::from(v)).collect();
+        let e = nmse(&lq, &want);
+        assert!(e < 1e-3, "{ty}: nmse {e}");
+    }
+}
+
+#[test]
+fn quant_numerics_are_batch_and_thread_independent() {
+    let t = Tiny::qwen3();
+    let mut m = quant_model(&t, 3, GgmlType::Q4_0);
+    let mut c1 = m.new_cache(16);
+    let all = m.forward(&mut c1, &PROMPT, LogitsAt::All, None).unwrap();
+    let mut c2 = m.new_cache(16);
+    let mut one_by_one = Vec::new();
+    for &tok in &PROMPT {
+        one_by_one.extend(m.forward(&mut c2, &[tok], LogitsAt::Last, None).unwrap());
+    }
+    assert_eq!(all, one_by_one);
+    m.set_threads(3);
+    m.par_min_macs = 0;
+    let mut c3 = m.new_cache(16);
+    let three = m.forward(&mut c3, &PROMPT, LogitsAt::All, None).unwrap();
+    assert_eq!(all, three);
+}
+
+#[test]
+fn quant_numerics_leave_f32_weights_on_the_reference_products() {
+    let t = Tiny::qwen3();
+    let r = model(&t, 8, GgmlType::F32);
+    let q = quant_model(&t, 8, GgmlType::F32);
+    let mut cr = r.new_cache(16);
+    let mut cq = q.new_cache_typed(16, KvType::F32);
+    let lr = r.forward(&mut cr, &PROMPT, LogitsAt::All, None).unwrap();
+    let lq = q.forward(&mut cq, &PROMPT, LogitsAt::All, None).unwrap();
+    assert_eq!(lr, lq);
+}
+
+#[test]
+fn f16_cache_is_close_to_f32_and_rounds_to_nearest_even() {
+    let t = Tiny::qwen3();
+    let m = model(&t, 6, GgmlType::F32);
+    let mut c32 = m.new_cache(16);
+    let mut c16 = m.new_cache_typed(16, KvType::F16);
+    let a = m.forward(&mut c32, &PROMPT, LogitsAt::All, None).unwrap();
+    let b = m.forward(&mut c16, &PROMPT, LogitsAt::All, None).unwrap();
+    assert_ne!(a, b);
+    let want: Vec<f64> = a.iter().map(|&v| f64::from(v)).collect();
+    let e = nmse(&b, &want);
+    assert!(e < 1e-5, "nmse {e}");
+    // Store and read back one row: values are f16(x) with ties to even.
+    let mut c = m.new_cache_typed(2, KvType::F16);
+    let kv_dim = m.config().kv_dim();
+    // 1 + 2^-11 is halfway between two f16 values: ties to even gives 1.
+    let mut k = vec![1.0 + 2f32.powi(-11); kv_dim];
+    k[1] = 1.0 + 3.0 * 2f32.powi(-11); // ties to even rounds up
+    let v = vec![65504.0f32; kv_dim];
+    c.put(0, 0, &k, &v);
+    match c.layer(0, 1) {
+        crate::cache::KvLayer::F16(kc, vc) => {
+            assert_eq!(half::f16::from_bits(kc[0]).to_f32(), 1.0);
+            assert_eq!(half::f16::from_bits(kc[1]).to_f32(), 1.0 + 2f32.powi(-9));
+            assert_eq!(half::f16::from_bits(vc[0]).to_f32(), 65504.0);
+        }
+        crate::cache::KvLayer::F32(..) => panic!("expected an f16 cache"),
+    }
+}
+
+#[test]
+fn trailing_unit_dims_are_ignored() {
+    use crate::config::shape;
+    assert_eq!(shape(&[1024, 151936, 1, 1]), &[1024, 151936]);
+    assert_eq!(shape(&[1024, 1, 1, 1]), &[1024]);
+    assert_eq!(shape(&[1, 1]), &[1]);
+    assert_eq!(shape(&[3, 1, 2]), &[3, 1, 2]);
 }

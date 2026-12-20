@@ -1,14 +1,21 @@
-//! The pinfer command-line tool. Subcommands: `inspect`, `tokenize` (M2) and
-//! `dump` (M3). `run`, `bench` and `eval` arrive in M4.
+//! The pinfer command-line tool. Subcommands: `inspect`, `tokenize` (M2),
+//! `dump` (M3), `run`, `bench` and `eval` (M4).
 
+mod bench;
+mod common;
 mod dump;
+mod eval;
 mod inspect;
+mod kld;
+mod run;
 mod tokenize;
 
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use clap::{Parser, Subcommand};
+use clap::{Args, Parser, Subcommand};
+use common::NumericsArg;
+use pinfer_sample::SamplerConfig;
 
 #[derive(Parser)]
 #[command(
@@ -55,8 +62,8 @@ enum Command {
         #[arg(long, requires = "hex_lines")]
         decode: bool,
     },
-    /// Run the f32 reference forward over a prompts file and write the golden
-    /// layout (logits, per-layer hidden states, greedy continuation).
+    /// Run the forward pass over a prompts file and write the golden layout
+    /// (logits, per-layer hidden states, greedy continuation).
     Dump {
         /// The GGUF file.
         file: PathBuf,
@@ -81,7 +88,171 @@ enum Command {
         /// Only these prompt ids, comma separated.
         #[arg(long, value_name = "ID,ID")]
         ids: Option<String>,
+        /// Arithmetic of the forward pass (the golden tests use ref).
+        #[arg(long, value_enum, default_value_t = NumericsArg::Ref)]
+        numerics: NumericsArg,
     },
+    /// Generate text from a prompt.
+    Run(RunArgs),
+    /// Measure prompt processing (ppN) and generation (tgN) speed as
+    /// llama-bench defines them.
+    Bench(BenchArgs),
+    /// Compare against llama.cpp.
+    Eval {
+        #[command(subcommand)]
+        what: EvalCommand,
+    },
+}
+
+#[derive(Subcommand)]
+enum EvalCommand {
+    /// KL divergence against a `llama-perplexity --kl-divergence-base` file,
+    /// on the file's tokens, with llama-perplexity's statistics.
+    Kld {
+        /// The GGUF file.
+        file: PathBuf,
+        /// The base log-probability file.
+        #[arg(long, value_name = "FILE")]
+        base: PathBuf,
+        /// Use only the first N chunks.
+        #[arg(long, value_name = "N")]
+        chunks: Option<usize>,
+        /// Worker threads (default: all cores). Results do not depend on it.
+        #[arg(long, short = 't', value_name = "N")]
+        threads: Option<usize>,
+        #[arg(long, value_enum, default_value_t = NumericsArg::Quant)]
+        numerics: NumericsArg,
+        /// KV cache element type (default: f16 for quant, f32 for ref).
+        #[arg(long, value_enum)]
+        kv: Option<common::KvArg>,
+        /// Also write pinfer's log-probabilities in the same format.
+        #[arg(long, value_name = "FILE")]
+        save_logits: Option<PathBuf>,
+        /// Check that pinfer's tokenizer gives the base file's tokens for
+        /// this text (the text llama-perplexity was run on).
+        #[arg(long, value_name = "TEXT_FILE")]
+        check_tokens: Option<PathBuf>,
+        /// Write the statistics as JSON too.
+        #[arg(long, value_name = "FILE")]
+        json: Option<PathBuf>,
+    },
+}
+
+#[derive(Args)]
+struct RunArgs {
+    /// The GGUF file.
+    file: PathBuf,
+    /// The prompt.
+    #[arg(long, short = 'p')]
+    prompt: Option<String>,
+    /// Read the prompt from a file.
+    #[arg(long = "file", short = 'f', value_name = "FILE")]
+    prompt_file: Option<PathBuf>,
+    /// Tokens to generate.
+    #[arg(
+        long = "n-predict",
+        short = 'n',
+        value_name = "N",
+        default_value_t = 128
+    )]
+    n_predict: usize,
+    /// Wrap the prompt in ChatML turn markers (Qwen's chat format).
+    #[arg(long)]
+    chat: bool,
+    /// System message (with --chat).
+    #[arg(long, requires = "chat")]
+    system: Option<String>,
+    /// Temperature; 0 or below is greedy.
+    #[arg(long, default_value_t = 0.8)]
+    temp: f32,
+    /// Top-k; 0 or below disables it.
+    #[arg(long, default_value_t = 40)]
+    top_k: i32,
+    /// Top-p (nucleus); 1 disables it.
+    #[arg(long, default_value_t = 0.95)]
+    top_p: f32,
+    /// Min-p; 0 disables it.
+    #[arg(long, default_value_t = 0.05)]
+    min_p: f32,
+    /// Repetition penalty; 1 disables it.
+    #[arg(long, default_value_t = 1.0)]
+    repeat_penalty: f32,
+    /// Tokens the penalties look back over.
+    #[arg(long, default_value_t = 64)]
+    repeat_last_n: usize,
+    #[arg(long, default_value_t = 0.0)]
+    frequency_penalty: f32,
+    #[arg(long, default_value_t = 0.0)]
+    presence_penalty: f32,
+    /// Sampler seed.
+    #[arg(long, short = 's', default_value_t = 0)]
+    seed: u64,
+    /// Context capacity (default: prompt + n-predict).
+    #[arg(long, short = 'c', value_name = "N")]
+    ctx: Option<usize>,
+    /// Worker threads (default: all cores).
+    #[arg(long, short = 't', value_name = "N")]
+    threads: Option<usize>,
+    #[arg(long, value_enum, default_value_t = NumericsArg::Quant)]
+    numerics: NumericsArg,
+    /// Keep generating past end-of-turn tokens.
+    #[arg(long)]
+    ignore_eos: bool,
+    /// Print the text of special tokens too.
+    #[arg(long)]
+    special: bool,
+}
+
+#[derive(Args)]
+struct BenchArgs {
+    /// The GGUF file.
+    file: PathBuf,
+    /// Prompt lengths (ppN tests), comma separated; 0 for none.
+    #[arg(
+        long = "n-prompt",
+        short = 'p',
+        value_delimiter = ',',
+        default_value = "512"
+    )]
+    prompt: Vec<usize>,
+    /// Generation lengths (tgN tests), comma separated; 0 for none.
+    #[arg(
+        long = "n-gen",
+        short = 'n',
+        value_delimiter = ',',
+        default_value = "128"
+    )]
+    gen_: Vec<usize>,
+    /// Cache depths to run every test at, comma separated.
+    #[arg(
+        long = "n-depth",
+        short = 'd',
+        value_delimiter = ',',
+        default_value = "0"
+    )]
+    depth: Vec<usize>,
+    /// Timed repetitions per test.
+    #[arg(long = "repetitions", short = 'r', default_value_t = 5)]
+    reps: usize,
+    /// Thread counts, comma separated (default: all cores).
+    #[arg(long, short = 't', value_delimiter = ',')]
+    threads: Vec<usize>,
+    #[arg(long, value_enum, default_value_t = NumericsArg::Quant)]
+    numerics: NumericsArg,
+    /// Logical batch size (tokens per call that yields logits).
+    #[arg(long = "batch-size", short = 'b', default_value_t = 2048)]
+    batch: usize,
+    /// Physical batch size (tokens per forward call).
+    #[arg(long = "ubatch-size", default_value_t = 512)]
+    ubatch: usize,
+    /// Seed of the random benchmark tokens.
+    #[arg(long, default_value_t = 1)]
+    seed: u64,
+    #[arg(long, short = 'o', value_enum, default_value_t = bench::Output::Md)]
+    output: bench::Output,
+    /// Skip the warm-up run.
+    #[arg(long)]
+    no_warmup: bool,
 }
 
 fn main() -> ExitCode {
@@ -132,6 +303,7 @@ fn main() -> ExitCode {
             topk,
             ctx,
             ids,
+            numerics,
         }) => dump::run(
             &file,
             &dump::Options {
@@ -142,6 +314,79 @@ fn main() -> ExitCode {
                 topk,
                 ctx,
                 only: ids,
+                numerics,
+            },
+        ),
+        Some(Command::Run(a)) => run::run(
+            &a.file,
+            &run::RunOptions {
+                prompt: a.prompt,
+                file: a.prompt_file,
+                n_predict: a.n_predict,
+                chat: a.chat,
+                system: a.system,
+                sampler: SamplerConfig {
+                    temperature: a.temp,
+                    top_k: a.top_k,
+                    top_p: a.top_p,
+                    min_p: a.min_p,
+                    repeat_penalty: a.repeat_penalty,
+                    frequency_penalty: a.frequency_penalty,
+                    presence_penalty: a.presence_penalty,
+                    repeat_last_n: a.repeat_last_n,
+                    seed: a.seed,
+                },
+                ctx: a.ctx,
+                threads: a.threads,
+                numerics: a.numerics,
+                ignore_eos: a.ignore_eos,
+                special: a.special,
+            },
+        ),
+        Some(Command::Bench(a)) => bench::run(
+            &a.file,
+            &bench::BenchOptions {
+                prompt: a.prompt,
+                n_gen: a.gen_,
+                depth: a.depth,
+                reps: a.reps,
+                threads: if a.threads.is_empty() {
+                    vec![common::default_threads()]
+                } else {
+                    a.threads
+                },
+                numerics: a.numerics,
+                batch: a.batch,
+                ubatch: a.ubatch,
+                seed: a.seed,
+                output: a.output,
+                no_warmup: a.no_warmup,
+            },
+        ),
+        Some(Command::Eval {
+            what:
+                EvalCommand::Kld {
+                    file,
+                    base,
+                    chunks,
+                    threads,
+                    numerics,
+                    kv,
+                    save_logits,
+                    check_tokens,
+                    json,
+                },
+        }) => eval::kld(
+            &file,
+            &eval::KldOptions {
+                base,
+                chunks,
+                threads,
+                numerics,
+                kv,
+                save_logits,
+                check_tokens,
+                json,
             },
         ),
     };

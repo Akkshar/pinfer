@@ -1,34 +1,97 @@
-//! The f32 KV cache of the reference forward pass.
+//! The KV cache: f32 for the reference pass, f16 for the quantised path
+//! (llama.cpp's default `-ctk f16 -ctv f16`, PLAN.md §3.5).
+
+use half::f16;
 
 use crate::config::ModelConfig;
 use crate::error::{Error, Result};
 
+/// Storage type of the cached keys and values.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum KvType {
+    F32,
+    /// IEEE half precision, rounded to nearest even on store; attention
+    /// widens it back to f32.
+    F16,
+}
+
+#[derive(Clone)]
+enum Store {
+    F32 { k: Vec<Vec<f32>>, v: Vec<Vec<f32>> },
+    F16 { k: Vec<Vec<u16>>, v: Vec<Vec<u16>> },
+}
+
+/// One layer's cached keys and values for positions `0..n`.
+pub(crate) enum KvLayer<'a> {
+    F32(&'a [f32], &'a [f32]),
+    F16(&'a [u16], &'a [u16]),
+}
+
+/// An element type the attention loop can read, one f32 row at a time.
+pub(crate) trait KvElem: Copy + Sync {
+    /// `src` as f32: itself for f32, widened into `scratch` otherwise.
+    fn row<'a>(src: &'a [Self], scratch: &'a mut [f32]) -> &'a [f32];
+}
+
+impl KvElem for f32 {
+    #[inline]
+    fn row<'a>(src: &'a [f32], _: &'a mut [f32]) -> &'a [f32] {
+        src
+    }
+}
+
+impl KvElem for u16 {
+    #[inline]
+    fn row<'a>(src: &'a [u16], scratch: &'a mut [f32]) -> &'a [f32] {
+        for (d, &s) in scratch.iter_mut().zip(src) {
+            *d = f16::from_bits(s).to_f32();
+        }
+        &scratch[..src.len()]
+    }
+}
+
 /// Keys and values of every layer, laid out `[layer][position][kv_head][head_dim]`.
-///
-/// The reference pass keeps f32; the production path uses f16 (PLAN.md §3.5).
+#[derive(Clone)]
 pub struct KvCache {
     kv_dim: usize,
     capacity: usize,
     len: usize,
-    k: Vec<Vec<f32>>,
-    v: Vec<Vec<f32>>,
+    store: Store,
 }
 
 impl KvCache {
-    /// A cache for `capacity` positions. Memory is reserved lazily by the OS,
-    /// so a large capacity costs nothing until it is used.
+    /// An f32 cache for `capacity` positions. Memory is reserved lazily by
+    /// the OS, so a large capacity costs nothing until it is used.
     pub fn new(cfg: &ModelConfig, capacity: usize) -> KvCache {
+        KvCache::with_type(cfg, capacity, KvType::F32)
+    }
+
+    /// A cache of the given storage type.
+    pub fn with_type(cfg: &ModelConfig, capacity: usize, ty: KvType) -> KvCache {
         let kv_dim = cfg.kv_dim();
+        let n = capacity * kv_dim;
+        let store = match ty {
+            KvType::F32 => Store::F32 {
+                k: (0..cfg.n_layers).map(|_| vec![0.0; n]).collect(),
+                v: (0..cfg.n_layers).map(|_| vec![0.0; n]).collect(),
+            },
+            KvType::F16 => Store::F16 {
+                k: (0..cfg.n_layers).map(|_| vec![0; n]).collect(),
+                v: (0..cfg.n_layers).map(|_| vec![0; n]).collect(),
+            },
+        };
         KvCache {
             kv_dim,
             capacity,
             len: 0,
-            k: (0..cfg.n_layers)
-                .map(|_| vec![0.0; capacity * kv_dim])
-                .collect(),
-            v: (0..cfg.n_layers)
-                .map(|_| vec![0.0; capacity * kv_dim])
-                .collect(),
+            store,
+        }
+    }
+
+    pub fn kv_type(&self) -> KvType {
+        match self.store {
+            Store::F32 { .. } => KvType::F32,
+            Store::F16 { .. } => KvType::F16,
         }
     }
 
@@ -74,13 +137,28 @@ impl KvCache {
     /// Store the key and value rows (`kv_dim` floats each) of `layer` at `pos`.
     pub(crate) fn put(&mut self, layer: usize, pos: usize, k: &[f32], v: &[f32]) {
         let r = pos * self.kv_dim..(pos + 1) * self.kv_dim;
-        self.k[layer][r.clone()].copy_from_slice(k);
-        self.v[layer][r].copy_from_slice(v);
+        match &mut self.store {
+            Store::F32 { k: kc, v: vc } => {
+                kc[layer][r.clone()].copy_from_slice(k);
+                vc[layer][r].copy_from_slice(v);
+            }
+            Store::F16 { k: kc, v: vc } => {
+                for (d, &s) in kc[layer][r.clone()].iter_mut().zip(k) {
+                    *d = f16::from_f32(s).to_bits();
+                }
+                for (d, &s) in vc[layer][r].iter_mut().zip(v) {
+                    *d = f16::from_f32(s).to_bits();
+                }
+            }
+        }
     }
 
     /// Keys and values of `layer` for positions `0..n`.
-    pub(crate) fn layer(&self, layer: usize, n: usize) -> (&[f32], &[f32]) {
+    pub(crate) fn layer(&self, layer: usize, n: usize) -> KvLayer<'_> {
         let r = ..n * self.kv_dim;
-        (&self.k[layer][r], &self.v[layer][r])
+        match &self.store {
+            Store::F32 { k, v } => KvLayer::F32(&k[layer][r], &v[layer][r]),
+            Store::F16 { k, v } => KvLayer::F16(&k[layer][r], &v[layer][r]),
+        }
     }
 }

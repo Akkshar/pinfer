@@ -8,6 +8,8 @@
 use std::fmt;
 use std::sync::OnceLock;
 
+pub mod quant;
+
 /// The instruction-set path the kernels use.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Isa {

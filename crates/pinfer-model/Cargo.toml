@@ -12,7 +12,6 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
-pinfer-gguf = { version = "0.1.0", path = "../pinfer-gguf" }
-
-[dev-dependencies]
 half = "2"
+pinfer-gguf = { version = "0.1.0", path = "../pinfer-gguf" }
+pinfer-kernels = { version = "0.1.0", path = "../pinfer-kernels" }

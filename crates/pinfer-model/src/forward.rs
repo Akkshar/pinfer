@@ -1,19 +1,22 @@
-//! The scalar f32 forward pass (PLAN.md §3.5, milestone M3): the reference
-//! the optimised engine is checked against, and itself checked against
-//! Hugging Face fp32 by the golden harness.
+//! The scalar forward pass (PLAN.md §3.5). With [`Numerics::Reference`]
+//! (milestone M3) it is the f32 reference the optimised engine is checked
+//! against, itself checked against Hugging Face fp32 by the golden harness.
+//! With [`Numerics::Quant`] (M4) Q8_0/Q4_0 products quantise the
+//! activations to Q8_0 and use integer block dots as ggml does.
 //!
 //! One code path serves prefill (many tokens) and decode (one token): the
 //! tokens of a call are appended to the KV cache and attend to everything
 //! before them. Each output element is computed by the same instructions
 //! whatever the batch size or thread count.
 
-use pinfer_gguf::dequantize;
+use pinfer_gguf::{GgmlType, dequantize};
+use pinfer_kernels::quant::{QK, quantize_row_q8_0, vec_dot_q4_0_q8_0, vec_dot_q8_0_q8_0};
 
-use crate::cache::KvCache;
+use crate::cache::{KvCache, KvElem, KvLayer};
 use crate::error::{Error, Result};
 use crate::ops::{RopeTable, dot, rmsnorm, rmsnorm_inplace, rope, silu, softmax};
 use crate::par::par_chunks_mut;
-use crate::weights::{Mat, Model};
+use crate::weights::{Mat, Model, Numerics};
 
 /// Weight rows dequantised at a time; they stay in L2 while every token
 /// of the call is multiplied with them.
@@ -134,38 +137,26 @@ impl Model {
                     &v[i * kv_dim..(i + 1) * kv_dim],
                 );
             }
-            let (kc, vc) = cache.layer(li, n_keys_max);
-            let q_ref = &q;
-            par_chunks_mut(
-                &mut attn,
+            let geom = Attn {
+                pos0,
+                n_head: c.n_head,
+                group,
+                hd,
                 q_dim,
-                self.attn_threads(t, n_keys_max),
-                |first, part| {
-                    let mut scores = vec![0f32; n_keys_max];
-                    for (j, out) in part.chunks_exact_mut(q_dim).enumerate() {
-                        let ti = first + j;
-                        let n_keys = pos0 + ti + 1;
-                        for h in 0..c.n_head {
-                            let kvh = h / group;
-                            let qh = &q_ref[ti * q_dim + h * hd..ti * q_dim + (h + 1) * hd];
-                            let s = &mut scores[..n_keys];
-                            for (p, sp) in s.iter_mut().enumerate() {
-                                let at = p * kv_dim + kvh * hd;
-                                *sp = dot(qh, &kc[at..at + hd]) * scale;
-                            }
-                            softmax(s);
-                            let o = &mut out[h * hd..(h + 1) * hd];
-                            o.fill(0.0);
-                            for (p, &w) in s.iter().enumerate() {
-                                let at = p * kv_dim + kvh * hd;
-                                for (od, &vd) in o.iter_mut().zip(&vc[at..at + hd]) {
-                                    *od += w * vd;
-                                }
-                            }
-                        }
-                    }
-                },
-            );
+                kv_dim,
+                scale,
+                n_keys_max,
+            };
+            let threads = self.attn_threads(t, n_keys_max);
+            let q_ref = &q;
+            match cache.layer(li, n_keys_max) {
+                KvLayer::F32(kc, vc) => par_chunks_mut(&mut attn, q_dim, threads, |first, part| {
+                    attend(&geom, kc, vc, q_ref, first, part)
+                }),
+                KvLayer::F16(kc, vc) => par_chunks_mut(&mut attn, q_dim, threads, |first, part| {
+                    attend(&geom, kc, vc, q_ref, first, part)
+                }),
+            }
             self.matmul(&ly.wo, &attn, t, &mut proj);
             for (xv, pv) in x.iter_mut().zip(&proj) {
                 *xv += *pv;
@@ -222,7 +213,9 @@ impl Model {
     }
 
     /// `out[i] = W · x[i]` for `t` input vectors (`x` is `[t][cols]`, `out`
-    /// is `[t][rows]`). The weight rows are dequantised on the fly.
+    /// is `[t][rows]`). In reference numerics the weight rows are dequantised
+    /// on the fly; in quantised numerics Q8_0/Q4_0 rows are dotted with the
+    /// Q8_0-quantised inputs.
     pub(crate) fn matmul(&self, m: &Mat, x: &[f32], t: usize, out: &mut [f32]) {
         debug_assert_eq!(x.len(), t * m.cols);
         debug_assert_eq!(out.len(), t * m.rows);
@@ -232,6 +225,10 @@ impl Model {
         } else {
             self.threads
         };
+        if self.numerics == Numerics::Quant && matches!(m.ty, GgmlType::Q8_0 | GgmlType::Q4_0) {
+            matmul_q(m, bytes, x, t, out, threads);
+            return;
+        }
         if t == 1 {
             par_chunks_mut(out, 1, threads, |r0, part| {
                 mat_rows(m, bytes, r0, x, 1, part)
@@ -278,5 +275,96 @@ fn mat_rows(m: &Mat, bytes: &[u8], r0: usize, x: &[f32], t: usize, part: &mut [f
             }
         }
         r += nb;
+    }
+}
+
+/// The shape of one attention call.
+struct Attn {
+    pos0: usize,
+    n_head: usize,
+    group: usize,
+    hd: usize,
+    q_dim: usize,
+    kv_dim: usize,
+    scale: f32,
+    n_keys_max: usize,
+}
+
+/// Causal attention for the query rows `first ..` (as many as `part` has
+/// `[q_dim]`-chunks) over cached keys and values of element type `E`. The
+/// arithmetic is f32 and its order does not depend on `E`.
+fn attend<E: KvElem>(g: &Attn, kc: &[E], vc: &[E], q: &[f32], first: usize, part: &mut [f32]) {
+    let (hd, q_dim, kv_dim) = (g.hd, g.q_dim, g.kv_dim);
+    let mut scores = vec![0f32; g.n_keys_max];
+    let mut row = vec![0f32; hd];
+    for (j, out) in part.chunks_exact_mut(q_dim).enumerate() {
+        let ti = first + j;
+        let n_keys = g.pos0 + ti + 1;
+        for h in 0..g.n_head {
+            let kvh = h / g.group;
+            let qh = &q[ti * q_dim + h * hd..ti * q_dim + (h + 1) * hd];
+            let s = &mut scores[..n_keys];
+            for (p, sp) in s.iter_mut().enumerate() {
+                let at = p * kv_dim + kvh * hd;
+                *sp = dot(qh, E::row(&kc[at..at + hd], &mut row)) * g.scale;
+            }
+            softmax(s);
+            let o = &mut out[h * hd..(h + 1) * hd];
+            o.fill(0.0);
+            for (p, &w) in s.iter().enumerate() {
+                let at = p * kv_dim + kvh * hd;
+                for (od, &vd) in o.iter_mut().zip(E::row(&vc[at..at + hd], &mut row)) {
+                    *od += w * vd;
+                }
+            }
+        }
+    }
+}
+
+/// [`Model::matmul`] for Q8_0/Q4_0 weights in quantised numerics: each input
+/// row is quantised to Q8_0 once, then every weight row is dotted with it
+/// block by block (ggml's `vec_dot_q8_0_q8_0` / `vec_dot_q4_0_q8_0`).
+fn matmul_q(m: &Mat, bytes: &[u8], x: &[f32], t: usize, out: &mut [f32], threads: usize) {
+    let cols = m.cols;
+    let nb = cols / QK;
+    let mut xd = vec![0f32; t * nb];
+    let mut xq = vec![0i8; t * cols];
+    for ti in 0..t {
+        quantize_row_q8_0(
+            &x[ti * cols..(ti + 1) * cols],
+            &mut xd[ti * nb..(ti + 1) * nb],
+            &mut xq[ti * cols..(ti + 1) * cols],
+        );
+    }
+    let vec_dot: fn(&[u8], &[f32], &[i8]) -> f32 = match m.ty {
+        GgmlType::Q8_0 => vec_dot_q8_0_q8_0,
+        GgmlType::Q4_0 => vec_dot_q4_0_q8_0,
+        other => unreachable!("matmul_q called for {other}"),
+    };
+    let rb = m.row_bytes;
+    let (xd, xq) = (&xd, &xq);
+    // `[row][t]` per weight row, as in `mat_rows`.
+    let rows_q = |r0: usize, part: &mut [f32]| {
+        for (r, vals) in part.chunks_exact_mut(t).enumerate() {
+            let w = &bytes[(r0 + r) * rb..(r0 + r + 1) * rb];
+            for (ti, val) in vals.iter_mut().enumerate() {
+                *val = vec_dot(
+                    w,
+                    &xd[ti * nb..(ti + 1) * nb],
+                    &xq[ti * cols..(ti + 1) * cols],
+                );
+            }
+        }
+    };
+    if t == 1 {
+        par_chunks_mut(out, 1, threads, rows_q);
+        return;
+    }
+    let mut tmp = vec![0f32; m.rows * t];
+    par_chunks_mut(&mut tmp, t, threads, rows_q);
+    for (row, vals) in tmp.chunks_exact(t).enumerate() {
+        for (ti, &val) in vals.iter().enumerate() {
+            out[ti * m.rows + row] = val;
+        }
     }
 }

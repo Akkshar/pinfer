@@ -253,7 +253,9 @@ dependencies = [
  "pinfer-gguf",
  "pinfer-kernels",
  "pinfer-model",
+ "pinfer-sample",
  "pinfer-tok",
+ "serde",
  "serde_json",
 ]
 
@@ -268,6 +270,9 @@ dependencies = [
 [[package]]
 name = "pinfer-kernels"
 version = "0.1.0"
+dependencies = [
+ "half",
+]
 
 [[package]]
 name = "pinfer-lab"
@@ -285,6 +290,7 @@ version = "0.1.0"
 dependencies = [
  "half",
  "pinfer-gguf",
+ "pinfer-kernels",
 ]
 
 [[package]]
@@ -294,6 +300,9 @@ version = "0.1.0"
 [[package]]
 name = "pinfer-sample"
 version = "0.1.0"
+dependencies = [
+ "serde_json",
+]
 
 [[package]]
 name = "pinfer-tok"

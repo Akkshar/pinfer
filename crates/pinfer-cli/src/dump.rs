@@ -41,6 +41,7 @@ pub struct Options {
     pub ctx: Option<usize>,
     /// Only these prompt ids (comma separated); default all.
     pub only: Option<String>,
+    pub numerics: crate::common::NumericsArg,
 }
 
 struct Prompt {
@@ -76,6 +77,7 @@ pub fn run(model_path: &Path, opts: &Options) -> Result<(), BoxError> {
     if let Some(n) = opts.threads {
         model.set_threads(n);
     }
+    model.set_numerics(opts.numerics.into());
     let cfg = model.config().clone();
     let longest = prompts.iter().map(|p| p.ids.len()).max().unwrap_or(0);
     let capacity = opts.ctx.unwrap_or(longest + greedy_n);
@@ -170,6 +172,7 @@ pub fn run(model_path: &Path, opts: &Options) -> Result<(), BoxError> {
         "n_embd": cfg.n_embd,
         "vocab": cfg.vocab,
         "threads": opts.threads,
+        "numerics": opts.numerics.name(),
         "prompts_file": opts.prompts.file_name().map(|n| n.to_string_lossy().into_owned()),
         "greedy_new_tokens": greedy_n,
         "topk": opts.topk,

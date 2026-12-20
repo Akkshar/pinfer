@@ -1,0 +1,109 @@
+//! Pieces shared by the subcommands that run a model.
+
+use std::path::Path;
+
+use clap::ValueEnum;
+use pinfer_model::{KvType, Model, Numerics};
+
+pub type BoxError = Box<dyn std::error::Error>;
+
+/// `--numerics`: which arithmetic the forward pass uses.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
+pub enum NumericsArg {
+    /// llama.cpp-like: Q8_0 activations and integer block dots for Q8_0/Q4_0
+    /// weights, f16 KV cache.
+    Quant,
+    /// The f32 reference of the golden tests: dequantised weights, f32
+    /// activations and KV cache.
+    Ref,
+}
+
+impl NumericsArg {
+    pub fn name(self) -> &'static str {
+        match self {
+            NumericsArg::Quant => "quant",
+            NumericsArg::Ref => "ref",
+        }
+    }
+}
+
+impl From<NumericsArg> for Numerics {
+    fn from(n: NumericsArg) -> Numerics {
+        match n {
+            NumericsArg::Quant => Numerics::Quant,
+            NumericsArg::Ref => Numerics::Reference,
+        }
+    }
+}
+
+/// `--kv`: element type of the KV cache (default: what `--numerics` implies,
+/// f16 for quant and f32 for ref).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
+pub enum KvArg {
+    F16,
+    F32,
+}
+
+impl From<KvArg> for KvType {
+    fn from(k: KvArg) -> KvType {
+        match k {
+            KvArg::F16 => KvType::F16,
+            KvArg::F32 => KvType::F32,
+        }
+    }
+}
+
+/// A cache of `capacity` positions with `kv` elements, or the type the
+/// model's numerics imply.
+pub fn new_cache(model: &Model, capacity: usize, kv: Option<KvArg>) -> pinfer_model::KvCache {
+    match kv {
+        Some(k) => model.new_cache_typed(capacity, k.into()),
+        None => model.new_cache(capacity),
+    }
+}
+
+/// The name llama.cpp uses for a cache type.
+pub fn kv_name(t: KvType) -> &'static str {
+    match t {
+        KvType::F16 => "f16",
+        KvType::F32 => "f32",
+    }
+}
+
+/// All the cores the OS reports.
+pub fn default_threads() -> usize {
+    std::thread::available_parallelism().map_or(1, |n| n.get())
+}
+
+/// Open a model with the given thread count (default: all cores) and numerics.
+pub fn load(path: &Path, threads: Option<usize>, numerics: NumericsArg) -> Result<Model, BoxError> {
+    let mut model = Model::open(path)?;
+    model.set_threads(threads.unwrap_or_else(default_threads));
+    model.set_numerics(numerics.into());
+    Ok(model)
+}
+
+/// The file name of `path`, for reports.
+pub fn file_name(path: &Path) -> String {
+    path.file_name().map_or_else(
+        || path.display().to_string(),
+        |n| n.to_string_lossy().into_owned(),
+    )
+}
+
+/// A small seeded generator for benchmark tokens (xorshift64*).
+pub struct TokenRng(u64);
+
+impl TokenRng {
+    pub fn new(seed: u64) -> TokenRng {
+        TokenRng(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1)
+    }
+
+    /// A token id in `0..n`.
+    pub fn below(&mut self, n: usize) -> u32 {
+        self.0 ^= self.0 >> 12;
+        self.0 ^= self.0 << 25;
+        self.0 ^= self.0 >> 27;
+        (self.0.wrapping_mul(0x2545_F491_4F6C_DD1D) % n as u64) as u32
+    }
+}

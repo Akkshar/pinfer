@@ -9,8 +9,8 @@ use std::path::Path;
 
 use pinfer_gguf::{GgmlType, Gguf, GgufFile, TensorInfo, dequantize};
 
-use crate::cache::KvCache;
-use crate::config::ModelConfig;
+use crate::cache::{KvCache, KvType};
+use crate::config::{ModelConfig, shape};
 use crate::error::{Error, Result};
 
 /// Where the tensor bytes live.
@@ -61,6 +61,19 @@ pub(crate) struct Layer {
     pub w_down: Mat,
 }
 
+/// How the forward pass does its arithmetic.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Numerics {
+    /// The f32 reference (milestone M3): weights dequantised to f32, f32
+    /// activations, f32 KV cache. The golden tests run this.
+    #[default]
+    Reference,
+    /// llama.cpp-like (milestone M4): Q8_0/Q4_0 products quantise the
+    /// activations to Q8_0 and use integer block dots; other weight types
+    /// use the f32 products; the KV cache is f16.
+    Quant,
+}
+
 /// A loaded model: configuration plus weights, ready for [`Model::forward`].
 pub struct Model {
     pub(crate) src: Source,
@@ -73,6 +86,7 @@ pub struct Model {
     pub(crate) threads: usize,
     /// Products smaller than this many multiply-adds run on one thread.
     pub(crate) par_min_macs: usize,
+    pub(crate) numerics: Numerics,
 }
 
 impl Model {
@@ -93,6 +107,17 @@ impl Model {
         self.threads = n.max(1);
     }
 
+    /// Select the arithmetic of the forward pass. Default
+    /// [`Numerics::Reference`]. A cache made by [`Model::new_cache`] before
+    /// the change keeps its storage type.
+    pub fn set_numerics(&mut self, n: Numerics) {
+        self.numerics = n;
+    }
+
+    pub fn numerics(&self) -> Numerics {
+        self.numerics
+    }
+
     pub fn config(&self) -> &ModelConfig {
         &self.cfg
     }
@@ -107,9 +132,19 @@ impl Model {
         self.src.gguf()
     }
 
-    /// An empty KV cache for `capacity` positions.
+    /// An empty KV cache for `capacity` positions: f32 in reference
+    /// numerics, f16 in quantised numerics.
     pub fn new_cache(&self, capacity: usize) -> KvCache {
-        KvCache::new(&self.cfg, capacity)
+        let ty = match self.numerics {
+            Numerics::Reference => KvType::F32,
+            Numerics::Quant => KvType::F16,
+        };
+        self.new_cache_typed(capacity, ty)
+    }
+
+    /// An empty KV cache of the given storage type.
+    pub fn new_cache_typed(&self, capacity: usize, ty: KvType) -> KvCache {
+        KvCache::with_type(&self.cfg, capacity, ty)
     }
 
     fn build(src: Source) -> Result<Model> {
@@ -122,6 +157,7 @@ impl Model {
             layers: Vec::new(),
             threads: 1,
             par_min_macs: crate::forward::PAR_MIN_MACS,
+            numerics: Numerics::Reference,
             cfg,
             src,
         };
@@ -194,7 +230,7 @@ impl Model {
             name: name.to_owned(),
             reason,
         };
-        if t.dims != [cols as u64, rows as u64] {
+        if shape(&t.dims) != [cols as u64, rows as u64] {
             return Err(bad(format!(
                 "shape {:?}, expected [{cols}, {rows}]",
                 t.dims
@@ -224,7 +260,7 @@ impl Model {
     /// A 1-D tensor of `n` floats, widened to f32.
     fn vec(&self, name: &str, n: usize) -> Result<Vec<f32>> {
         let t = self.tensor(name)?;
-        if t.dims != [n as u64] {
+        if shape(&t.dims) != [n as u64] {
             return Err(Error::BadTensor {
                 name: name.to_owned(),
                 reason: format!("shape {:?}, expected [{n}]", t.dims),

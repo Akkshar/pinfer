@@ -118,13 +118,14 @@ impl ModelConfig {
         let embd = gguf
             .tensor("token_embd.weight")
             .ok_or_else(|| Error::MissingTensor("token_embd.weight".into()))?;
-        if embd.dims.len() != 2 {
+        let dims = shape(&embd.dims);
+        if dims.len() != 2 {
             return Err(Error::BadTensor {
                 name: embd.name.clone(),
-                reason: format!("expected 2 dims, found {}", embd.dims.len()),
+                reason: format!("expected 2 dims, found {}", dims.len()),
             });
         }
-        let vocab = to_usize(embd.dims[1], "vocabulary size")?;
+        let vocab = to_usize(dims[1], "vocabulary size")?;
 
         // Unsupported features fail loudly instead of giving wrong numbers.
         for (suffix, what) in [
@@ -241,4 +242,14 @@ fn opt_usize(md: &Metadata, key: &str) -> Result<Option<usize>> {
             Ok(Some(to_usize(v, key)?))
         }
     }
+}
+
+/// A tensor's dims without trailing size-1 axes (ggml treats `[a, b, 1, 1]`
+/// as `[a, b]`; llama.cpp's writers store four dims for every tensor).
+pub(crate) fn shape(dims: &[u64]) -> &[u64] {
+    let mut n = dims.len();
+    while n > 1 && dims[n - 1] == 1 {
+        n -= 1;
+    }
+    &dims[..n]
 }
