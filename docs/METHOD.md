@@ -186,6 +186,15 @@ level is checked elsewhere:
   fp16 scale), and the block dots equal f64 on the quantised operands
   (`crates/pinfer-kernels/src/quant.rs`, `crates/pinfer-model/src/tests.rs`).
 
+**G1 at N = 9 can turn on one token.** G1 compares means over 2,295
+tokens, so a single outlier can move it. pinfer's f32-KV variant of 1.7B
+Q8_0 (not the gated configuration) scored 1.19× llama.cpp's KLD against
+F16 (0.00369 ± 0.00069). One token, with KLD 1.57, added ~0.00068 to the
+mean; the median KLD matched llama.cpp's (0.00152 vs 0.00150). The gated
+f16-KV run gives 1.029. M8's N = 40 shrinks a single token's share of the
+mean about 4.4×. Raw log:
+`data/raw/m4/1.7b/floor-q8_0/pinfer-quant-f32kv-vs-f16.log`.
+
 The PPL comparison (paired bootstrap) belongs to M8.
 
 ### 6.3 Why PLAN.md's provisional bars were replaced
