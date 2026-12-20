@@ -8,8 +8,8 @@
 [campaign]
 name = "m5-decode"
 kind = "results"
-description = "pinfer (musl, glibc) and llama.cpp b13385 (OpenMP, pthread), Qwen3-1.7B Q8_0, tg128, T=1..4, N=3 interleaved"
-n = 3
+description = "pinfer (musl, glibc) and llama.cpp b13385 (OpenMP, pthread), Qwen3-1.7B Q8_0, tg128, T=1..4, N=5 interleaved (milestone check; results campaigns use N=10)"
+n = 5
 order_seed = 20270129
 expect_kernel = "6.12.105-lab+"
 max_block_minutes = 120

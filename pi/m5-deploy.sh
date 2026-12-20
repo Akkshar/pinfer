@@ -19,7 +19,7 @@ mkdir -p "$stage"
 cp "target/$T/release/pinfer" "$stage/pinfer-musl"
 cp target/pi/pinfer-gnu "$stage/pinfer-gnu"
 for b in musl gnu; do cp pi/pinfer-bench.sh "$stage/pinfer-$b-bench"; done
-cp pi/m5-kernels.sh "$stage/"
+cp pi/m5-kernels.sh pi/m5-chain.sh "$stage/"
 # Unit-test binaries, to check NEON == scalar on the A76 itself.
 for crate in pinfer-kernels pinfer-pool pinfer-model; do
   exe=$(cargo test --release --locked --target "$T" -p "$crate" --lib --no-run --message-format=json 2>/dev/null |

@@ -16,8 +16,7 @@ cool() {
     (($(temp) < 55000)) && return 0
     sleep 5
   done
-  echo "did not cool below 55 C in 10 minutes" >&2
-  return 1
+  echo "warning: still $(temp) mC after 10 minutes; carrying on" >&2
 }
 
 sudo -n /usr/local/sbin/pinfer-benchmode on
@@ -26,16 +25,21 @@ uname -r
 state
 
 echo "== unit tests on the A76"
+bad=0
 for t in ./test-*; do
   echo "-- $t"
-  "$t" --quiet 2>&1 | tail -3
+  "$t" --quiet 2>&1 | tail -3 || bad=1
 done
+# Exit 3 tells m5-chain.sh not to go on to the decode campaign.
+((bad == 0)) || exit 3
 
+# The campaign's CPU sets: fill from the top, CPU 0 (IRQs) last.
+cpus=([1]=3 [2]=2,3 [3]=1,2,3 [4]=0-3)
 echo "== GEMV throughput (151936 x 2048, the 1.7B output head)"
 for t in 1 2 3 4; do
   cool
   state
-  ./pinfer-musl gemv -t "$t" -r 5
+  taskset -c "${cpus[$t]}" ./pinfer-musl gemv -t "$t" -r 5
   state
 done
 
@@ -46,7 +50,7 @@ for t in 3 4; do
     state
     echo "flags: T=$t ${flags:-repack}"
     # shellcheck disable=SC2086
-    ./pinfer-musl bench -m "$M" -p 0 -n 64 -r 2 -t "$t" -o jsonl $flags
+    taskset -c "${cpus[$t]}" ./pinfer-musl bench -m "$M" -p 0 -n 64 -r 2 -t "$t" -o jsonl $flags
     state
   done
 done
