@@ -1,0 +1,2 @@
+## cargo clippy --workspace --all-targets --locked --target aarch64-unknown-linux-musl -- -D warnings (0da5012)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.09s

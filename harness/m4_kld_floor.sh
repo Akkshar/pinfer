@@ -18,7 +18,7 @@ GGUF=${GGUF:-$HOME/pi-infer-work/gguf}
 KLD_DIR=${KLD_DIR:-$HOME/pi-infer-work/kld}
 THREADS=${THREADS:-$(nproc)}
 PINFER=${PINFER:-target/release/pinfer}
-NUMERICS=${NUMERICS:-quant ref}   # pinfer numerics to test (ref is slower)
+NUMERICS=${NUMERICS-quant ref}   # pinfer numerics to test (ref is slower; empty: llama.cpp only)
 out=data/raw/m4/$size/floor-$q
 mkdir -p "$out"
 m=$GGUF/qwen3-$size-$q.gguf
