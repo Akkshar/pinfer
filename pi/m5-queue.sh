@@ -20,5 +20,6 @@ wait_s=$(($(date -d "${1:?usage: m5-queue.sh <date>}" +%s) - $(date +%s)))
 ((wait_s >= 0)) || { echo "$1 is in the past" >&2; exit 1; }
 
 "${SCP[@]}" "$spec" "$PI:pi-infer/campaigns/"
-"${SSH[@]}" "cd ~ && nohup setsid pi-infer/m5/m5-chain.sh $wait_s $(date +%s%3N) \$(date +%s%3N) $commit $blob \
+# `;` not `&&`: otherwise the backgrounded subshell holds ssh open.
+"${SSH[@]}" "cd ~ || exit 1; nohup setsid pi-infer/m5/m5-chain.sh $wait_s $(date +%s%3N) \$(date +%s%3N) $commit $blob \
   >>pi-infer/logs/m5-chain.log 2>&1 </dev/null & sleep 1; tail -1 ~/pi-infer/logs/m5-chain.log"
