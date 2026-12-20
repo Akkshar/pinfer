@@ -3,7 +3,9 @@
 This file is the analysis rule PLAN.md §4.4 asks for. It is committed before the
 baseline campaign runs and is not edited for that campaign afterwards. A later
 change gets a new version heading, and campaigns name the version they used.
-The KLD thresholds (PLAN.md §4.6) are added before W12.
+The accuracy gates against llama.cpp (PLAN.md §4.6) are §6, added as v2 on
+2026-12-20 from the first M4 measurement and committed before the data they
+judge (the 1.7B runs and the Q4_0 floors) were read.
 
 ## 1. What a run is
 
@@ -125,3 +127,93 @@ These are computed by the table script on the benchmark kernel:
 - peakops sdot, T=1: ≥ 95 % of 153.6 GOP/s per core.
 - Qwen3-0.6B Q4_0 tg128, best cell: within ±25 % of ~25 tok/s. This is a
   sanity check only.
+
+## 6. Accuracy gates against llama.cpp (v2, 2026-12-20)
+
+PLAN.md §4.6 left these thresholds to the first M4 measurement. This section
+fixes them. A later change gets a v3 heading.
+
+### 6.1 Measurement
+
+- **Text and tokens.** wikitext-2-raw `wiki.test.raw`. llama.cpp tokenises it;
+  `pinfer eval kld --check-tokens` confirms pinfer's tokenizer gives the same
+  ids for the tokens used.
+- **Chunks.** `llama-perplexity` (b13385) with `-c 512 --chunks N`: N chunks
+  of 512 tokens, BOS first, the second half of each chunk scored (255 tokens
+  per chunk). Milestone checks use N = 9 (2,295 scored tokens); the M8
+  quality campaign uses N = 40 under the same rules.
+- **llama.cpp settings.** Its defaults on the CPU: flash attention on and an
+  f16 KV cache (`-fa on -ctk f16 -ctv f16`). The threads are all cores;
+  llama.cpp gives bit-identical results at other thread counts (KLD 0,
+  same-top 100 % at T = 6 vs 20).
+- **pinfer settings.** `--numerics quant`, its default: Q8_0 activations and
+  integer block dots for Q8_0/Q4_0 weights, f16 KV cache, f32 attention. It
+  reads the same base file and computes llama-perplexity's statistics with a
+  port of its code (`crates/pinfer-cli/src/kld.rs`).
+- **Three base files per model.**
+  - `--kl-divergence-base` from the F16 model.
+  - `--kl-divergence-base` from llama.cpp on the quantised file itself.
+  - The floor run below.
+- **The floor**, measured per model × quant type: llama.cpp on the same file
+  with flash attention off (`-fa off -ctk f16 -ctv f16`), scored against its
+  own flash-attention base. This is how far llama.cpp drifts from itself when
+  one correct arithmetic path replaces another.
+- **Reader and writer cross-check.** pinfer writes its log-probabilities with
+  `--save-logits`, and llama-perplexity scores llama.cpp against that file.
+  It must agree with pinfer's own number to within the stated ±.
+- **Scripts.** `harness/m4_kld.sh` (bases, both engines against F16 and each
+  other, cross-check), `harness/m4_kld_floor.sh` (floors) and
+  `harness/m4_kld_diag.sh` (the attention diagnosis in §6.3). Logs and JSON go
+  under `data/raw/m4/<size>/`. Base files (~0.7 GB each at N = 9) stay
+  outside git.
+
+### 6.2 Gates
+
+Every model × quant type pinfer supports must pass all three. The values are
+llama-perplexity's means, reported with its ± uncertainty.
+
+| Gate | Rule | Meaning |
+|---|---|---|
+| G1 | KLD(pinfer vs F16) ≤ 1.05 × KLD(llama.cpp vs F16) | pinfer loses no more quality to quantisation than llama.cpp does |
+| G2 | KLD(pinfer vs llama.cpp, same file) ≤ 1.5 × KLD(floor) | the engines differ no more than llama.cpp differs from itself |
+| G3 | same-top-p(pinfer vs llama.cpp) ≥ same-top-p(floor) − 1.0 pp | the same, for the most likely token |
+
+These gates cannot see differences below the floor. Arithmetic at the ulp
+level is checked elsewhere:
+- the f32 golden test against HF fp32 (PLAN.md §4.6; NMSE < 1e-6, identical
+  top-1 and greedy tokens);
+- unit tests: Q8_0 activation rounding matches ggml's (round half to even,
+  fp16 scale), and the block dots equal f64 on the quantised operands
+  (`crates/pinfer-kernels/src/quant.rs`, `crates/pinfer-model/src/tests.rs`).
+
+The PPL comparison (paired bootstrap) belongs to M8.
+
+### 6.3 Why PLAN.md's provisional bars were replaced
+
+PLAN.md §4.6 proposed KLD(pinfer vs llama.cpp) ≤ max(0.1 × quant KLD, 1e-4)
+and same-top-p ≥ 99 %. On Qwen3-0.6B Q8_0 (N = 9) no two correct
+implementations meet those bars. Each comparison below changes one thing:
+
+| Comparison | KLD | same-top-p |
+|---|---:|---:|
+| llama.cpp, T = 6 vs T = 20 | 0 | 100 % |
+| pinfer f32 reference numerics, f16 vs f32 KV cache | < 5e-7 | 99.87 % |
+| pinfer quant numerics, f16 vs f32 KV cache | 0.00156 ± 0.00005 | 97.30 ± 0.34 % |
+| llama.cpp, flash attention off vs on | 0.00140 ± 0.00004 | 97.56 ± 0.32 % |
+| pinfer vs llama.cpp (both defaults) | 0.00147 ± 0.00004 | 97.30 ± 0.34 % |
+| for scale: llama.cpp Q8_0 vs F16 | 0.00250 ± 0.00007 | 96.91 ± 0.36 % |
+
+Q8_0 activation quantisation rounds every matmul input to 8 bits per
+32-value block. A one-ulp difference anywhere upstream flips some of those
+roundings by a whole step (1/127 of the block's largest value). Those flips
+spread through the layers until the two runs carry independent rounding
+noise. With f32 activations the same KV change gives KLD < 5e-7. The floor
+therefore comes from the quantised arithmetic itself, not from either
+engine.
+
+Scoring every variant against llama.cpp with f32 attention (`-fa off -ctk f32
+-ctv f32`) gives the same picture: llama.cpp FA + f16 KV 0.00153 / 97.08 %,
+llama.cpp no FA + f16 KV 0.00150 / 97.60 %, pinfer quant 0.00150 / 97.17 %.
+G1's spread at N = 9: pinfer's f16-KV and f32-KV runs give 0.98× and 1.03×
+llama.cpp's KLD against F16, so 1.05 is about two standard deviations.
+Raw logs: `data/raw/m4/0.6b/{floor,diag}-q8_0/`.

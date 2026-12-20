@@ -342,6 +342,19 @@ The Pi has a fan on the PWM header (`pwm-fan`, states 0–4, trips at 50 / 60 / 
 | "F % of the ceiling" | Ceilings measured the same day + bytes/token model + PMU bytes | Ceiling and achieved numbers come from the same campaign. The PMU bytes must agree with the model within 10 %, or the gap is explained in the report. |
 | "Fusion cut decode by H %" | A/B builds (feature flag) in one interleaved mini-campaign | Same rules: N = 10, ratio CI. |
 
+**Change 2026-12-20 (M4; awaiting the user's OK when committed): the "Same accuracy as llama.cpp" bars.**
+- **Old bars.** KLD(pinfer vs llama.cpp) ≤ max(0.1 × quant KLD, 1e-4) and same-top-p ≥ 99 %.
+- **Why they go.** No two correct implementations meet them. On 0.6B Q8_0 (9 × 512 wikitext chunks):
+  - llama.cpp against itself, with only flash attention switched off: KLD 0.00140, same-top 97.56 %.
+  - pinfer against itself, with only the KV cache type changed: 0.00156 / 97.30 %.
+  - pinfer vs llama.cpp: 0.00147 / 97.30 %.
+  - Cause: Q8_0 activation rounding turns any ulp-level difference into this floor. With f32 activations the same KV change gives < 5e-7 / 99.87 %.
+- **New gates** (`docs/METHOD.md` §6, v2). The floor is llama.cpp FA-off vs FA-on, measured per model × quant type.
+  - G1: KLD(pinfer vs F16) ≤ 1.05 × llama.cpp's (unchanged).
+  - G2: KLD(pinfer vs llama.cpp) ≤ 1.5 × floor KLD.
+  - G3: same-top-p ≥ floor same-top-p − 1 pp.
+- **Unchanged.** The f32 golden test ("Matches HF fp32") stays the strict ulp-level check. It catches bugs the Q8_0 floor would hide.
+
 ---
 
 ## 5. Test strategy and CI
@@ -414,6 +427,10 @@ The CI cache holds SmolLM2-135M Q8_0 and tokenizer files, keyed by sha256. The p
 | **W12** (03-05) | **M9 Results campaign v1** | Freeze the spec + METHOD.md, commit, then run: 3 engine builds (pinfer, llama.cpp default, llama.cpp pthread) × 0.6B/1.7B × Q8_0/Q4_0 × T=1..4 × {pp512, tg128, tg128@d2048} + memory + load time; ceilings at start and end. Roofline figure. `report.py` + `claims.toml`. | D4 + D5 + D6 met: ≤ 10 % invalid reruns, the README table is generated, the `claims` CI job is green. | 7 | 6 |
 | **W13** (03-12) | **M10 Write-up + publish decision** | README with the results table; `docs/METHOD.md`, `ROOFLINE.md`, `RESULTS.md`; blog post #1 draft; the **public/private decision with the user**; `harness/repro.sh` for a mini campaign from a clean clone. | D7 met. A repro dry run from a clean clone on the Pi reproduces one headline cell within its CI. | 7 | 0.5 |
 | **W14–W15** (03-19 – 04-01) | **Buffer** | Closing missed floors (§1), or slippage. If unused: the `pi-smoke` self-hosted job (§5.3), then start stretch early. | — | 14 | 0–4 |
+
+**M4 done-test change, 2026-12-20 (awaiting the user's OK when committed).**
+- **Old.** "Same-top-p ≥ 99 % vs llama.cpp on the same Q8_0 file" is unreachable: llama.cpp against itself, with flash attention toggled, gives 97.56 %.
+- **New.** The M4 done test is the G1–G3 gates of `docs/METHOD.md` §6 (see the change note under §4.6), on 0.6B and 1.7B × Q8_0 and Q4_0, 9 chunks each.
 
 **MVP cut line: end of W13, Thu 2027-03-18 (89 h). With the buffer: Thu 2027-04-01 (103 h).**
 The buffer also absorbs lost weeks. The holidays fall in W2 (Christmas) and W3 (New Year). Up to two lost weeks keep the 04-01 end date; beyond that the stretch shrinks, not the MVP.
