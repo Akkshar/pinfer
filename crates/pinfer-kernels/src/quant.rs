@@ -13,7 +13,8 @@
 //!   `sumf += sumi * (dw * dx)` for Q8_0 and `sumf += sumi * dw * dx` (left to
 //!   right) for Q4_0, accumulated block by block in f32.
 //!
-//! The NEON kernels of M5 must equal these in their integer parts.
+//! The NEON quantiser (M5) is bit-identical to the scalar one; the packed
+//! GEMV of [`crate::q8x4`] is bit-identical to [`vec_dot_q8_0_q8_0`].
 
 use half::f16;
 
@@ -30,10 +31,38 @@ pub const Q4_0_BYTES: usize = 18;
 /// # Panics
 /// If the lengths do not match `x.len() = 32 * d.len() = q.len()`.
 pub fn quantize_row_q8_0(x: &[f32], d: &mut [f32], q: &mut [i8]) {
+    check_quantize(x, d, q);
+    #[cfg(target_arch = "aarch64")]
+    if matches!(crate::active_isa(), crate::Isa::Dotprod) {
+        // SAFETY: active_isa() returns Dotprod only on a CPU with NEON, and
+        // the lengths were just checked.
+        return unsafe { neon::quantize_row_q8_0(x, d, q) };
+    }
+    quantize_row_q8_0_scalar(x, d, q);
+}
+
+fn check_quantize(x: &[f32], d: &[f32], q: &[i8]) {
     assert!(
         x.len().is_multiple_of(QK) && d.len() * QK == x.len() && q.len() == x.len(),
         "quantize_row_q8_0: bad lengths"
     );
+}
+
+/// The scale of a block with largest magnitude `amax`: the factor for the
+/// quants and the fp16-rounded value that is stored.
+#[inline]
+fn block_scale(amax: f32) -> (f32, f32) {
+    let dd = amax / 127.0;
+    let id = if dd != 0.0 { 1.0 / dd } else { 0.0 };
+    (id, f16::from_f32(dd).to_f32())
+}
+
+/// The scalar reference of [`quantize_row_q8_0`].
+///
+/// # Panics
+/// If the lengths do not match.
+pub fn quantize_row_q8_0_scalar(x: &[f32], d: &mut [f32], q: &mut [i8]) {
+    check_quantize(x, d, q);
     for ((xb, db), qb) in x
         .as_chunks::<QK>()
         .0
@@ -42,11 +71,46 @@ pub fn quantize_row_q8_0(x: &[f32], d: &mut [f32], q: &mut [i8]) {
         .zip(q.as_chunks_mut::<QK>().0)
     {
         let amax = xb.iter().fold(0f32, |m, &v| m.max(v.abs()));
-        let dd = amax / 127.0;
-        let id = if dd != 0.0 { 1.0 / dd } else { 0.0 };
-        *db = f16::from_f32(dd).to_f32();
+        let (id, stored) = block_scale(amax);
+        *db = stored;
         for (o, &v) in qb.iter_mut().zip(xb) {
             *o = (v * id).round_ties_even() as i8;
+        }
+    }
+}
+
+#[cfg(target_arch = "aarch64")]
+mod neon {
+    use std::arch::aarch64::*;
+
+    use super::{QK, block_scale};
+
+    /// # Safety
+    /// The CPU must support NEON, and `x.len() = 32 * d.len() = q.len()`.
+    #[target_feature(enable = "neon")]
+    pub unsafe fn quantize_row_q8_0(x: &[f32], d: &mut [f32], q: &mut [i8]) {
+        for (b, db) in d.iter_mut().enumerate() {
+            // SAFETY: b < d.len(), so elements 32b .. 32b+32 of `x` exist.
+            let v: [float32x4_t; 8] =
+                std::array::from_fn(|i| unsafe { vld1q_f32(x.as_ptr().add(b * QK + 4 * i)) });
+            // maxNum, as `f32::max`: NaNs do not take part.
+            let m = v
+                .iter()
+                .fold(vdupq_n_f32(0.0), |m, &v| vmaxnmq_f32(m, vabsq_f32(v)));
+            let (id, stored) = block_scale(vmaxnmvq_f32(m));
+            *db = stored;
+            // Round to nearest even; NaN becomes 0 and the narrowing
+            // saturates, as Rust's `as i8` does.
+            let i: [int32x4_t; 8] = v.map(|v| vcvtnq_s32_f32(vmulq_n_f32(v, id)));
+            for h in 0..2 {
+                let n = 4 * h;
+                let a = vcombine_s16(vqmovn_s32(i[n]), vqmovn_s32(i[n + 1]));
+                let c = vcombine_s16(vqmovn_s32(i[n + 2]), vqmovn_s32(i[n + 3]));
+                let bytes = vcombine_s8(vqmovn_s16(a), vqmovn_s16(c));
+                // SAFETY: q.len() = 32 * d.len(), so 16 bytes at
+                // 32b + 16h are in bounds.
+                unsafe { vst1q_s8(q.as_mut_ptr().add(b * QK + 16 * h), bytes) };
+            }
         }
     }
 }

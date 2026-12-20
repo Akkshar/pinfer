@@ -29,24 +29,36 @@ pub(crate) enum KvLayer<'a> {
 
 /// An element type the attention loop can read, one f32 row at a time.
 pub(crate) trait KvElem: Copy + Sync {
-    /// `src` as f32: itself for f32, widened into `scratch` otherwise.
-    fn row<'a>(src: &'a [Self], scratch: &'a mut [f32]) -> &'a [f32];
+    /// `a · b`: `ops::dot` of `a` with `b` as f32.
+    fn dot(a: &[f32], b: &[Self]) -> f32;
+
+    /// `out[i] += w * v[i]`.
+    fn axpy(out: &mut [f32], w: f32, v: &[Self]);
 }
 
 impl KvElem for f32 {
     #[inline]
-    fn row<'a>(src: &'a [f32], _: &'a mut [f32]) -> &'a [f32] {
-        src
+    fn dot(a: &[f32], b: &[f32]) -> f32 {
+        crate::ops::dot(a, b)
+    }
+
+    #[inline]
+    fn axpy(out: &mut [f32], w: f32, v: &[f32]) {
+        for (o, &x) in out.iter_mut().zip(v) {
+            *o += w * x;
+        }
     }
 }
 
 impl KvElem for u16 {
     #[inline]
-    fn row<'a>(src: &'a [u16], scratch: &'a mut [f32]) -> &'a [f32] {
-        for (d, &s) in scratch.iter_mut().zip(src) {
-            *d = f16::from_bits(s).to_f32();
-        }
-        &scratch[..src.len()]
+    fn dot(a: &[f32], b: &[u16]) -> f32 {
+        pinfer_kernels::attn::dot_f16(a, b)
+    }
+
+    #[inline]
+    fn axpy(out: &mut [f32], w: f32, v: &[u16]) {
+        pinfer_kernels::attn::axpy_f16(out, w, v)
     }
 }
 

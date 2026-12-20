@@ -22,7 +22,7 @@ use pinfer_model::{KvCache, LogitsAt, Model};
 use pinfer_tok::Tokenizer;
 use serde_json::json;
 
-use crate::common::{self, BoxError, NumericsArg, TokenRng};
+use crate::common::{self, BoxError, EngineArgs, NumericsArg, TokenRng};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
 pub enum Output {
@@ -39,6 +39,7 @@ pub struct BenchOptions {
     pub reps: usize,
     pub threads: Vec<usize>,
     pub numerics: NumericsArg,
+    pub engine: EngineArgs,
     pub batch: usize,
     pub ubatch: usize,
     pub seed: u64,
@@ -138,7 +139,9 @@ pub fn run(model_path: &Path, o: &BenchOptions) -> Result<(), BoxError> {
     if o.reps == 0 || o.batch == 0 || o.ubatch == 0 {
         return Err("-r, --batch and --ubatch must be at least 1".into());
     }
-    let mut model = common::load(model_path, None, o.numerics)?;
+    let start = Instant::now();
+    let mut model = common::load(model_path, o.threads.first().copied(), o.numerics, o.engine)?;
+    let load_ms = start.elapsed().as_millis() as u64;
     let tok = Tokenizer::from_gguf(model.gguf())?;
     let bos = if tok.add_bos() { tok.bos_id() } else { None };
     let cfg = model.config().clone();
@@ -248,6 +251,9 @@ pub fn run(model_path: &Path, o: &BenchOptions) -> Result<(), BoxError> {
                         "n_batch": o.batch,
                         "n_ubatch": o.ubatch,
                         "n_threads": threads,
+                        "repack": model.repacked_matrices() > 0,
+                        "cpus": model.pinned_cpus(),
+                        "load_ms": load_ms,
                         "type_k": kv,
                         "type_v": kv,
                         "n_prompt": t.n_prompt,

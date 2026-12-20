@@ -849,3 +849,57 @@ fn trailing_unit_dims_are_ignored() {
     assert_eq!(shape(&[1, 1]), &[1]);
     assert_eq!(shape(&[3, 1, 2]), &[3, 1, 2]);
 }
+
+// -------------------------------------------- repacked weights (M5)
+
+/// Logits of a whole-prompt pass and of one decode step after it.
+fn prompt_and_step(m: &Model) -> (Vec<f32>, Vec<f32>) {
+    let mut c = m.new_cache(16);
+    let all = m.forward(&mut c, &PROMPT, LogitsAt::All, None).unwrap();
+    let step = m.forward(&mut c, &[9], LogitsAt::Last, None).unwrap();
+    (all, step)
+}
+
+/// Repacking changes where the weights are read from, never a result: in
+/// quantised numerics (the packed kernel) and in reference numerics (rows
+/// unpacked again), for tied and untied heads, at any thread count.
+#[test]
+fn repack_does_not_change_a_bit() {
+    let untied = Tiny {
+        tied: false,
+        ..Tiny::qwen3()
+    };
+    for t in [Tiny::qwen3(), untied, Tiny::llama()] {
+        for numerics in [Numerics::Quant, Numerics::Reference] {
+            let mut m = model(&t, 17, GgmlType::Q8_0);
+            m.set_numerics(numerics);
+            let want = prompt_and_step(&m);
+            m.repack().unwrap();
+            let matrices = 7 * t.n_layers + 1 + usize::from(!t.tied);
+            assert_eq!(m.repacked_matrices(), matrices);
+            assert!(m.src.bytes().is_empty(), "the source was not released");
+            assert_eq!(want, prompt_and_step(&m));
+            m.set_threads(3);
+            m.set_pinning(true);
+            m.par_min_macs = 0;
+            assert_eq!(want, prompt_and_step(&m));
+            // A second call has nothing left to do.
+            m.repack().unwrap();
+            assert_eq!(m.repacked_matrices(), matrices);
+        }
+    }
+}
+
+/// Matrices that are not Q8_0 stay in the source, which is then kept.
+#[test]
+fn repack_leaves_other_types_in_the_source() {
+    let t = Tiny::qwen3();
+    for ty in [GgmlType::Q4_0, GgmlType::F32] {
+        let mut m = quant_model(&t, 4, ty);
+        let want = prompt_and_step(&m);
+        m.repack().unwrap();
+        assert_eq!(m.repacked_matrices(), 0);
+        assert!(!m.src.bytes().is_empty());
+        assert_eq!(want, prompt_and_step(&m));
+    }
+}

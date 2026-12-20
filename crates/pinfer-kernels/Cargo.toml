@@ -13,3 +13,8 @@ workspace = true
 
 [dependencies]
 half = "2"
+
+[dev-dependencies]
+# Fixed-seed property tests; no default features (no fork, no timeouts), so
+# they also run under QEMU and on the Pi as plain static binaries.
+proptest = { version = "1", default-features = false, features = ["std"] }

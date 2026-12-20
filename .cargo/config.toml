@@ -5,5 +5,10 @@ linker = "rust-lld"
 # The Pi 5 is 4x Cortex-A76 (Armv8.2 + dotprod + fp16; no i8mm/bf16/sve).
 rustflags = ["-C", "target-cpu=cortex-a76"]
 
+# glibc build for the M5 glibc-vs-musl check (WSL, gcc as the linker).
+[target.aarch64-unknown-linux-gnu]
+linker = "aarch64-linux-gnu-gcc"
+rustflags = ["-C", "target-cpu=cortex-a76"]
+
 [target.x86_64-unknown-linux-musl]
 linker = "rust-lld"

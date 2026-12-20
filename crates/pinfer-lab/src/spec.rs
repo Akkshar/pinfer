@@ -335,6 +335,18 @@ mod tests {
     use super::*;
 
     #[test]
+    fn every_campaign_file_parses() {
+        let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../campaigns");
+        for entry in std::fs::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            let text = std::fs::read_to_string(&path).unwrap();
+            if let Err(e) = Spec::parse(&text) {
+                panic!("{}: {e}", path.display());
+            }
+        }
+    }
+
+    #[test]
     fn parses_example_and_builds_args() {
         let s = Spec::parse(EXAMPLE).unwrap();
         assert_eq!(s.gates, Gates::default());

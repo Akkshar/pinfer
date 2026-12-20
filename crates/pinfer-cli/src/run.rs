@@ -11,7 +11,7 @@ use pinfer_model::LogitsAt;
 use pinfer_sample::{Sampler, SamplerConfig};
 use pinfer_tok::Tokenizer;
 
-use crate::common::{self, BoxError, NumericsArg};
+use crate::common::{self, BoxError, EngineArgs, NumericsArg};
 
 pub struct RunOptions {
     pub prompt: Option<String>,
@@ -24,6 +24,7 @@ pub struct RunOptions {
     pub ctx: Option<usize>,
     pub threads: Option<usize>,
     pub numerics: NumericsArg,
+    pub engine: EngineArgs,
     pub ignore_eos: bool,
     /// Print special tokens' text too.
     pub special: bool,
@@ -33,7 +34,7 @@ pub struct RunOptions {
 const END_TOKENS: [&str; 3] = ["<|im_end|>", "<|endoftext|>", "<|eot_id|>"];
 
 pub fn run(model_path: &Path, o: &RunOptions) -> Result<(), BoxError> {
-    let model = common::load(model_path, o.threads, o.numerics)?;
+    let model = common::load(model_path, o.threads, o.numerics, o.engine)?;
     let tok = Tokenizer::from_gguf(model.gguf())?;
     let text = match (&o.prompt, &o.file) {
         (Some(p), None) => p.clone(),

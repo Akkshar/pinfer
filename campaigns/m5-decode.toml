@@ -1,0 +1,82 @@
+# M5 done test (PLAN.md §6, W7): Qwen3-1.7B Q8_0 tg128, pinfer against
+# llama.cpp b13385, interleaved in one session, T=1..4. Gate: pinfer at its
+# best T >= 0.7 x llama.cpp at its best T. The two pinfer engines are the same
+# source built for musl (static, the usual binary) and for glibc.
+# Binaries: ~/pi-infer/m5/pinfer-{musl,gnu}, each with pi/pinfer-bench.sh
+# installed beside it as <binary>-bench.
+
+[campaign]
+name = "m5-decode"
+kind = "results"
+description = "pinfer (musl, glibc) and llama.cpp b13385 (OpenMP, pthread), Qwen3-1.7B Q8_0, tg128, T=1..4, N=3 interleaved"
+n = 3
+order_seed = 20270129
+expect_kernel = "6.12.105-lab+"
+max_block_minutes = 120
+run_timeout_s = 900
+max_attempts = 3
+session_warmups = 1
+
+[gates]
+max_temp_c = 75.0
+start_temp_c = 55.0
+cooldown_cap_s = 600
+canary_min_ghz = 2.35
+min_sample_clock_ghz = 2.35
+max_busy_cpus = 0.5
+max_proc_pct = 5.0
+busy_window_s = 2.0
+busy_wait_cap_s = 60
+
+[matrix]
+threads = [1, 2, 3, 4]
+tests = ["tg128"]
+cpusets = { "1" = [3], "2" = [2, 3], "3" = [1, 2, 3], "4" = [0, 1, 2, 3] }
+
+[ceilings]
+membw_bin = "~/pi-infer/bin/membw"
+membw_args = ["--kernel", "read", "--threads", "1,2,3,4", "--sizes", "512m", "--reps", "5"]
+peakops_bin = "~/pi-infer/bin/peakops"
+peakops_args = ["--kernel", "all", "--threads", "1,4", "--ms", "300", "--reps", "3"]
+
+[[engine]]
+name = "llama-default"
+kind = "llama-bench"
+bin = "~/pi-infer/llama.cpp/build-default/bin/llama-bench"
+build = "llama.cpp b13385, OpenMP (default), GGML_NATIVE=ON, Release; pi/build-llama.sh"
+pinning = "omp"
+env = { OMP_PROC_BIND = "close", OMP_PLACES = "cores" }
+args = ["-fa", "on", "-ctk", "f16", "-ctv", "f16", "-b", "2048", "-ub", "512", "-r", "1"]
+
+[[engine]]
+name = "llama-pthread"
+kind = "llama-bench"
+bin = "~/pi-infer/llama.cpp/build-pthread/bin/llama-bench"
+build = "llama.cpp b13385, GGML_OPENMP=OFF (pthread), GGML_NATIVE=ON, Release; pi/build-llama.sh"
+pinning = "cpumask"
+args = ["-fa", "on", "-ctk", "f16", "-ctv", "f16", "-b", "2048", "-ub", "512", "-r", "1"]
+
+# The runner pins the process to the T CPUs ("omp" pinning adds no flags);
+# pinfer's pool then pins one thread to each of them.
+[[engine]]
+name = "pinfer-musl"
+kind = "llama-bench"
+bin = "~/pi-infer/m5/pinfer-musl-bench"
+build = "pinfer (branch m5-neon-q8), aarch64-unknown-linux-musl, target-cpu=cortex-a76, release"
+pinning = "omp"
+args = ["-r", "1"]
+
+[[engine]]
+name = "pinfer-gnu"
+kind = "llama-bench"
+bin = "~/pi-infer/m5/pinfer-gnu-bench"
+build = "pinfer (branch m5-neon-q8), aarch64-unknown-linux-gnu (gcc 13.3 linker), target-cpu=cortex-a76, release"
+pinning = "omp"
+args = ["-r", "1"]
+
+[[model]]
+name = "qwen3-1.7b-q8_0"
+file = "~/pi-infer/models/qwen3-1.7b-q8_0.gguf"
+sha256 = "837f9c8bb0a1ff24f899b3fdb0978eb62f789a2b88713be54c4099cb886a6fd4"
+size = 2165045376
+quant = "Q8_0"

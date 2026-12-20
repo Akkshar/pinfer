@@ -1,11 +1,12 @@
 //! Architecture configs, weights, KV cache and the scalar forward pass:
 //! the f32 reference (milestone M3) and the llama.cpp-like quantised
-//! numerics with an f16 KV cache (M4). Repack, SIMD kernels and the
-//! profiler follow in M5-M7.
+//! numerics with an f16 KV cache (M4). M5 adds [`Model::repack`], NEON Q8_0
+//! kernels and a pinned thread pool; the profiler follows.
 //!
 //! * [`ModelConfig`] is read from GGUF metadata (`qwen3`, `llama`).
-//! * [`Model`] maps the weights without copying and runs
-//!   [`Model::forward`] with a [`KvCache`], in the [`Numerics`] selected.
+//! * [`Model`] maps the weights without copying (or repacks the Q8_0 ones)
+//!   and runs [`Model::forward`] with a [`KvCache`], in the [`Numerics`]
+//!   selected.
 //! * [`greedy_continue`], [`argmax`] and [`top_k`] drive the golden checks.
 //! * [`npy`] reads and writes the `.npy` files of the golden harness.
 //!
@@ -19,7 +20,8 @@ mod forward;
 mod generate;
 pub mod npy;
 pub mod ops;
-mod par;
+mod packed;
+mod synth;
 mod weights;
 
 pub use cache::{KvCache, KvType};
@@ -27,6 +29,7 @@ pub use config::{Arch, ModelConfig, RopeKind};
 pub use error::{Error, Result};
 pub use forward::{LogitsAt, Taps};
 pub use generate::{Step, argmax, greedy_continue, top_k};
+pub use synth::SyntheticGemv;
 pub use weights::{Model, Numerics};
 
 #[cfg(test)]

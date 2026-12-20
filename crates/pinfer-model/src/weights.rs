@@ -8,10 +8,12 @@
 use std::path::Path;
 
 use pinfer_gguf::{GgmlType, Gguf, GgufFile, TensorInfo, dequantize};
+use pinfer_pool::Pool;
 
 use crate::cache::{KvCache, KvType};
 use crate::config::{ModelConfig, shape};
 use crate::error::{Error, Result};
+use crate::packed::Packed;
 
 /// Where the tensor bytes live.
 pub(crate) enum Source {
@@ -45,6 +47,9 @@ pub(crate) struct Mat {
     pub rows: usize,
     pub cols: usize,
     pub row_bytes: usize,
+    /// Index into [`Model::packed`] once [`Model::repack`] has moved the
+    /// matrix out of the source.
+    pub packed: Option<usize>,
 }
 
 pub(crate) struct Layer {
@@ -83,7 +88,10 @@ pub struct Model {
     pub(crate) output: Option<Mat>,
     pub(crate) output_norm: Vec<f32>,
     pub(crate) layers: Vec<Layer>,
+    pub(crate) packed: Vec<Packed>,
+    pub(crate) pool: Pool,
     pub(crate) threads: usize,
+    pin: bool,
     /// Products smaller than this many multiply-adds run on one thread.
     pub(crate) par_min_macs: usize,
     pub(crate) numerics: Numerics,
@@ -105,6 +113,76 @@ impl Model {
     /// not depend on it. Default 1.
     pub fn set_threads(&mut self, n: usize) {
         self.threads = n.max(1);
+        self.rebuild_pool();
+    }
+
+    /// Pin the threads (the calling one included) to one CPU each. Linux
+    /// only. Default off.
+    pub fn set_pinning(&mut self, pin: bool) {
+        self.pin = pin;
+        self.rebuild_pool();
+    }
+
+    pub fn pinning(&self) -> bool {
+        self.pin
+    }
+
+    /// The CPUs the threads are pinned to, if they are.
+    pub fn pinned_cpus(&self) -> Option<&[usize]> {
+        self.pool.cpus()
+    }
+
+    fn rebuild_pool(&mut self) {
+        // Drop the old pool first: that restores the caller's affinity mask,
+        // from which the new pool picks its CPUs.
+        self.pool = Pool::new(1, false);
+        self.pool = Pool::new(self.threads, self.pin);
+    }
+
+    /// Copy every Q8_0 matrix into anonymous memory in the four-row layout
+    /// the Q8_0 kernel reads. If no matrix is left in the source, the file
+    /// mapping (or buffer) is released. Results do not change.
+    pub fn repack(&mut self) -> Result<()> {
+        let mats = [&mut self.embd]
+            .into_iter()
+            .chain(self.output.as_mut())
+            .chain(self.layers.iter_mut().flat_map(|l| {
+                [
+                    &mut l.wq,
+                    &mut l.wk,
+                    &mut l.wv,
+                    &mut l.wo,
+                    &mut l.w_gate,
+                    &mut l.w_up,
+                    &mut l.w_down,
+                ]
+            }));
+        let mut all = true;
+        for m in mats {
+            if m.packed.is_some() {
+                continue;
+            }
+            if m.ty != GgmlType::Q8_0 {
+                all = false;
+                continue;
+            }
+            let stored = &self.src.bytes()[m.start..m.end];
+            self.packed.push(Packed::new(stored, m.rows, m.row_bytes)?);
+            m.packed = Some(self.packed.len() - 1);
+        }
+        if all {
+            let gguf = self.src.gguf().clone();
+            self.src = Source::Mem {
+                gguf,
+                bytes: Vec::new(),
+            };
+        }
+        Ok(())
+    }
+
+    /// Matrices held in repacked form.
+    pub fn repacked_matrices(&self) -> usize {
+        self.packed.len()
     }
 
     /// Select the arithmetic of the forward pass. Default
@@ -155,7 +233,10 @@ impl Model {
             output: None,
             output_norm: Vec::new(),
             layers: Vec::new(),
+            packed: Vec::new(),
+            pool: Pool::new(1, false),
             threads: 1,
+            pin: false,
             par_min_macs: crate::forward::PAR_MIN_MACS,
             numerics: Numerics::Reference,
             cfg,
@@ -254,6 +335,7 @@ impl Model {
             rows,
             cols,
             row_bytes,
+            packed: None,
         })
     }
 
@@ -272,8 +354,42 @@ impl Model {
         Ok(out)
     }
 
+    /// The stored bytes of a matrix that has not been repacked.
     pub(crate) fn mat_bytes(&self, m: &Mat) -> &[u8] {
+        debug_assert!(m.packed.is_none());
         &self.src.bytes()[m.start..m.end]
+    }
+
+    /// Where the rows of a matrix can be read from.
+    pub(crate) fn rows_of(&self, m: &Mat) -> Rows<'_> {
+        match m.packed {
+            Some(i) => Rows::Packed(&self.packed[i]),
+            None => Rows::Stored(self.mat_bytes(m)),
+        }
+    }
+}
+
+/// The rows of a matrix, in either layout.
+#[derive(Clone, Copy)]
+pub(crate) enum Rows<'a> {
+    Stored(&'a [u8]),
+    Packed(&'a Packed),
+}
+
+impl<'a> Rows<'a> {
+    /// Row `r` in its stored form; `buf` (`row_bytes` long) is used when the
+    /// matrix is repacked.
+    pub(crate) fn get<'b>(self, r: usize, row_bytes: usize, buf: &'b mut [u8]) -> &'b [u8]
+    where
+        'a: 'b,
+    {
+        match self {
+            Rows::Stored(bytes) => &bytes[r * row_bytes..(r + 1) * row_bytes],
+            Rows::Packed(p) => {
+                p.row(r, buf);
+                buf
+            }
+        }
     }
 }
 
@@ -285,5 +401,6 @@ fn placeholder() -> Mat {
         rows: 0,
         cols: 0,
         row_bytes: 0,
+        packed: None,
     }
 }

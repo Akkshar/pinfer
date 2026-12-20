@@ -75,11 +75,33 @@ pub fn default_threads() -> usize {
     std::thread::available_parallelism().map_or(1, |n| n.get())
 }
 
-/// Open a model with the given thread count (default: all cores) and numerics.
-pub fn load(path: &Path, threads: Option<usize>, numerics: NumericsArg) -> Result<Model, BoxError> {
+/// How the engine holds the weights and places its threads.
+#[derive(clap::Args, Clone, Copy, Debug, Default)]
+pub struct EngineArgs {
+    /// Keep Q8_0 weights as stored in the file instead of repacking them into
+    /// the kernel's four-row layout (quant numerics only).
+    #[arg(long)]
+    pub no_repack: bool,
+    /// Do not pin the threads to one CPU each (Linux).
+    #[arg(long)]
+    pub no_pin: bool,
+}
+
+/// Open a model with the given thread count (default: all cores), numerics
+/// and engine options.
+pub fn load(
+    path: &Path,
+    threads: Option<usize>,
+    numerics: NumericsArg,
+    engine: EngineArgs,
+) -> Result<Model, BoxError> {
     let mut model = Model::open(path)?;
-    model.set_threads(threads.unwrap_or_else(default_threads));
     model.set_numerics(numerics.into());
+    if model.numerics() == Numerics::Quant && !engine.no_repack {
+        model.repack()?;
+    }
+    model.set_pinning(!engine.no_pin);
+    model.set_threads(threads.unwrap_or_else(default_threads));
     Ok(model)
 }
 

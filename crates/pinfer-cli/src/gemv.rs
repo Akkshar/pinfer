@@ -1,0 +1,79 @@
+//! `pinfer gemv`: weight bytes per second of the Q8_0 matrix-vector kernel,
+//! to set against the memory read bandwidth (`tools/membw`).
+
+use std::hint::black_box;
+use std::time::{Duration, Instant};
+
+use pinfer_model::SyntheticGemv;
+use serde_json::json;
+
+use crate::common::{self, BoxError};
+
+#[derive(clap::Args)]
+pub struct Args {
+    /// Matrix rows. The default shape is Qwen3-1.7B's output head.
+    #[arg(long, default_value_t = 151_936)]
+    rows: usize,
+    /// Matrix columns (a multiple of 32).
+    #[arg(long, default_value_t = 2048)]
+    cols: usize,
+    /// Thread counts, comma separated (default: all cores).
+    #[arg(long, short = 't', value_delimiter = ',')]
+    threads: Vec<usize>,
+    /// Timed repetitions per thread count.
+    #[arg(long = "repetitions", short = 'r', default_value_t = 5)]
+    reps: usize,
+    /// Shortest duration of one repetition, in milliseconds.
+    #[arg(long, default_value_t = 1000)]
+    ms: u64,
+    /// Do not pin the threads to one CPU each (Linux).
+    #[arg(long)]
+    no_pin: bool,
+}
+
+pub fn run(a: &Args) -> Result<(), BoxError> {
+    if a.reps == 0 {
+        return Err("-r must be at least 1".into());
+    }
+    let mut w = SyntheticGemv::new(a.rows, a.cols)?;
+    let x: Vec<f32> = (0..a.cols).map(|i| (i % 17) as f32 * 0.25 - 2.0).collect();
+    let mut y = vec![0f32; a.rows];
+    let threads = if a.threads.is_empty() {
+        vec![common::default_threads()]
+    } else {
+        a.threads.clone()
+    };
+    for t in threads {
+        w.set_threads(t, !a.no_pin);
+        w.run(&x, &mut y);
+        let mut rates = Vec::with_capacity(a.reps);
+        for _ in 0..a.reps {
+            let start = Instant::now();
+            let mut passes = 0u32;
+            while passes == 0 || start.elapsed() < Duration::from_millis(a.ms) {
+                w.run(black_box(&x), &mut y);
+                black_box(&y);
+                passes += 1;
+            }
+            let bytes = w.weight_bytes() as f64 * f64::from(passes);
+            rates.push(bytes / start.elapsed().as_secs_f64() / 1e9);
+        }
+        let mean = rates.iter().sum::<f64>() / rates.len() as f64;
+        println!(
+            "{}",
+            json!({
+                "tool": "pinfer gemv",
+                "version": env!("CARGO_PKG_VERSION"),
+                "isa": pinfer_kernels::active_isa().to_string(),
+                "rows": a.rows,
+                "cols": a.cols,
+                "weight_bytes": w.weight_bytes(),
+                "n_threads": t,
+                "pinned": !a.no_pin,
+                "avg_gb_s": mean,
+                "samples_gb_s": rates,
+            })
+        );
+    }
+    Ok(())
+}

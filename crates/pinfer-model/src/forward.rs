@@ -10,19 +10,21 @@
 //! whatever the batch size or thread count.
 
 use pinfer_gguf::{GgmlType, dequantize};
+use pinfer_kernels::q8x4::{self, ROWS};
 use pinfer_kernels::quant::{QK, quantize_row_q8_0, vec_dot_q4_0_q8_0, vec_dot_q8_0_q8_0};
+use pinfer_pool::Pool;
 
 use crate::cache::{KvCache, KvElem, KvLayer};
 use crate::error::{Error, Result};
 use crate::ops::{RopeTable, dot, rmsnorm, rmsnorm_inplace, rope, silu, softmax};
-use crate::par::par_chunks_mut;
-use crate::weights::{Mat, Model, Numerics};
+use crate::packed::Packed;
+use crate::weights::{Mat, Model, Numerics, Rows};
 
 /// Weight rows dequantised at a time; they stay in L2 while every token
 /// of the call is multiplied with them.
 const ROW_BLOCK: usize = 16;
 /// Products below this many multiply-adds are not worth a thread fork.
-pub(crate) const PAR_MIN_MACS: usize = 1 << 18;
+pub(crate) const PAR_MIN_MACS: usize = 1 << 15;
 
 /// For which of the call's positions to compute logits.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -79,11 +81,11 @@ impl Model {
         // Token embeddings.
         let mut x = vec![0f32; t * n_embd];
         {
-            let bytes = self.mat_bytes(&self.embd);
+            let rows = self.rows_of(&self.embd);
             let rb = self.embd.row_bytes;
+            let mut buf = vec![0u8; rb];
             for (row, &tok) in x.chunks_exact_mut(n_embd).zip(tokens) {
-                let r = tok as usize;
-                dequantize(self.embd.ty, &bytes[r * rb..(r + 1) * rb], row)?;
+                dequantize(self.embd.ty, rows.get(tok as usize, rb, &mut buf), row)?;
             }
         }
         if let Some(tp) = taps.as_deref_mut() {
@@ -150,12 +152,18 @@ impl Model {
             let threads = self.attn_threads(t, n_keys_max);
             let q_ref = &q;
             match cache.layer(li, n_keys_max) {
-                KvLayer::F32(kc, vc) => par_chunks_mut(&mut attn, q_dim, threads, |first, part| {
-                    attend(&geom, kc, vc, q_ref, first, part)
-                }),
-                KvLayer::F16(kc, vc) => par_chunks_mut(&mut attn, q_dim, threads, |first, part| {
-                    attend(&geom, kc, vc, q_ref, first, part)
-                }),
+                KvLayer::F32(kc, vc) => {
+                    self.pool
+                        .par_chunks_mut(&mut attn, q_dim, threads, |first, part| {
+                            attend(&geom, kc, vc, q_ref, first, part)
+                        })
+                }
+                KvLayer::F16(kc, vc) => {
+                    self.pool
+                        .par_chunks_mut(&mut attn, q_dim, threads, |first, part| {
+                            attend(&geom, kc, vc, q_ref, first, part)
+                        })
+                }
             }
             self.matmul(&ly.wo, &attn, t, &mut proj);
             for (xv, pv) in x.iter_mut().zip(&proj) {
@@ -219,51 +227,60 @@ impl Model {
     pub(crate) fn matmul(&self, m: &Mat, x: &[f32], t: usize, out: &mut [f32]) {
         debug_assert_eq!(x.len(), t * m.cols);
         debug_assert_eq!(out.len(), t * m.rows);
-        let bytes = self.mat_bytes(m);
         let threads = if m.rows * m.cols * t < self.par_min_macs {
             1
         } else {
             self.threads
         };
         if self.numerics == Numerics::Quant && matches!(m.ty, GgmlType::Q8_0 | GgmlType::Q4_0) {
-            matmul_q(m, bytes, x, t, out, threads);
+            match m.packed {
+                Some(i) => matmul_packed(&self.packed[i], m, x, t, out, &self.pool, threads),
+                None => matmul_q(m, self.mat_bytes(m), x, t, out, &self.pool, threads),
+            }
             return;
         }
+        let rows = self.rows_of(m);
         if t == 1 {
-            par_chunks_mut(out, 1, threads, |r0, part| {
-                mat_rows(m, bytes, r0, x, 1, part)
+            self.pool.par_chunks_mut(out, 1, threads, |r0, part| {
+                mat_rows(m, rows, r0, x, 1, part)
             });
             return;
         }
         // Compute `[rows][t]` (contiguous per weight row, so threads own
         // disjoint chunks), then transpose into `[t][rows]`.
         let mut tmp = vec![0f32; m.rows * t];
-        par_chunks_mut(&mut tmp, t, threads, |r0, part| {
-            mat_rows(m, bytes, r0, x, t, part)
+        self.pool.par_chunks_mut(&mut tmp, t, threads, |r0, part| {
+            mat_rows(m, rows, r0, x, t, part)
         });
-        for (row, vals) in tmp.chunks_exact(t).enumerate() {
-            for (ti, &val) in vals.iter().enumerate() {
-                out[ti * m.rows + row] = val;
-            }
+        transpose(&tmp, t, out);
+    }
+}
+
+/// `[rows][t]` to `[t][rows]`.
+fn transpose(src: &[f32], t: usize, out: &mut [f32]) {
+    let rows = src.len() / t;
+    for (row, vals) in src.chunks_exact(t).enumerate() {
+        for (ti, &val) in vals.iter().enumerate() {
+            out[ti * rows + row] = val;
         }
     }
 }
 
 /// Products of weight rows `r0 ..` (as many as `part` has `[t]`-chunks) with
 /// all `t` input vectors, stored `[row][t]`.
-fn mat_rows(m: &Mat, bytes: &[u8], r0: usize, x: &[f32], t: usize, part: &mut [f32]) {
+fn mat_rows(m: &Mat, rows: Rows<'_>, r0: usize, x: &[f32], t: usize, part: &mut [f32]) {
     let n = part.len() / t;
     let cols = m.cols;
     let mut scratch = vec![0f32; ROW_BLOCK.min(n) * cols];
+    let mut buf = vec![0u8; m.row_bytes];
     let mut r = 0;
     while r < n {
         let nb = ROW_BLOCK.min(n - r);
         for b in 0..nb {
-            let row = r0 + r + b;
             // The sizes were validated at load time, so this cannot fail.
             dequantize(
                 m.ty,
-                &bytes[row * m.row_bytes..(row + 1) * m.row_bytes],
+                rows.get(r0 + r + b, m.row_bytes, &mut buf),
                 &mut scratch[b * cols..(b + 1) * cols],
             )
             .expect("tensor sizes were validated at load");
@@ -296,7 +313,6 @@ struct Attn {
 fn attend<E: KvElem>(g: &Attn, kc: &[E], vc: &[E], q: &[f32], first: usize, part: &mut [f32]) {
     let (hd, q_dim, kv_dim) = (g.hd, g.q_dim, g.kv_dim);
     let mut scores = vec![0f32; g.n_keys_max];
-    let mut row = vec![0f32; hd];
     for (j, out) in part.chunks_exact_mut(q_dim).enumerate() {
         let ti = first + j;
         let n_keys = g.pos0 + ti + 1;
@@ -306,26 +322,22 @@ fn attend<E: KvElem>(g: &Attn, kc: &[E], vc: &[E], q: &[f32], first: usize, part
             let s = &mut scores[..n_keys];
             for (p, sp) in s.iter_mut().enumerate() {
                 let at = p * kv_dim + kvh * hd;
-                *sp = dot(qh, E::row(&kc[at..at + hd], &mut row)) * g.scale;
+                *sp = E::dot(qh, &kc[at..at + hd]) * g.scale;
             }
             softmax(s);
             let o = &mut out[h * hd..(h + 1) * hd];
             o.fill(0.0);
             for (p, &w) in s.iter().enumerate() {
                 let at = p * kv_dim + kvh * hd;
-                for (od, &vd) in o.iter_mut().zip(E::row(&vc[at..at + hd], &mut row)) {
-                    *od += w * vd;
-                }
+                E::axpy(o, w, &vc[at..at + hd]);
             }
         }
     }
 }
 
-/// [`Model::matmul`] for Q8_0/Q4_0 weights in quantised numerics: each input
-/// row is quantised to Q8_0 once, then every weight row is dotted with it
-/// block by block (ggml's `vec_dot_q8_0_q8_0` / `vec_dot_q4_0_q8_0`).
-fn matmul_q(m: &Mat, bytes: &[u8], x: &[f32], t: usize, out: &mut [f32], threads: usize) {
-    let cols = m.cols;
+/// Every input row quantised to Q8_0: scales `[t][cols / 32]` and quants
+/// `[t][cols]`.
+fn quantize_inputs(x: &[f32], t: usize, cols: usize) -> (Vec<f32>, Vec<i8>) {
     let nb = cols / QK;
     let mut xd = vec![0f32; t * nb];
     let mut xq = vec![0i8; t * cols];
@@ -336,6 +348,24 @@ fn matmul_q(m: &Mat, bytes: &[u8], x: &[f32], t: usize, out: &mut [f32], threads
             &mut xq[ti * cols..(ti + 1) * cols],
         );
     }
+    (xd, xq)
+}
+
+/// [`Model::matmul`] for Q8_0/Q4_0 weights in quantised numerics: each input
+/// row is quantised to Q8_0 once, then every weight row is dotted with it
+/// block by block (ggml's `vec_dot_q8_0_q8_0` / `vec_dot_q4_0_q8_0`).
+fn matmul_q(
+    m: &Mat,
+    bytes: &[u8],
+    x: &[f32],
+    t: usize,
+    out: &mut [f32],
+    pool: &Pool,
+    threads: usize,
+) {
+    let cols = m.cols;
+    let nb = cols / QK;
+    let (xd, xq) = quantize_inputs(x, t, cols);
     let vec_dot: fn(&[u8], &[f32], &[i8]) -> f32 = match m.ty {
         GgmlType::Q8_0 => vec_dot_q8_0_q8_0,
         GgmlType::Q4_0 => vec_dot_q4_0_q8_0,
@@ -357,14 +387,56 @@ fn matmul_q(m: &Mat, bytes: &[u8], x: &[f32], t: usize, out: &mut [f32], threads
         }
     };
     if t == 1 {
-        par_chunks_mut(out, 1, threads, rows_q);
+        pool.par_chunks_mut(out, 1, threads, rows_q);
         return;
     }
     let mut tmp = vec![0f32; m.rows * t];
-    par_chunks_mut(&mut tmp, t, threads, rows_q);
-    for (row, vals) in tmp.chunks_exact(t).enumerate() {
-        for (ti, &val) in vals.iter().enumerate() {
-            out[ti * m.rows + row] = val;
+    pool.par_chunks_mut(&mut tmp, t, threads, rows_q);
+    transpose(&tmp, t, out);
+}
+
+/// [`matmul_q`] over a repacked Q8_0 matrix: four weight rows at a time.
+pub(crate) fn matmul_packed(
+    p: &Packed,
+    m: &Mat,
+    x: &[f32],
+    t: usize,
+    out: &mut [f32],
+    pool: &Pool,
+    threads: usize,
+) {
+    let (rows, cols) = (m.rows, m.cols);
+    let nb = cols / QK;
+    let (xd, xq) = quantize_inputs(x, t, cols);
+    let (xd, xq) = (&xd, &xq);
+    if t == 1 {
+        pool.par_chunks_mut(out, ROWS, threads, |g0, part| {
+            for (g, vals) in part.chunks_mut(ROWS).enumerate() {
+                let (w, s) = p.group(g0 + g);
+                vals.copy_from_slice(&q8x4::gemv(w, s, xd, xq)[..vals.len()]);
+            }
+        });
+        return;
+    }
+    // `[group][t][4]`, so that threads own disjoint groups.
+    let mut tmp = vec![0f32; rows.div_ceil(ROWS) * t * ROWS];
+    pool.par_chunks_mut(&mut tmp, t * ROWS, threads, |g0, part| {
+        for (g, block) in part.chunks_exact_mut(t * ROWS).enumerate() {
+            let (w, s) = p.group(g0 + g);
+            for (ti, vals) in block.as_chunks_mut::<ROWS>().0.iter_mut().enumerate() {
+                *vals = q8x4::gemv(
+                    w,
+                    s,
+                    &xd[ti * nb..(ti + 1) * nb],
+                    &xq[ti * cols..(ti + 1) * cols],
+                );
+            }
+        }
+    });
+    for row in 0..rows {
+        let (g, lane) = (row / ROWS, row % ROWS);
+        for ti in 0..t {
+            out[ti * rows + row] = tmp[(g * t + ti) * ROWS + lane];
         }
     }
 }

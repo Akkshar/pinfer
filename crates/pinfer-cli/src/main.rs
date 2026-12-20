@@ -5,6 +5,7 @@ mod bench;
 mod common;
 mod dump;
 mod eval;
+mod gemv;
 mod inspect;
 mod kld;
 mod run;
@@ -14,7 +15,7 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use clap::{Args, Parser, Subcommand};
-use common::NumericsArg;
+use common::{EngineArgs, NumericsArg};
 use pinfer_sample::SamplerConfig;
 
 #[derive(Parser)]
@@ -97,6 +98,8 @@ enum Command {
     /// Measure prompt processing (ppN) and generation (tgN) speed as
     /// llama-bench defines them.
     Bench(BenchArgs),
+    /// Measure the Q8_0 matrix-vector kernel on a synthetic repacked matrix.
+    Gemv(gemv::Args),
     /// Compare against llama.cpp.
     Eval {
         #[command(subcommand)]
@@ -195,6 +198,8 @@ struct RunArgs {
     threads: Option<usize>,
     #[arg(long, value_enum, default_value_t = NumericsArg::Quant)]
     numerics: NumericsArg,
+    #[command(flatten)]
+    engine: EngineArgs,
     /// Keep generating past end-of-turn tokens.
     #[arg(long)]
     ignore_eos: bool,
@@ -206,7 +211,11 @@ struct RunArgs {
 #[derive(Args)]
 struct BenchArgs {
     /// The GGUF file.
-    file: PathBuf,
+    #[arg(required_unless_present = "model")]
+    file: Option<PathBuf>,
+    /// The GGUF file, as llama-bench spells it (the campaign runner does).
+    #[arg(long, short = 'm', value_name = "FILE", conflicts_with = "file")]
+    model: Option<PathBuf>,
     /// Prompt lengths (ppN tests), comma separated; 0 for none.
     #[arg(
         long = "n-prompt",
@@ -239,6 +248,8 @@ struct BenchArgs {
     threads: Vec<usize>,
     #[arg(long, value_enum, default_value_t = NumericsArg::Quant)]
     numerics: NumericsArg,
+    #[command(flatten)]
+    engine: EngineArgs,
     /// Logical batch size (tokens per call that yields logits).
     #[arg(long = "batch-size", short = 'b', default_value_t = 2048)]
     batch: usize,
@@ -339,12 +350,14 @@ fn main() -> ExitCode {
                 ctx: a.ctx,
                 threads: a.threads,
                 numerics: a.numerics,
+                engine: a.engine,
                 ignore_eos: a.ignore_eos,
                 special: a.special,
             },
         ),
         Some(Command::Bench(a)) => bench::run(
-            &a.file,
+            // clap requires exactly one of the two.
+            &a.file.or(a.model).unwrap_or_default(),
             &bench::BenchOptions {
                 prompt: a.prompt,
                 n_gen: a.gen_,
@@ -356,6 +369,7 @@ fn main() -> ExitCode {
                     a.threads
                 },
                 numerics: a.numerics,
+                engine: a.engine,
                 batch: a.batch,
                 ubatch: a.ubatch,
                 seed: a.seed,
@@ -363,6 +377,7 @@ fn main() -> ExitCode {
                 no_warmup: a.no_warmup,
             },
         ),
+        Some(Command::Gemv(a)) => gemv::run(&a),
         Some(Command::Eval {
             what:
                 EvalCommand::Kld {

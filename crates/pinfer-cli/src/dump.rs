@@ -78,6 +78,9 @@ pub fn run(model_path: &Path, opts: &Options) -> Result<(), BoxError> {
         model.set_threads(n);
     }
     model.set_numerics(opts.numerics.into());
+    if model.numerics() == pinfer_model::Numerics::Quant {
+        model.repack()?;
+    }
     let cfg = model.config().clone();
     let longest = prompts.iter().map(|p| p.ids.len()).max().unwrap_or(0);
     let capacity = opts.ctx.unwrap_or(longest + greedy_n);

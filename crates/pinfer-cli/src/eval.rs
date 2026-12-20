@@ -18,7 +18,7 @@ use pinfer_model::LogitsAt;
 use pinfer_tok::Tokenizer;
 use serde_json::json;
 
-use crate::common::{self, BoxError, NumericsArg};
+use crate::common::{self, BoxError, EngineArgs, NumericsArg};
 use crate::kld::{Header, KldAcc, encode_record, read_records, record_len, write_records};
 
 pub struct KldOptions {
@@ -33,7 +33,12 @@ pub struct KldOptions {
 }
 
 pub fn kld(model_path: &Path, o: &KldOptions) -> Result<(), BoxError> {
-    let model = common::load(model_path, o.threads, o.numerics)?;
+    // Not pinned: several evaluations may share a machine.
+    let engine = EngineArgs {
+        no_pin: true,
+        ..EngineArgs::default()
+    };
+    let model = common::load(model_path, o.threads, o.numerics, engine)?;
     let vocab = model.config().vocab;
     let tok = Tokenizer::from_gguf(model.gguf())?;
     let mut r = BufReader::with_capacity(1 << 22, File::open(&o.base)?);
