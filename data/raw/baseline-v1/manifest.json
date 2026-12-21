@@ -1,0 +1,456 @@
+{
+  "campaign": "baseline-v1",
+  "complete": true,
+  "created": {
+    "laptop_utc_est": "2026-12-20T15:07:31.404+00:00",
+    "pi_iso": "2026-12-20T15:07:32.177+00:00",
+    "pi_unix_ms": 1797779252177
+  },
+  "kind": "baseline",
+  "planned_runs": 320,
+  "sessions": [
+    {
+      "benchmode": {
+        "on": "on: governor=performance, fan=max, active trips lowered (saved to /run/pinfer-benchmode.state)\npolicy0 cpus=[0 1 2 3] governor=performance cur_khz=2400000\nthermal policy=step_wise temp_mC=61150 active_trips=[1:20000 2:20500 3:21000 4:21500]\nfan cur_state=4/4 rpm=4937\nbenchmode: ON (saved state in /run/pinfer-benchmode.state)",
+        "status": "policy0 cpus=[0 1 2 3] governor=performance cur_khz=2400000\nthermal policy=step_wise temp_mC=61150 active_trips=[1:20000 2:20500 3:21000 4:21500]\nfan cur_state=4/4 rpm=4943\nbenchmode: ON (saved state in /run/pinfer-benchmode.state)"
+      },
+      "boot_id": "0591c1b2-5875-4501-a20c-043fbd17167b",
+      "ceilings_start": [
+        {
+          "cooldown_wait_s": 28.001936798,
+          "file": "ceilings/s01-start-membw.jsonl",
+          "measure": {
+            "argv": [
+              "/home/akksh/pi-infer/bin/membw",
+              "--kernel",
+              "all",
+              "--threads",
+              "1,2,3,4",
+              "--sizes",
+              "32k,256k,1m,512m",
+              "--reps",
+              "5"
+            ],
+            "cpus": [
+              0
+            ],
+            "end_unix_ms": 1797779319756,
+            "exit_code": 0,
+            "maxrss_kb": 525264,
+            "pid": 5497,
+            "pmu": {},
+            "rss": {
+              "peak_anon_kb": 524560,
+              "peak_file_kb": 592,
+              "peak_resident_kb": 525152,
+              "samples": 35
+            },
+            "signal": null,
+            "start_unix_ms": 1797779284542,
+            "stime_s": 2.813192,
+            "stopped": false,
+            "timed_out": false,
+            "utime_s": 83.279296,
+            "wall_s": 35.214688572
+          },
+          "phase": "start",
+          "start_temp_c": 54.55,
+          "thermal": {
+            "arm_ghz_min": 2.40002048,
+            "fan_rpm_min": 8196,
+            "fan_state_min": 4,
+            "n": 35,
+            "temp_c_max": 72.7,
+            "temp_c_median": 63.35,
+            "throttled_or": "0x0",
+            "volt_lcrit_alarm_max": 0
+          },
+          "throttled_post": "0x0",
+          "throttled_pre": "0x0",
+          "tool": "membw"
+        },
+        {
+          "cooldown_wait_s": 27.001924632,
+          "file": "ceilings/s01-start-peakops.jsonl",
+          "measure": {
+            "argv": [
+              "/home/akksh/pi-infer/bin/peakops",
+              "--kernel",
+              "all",
+              "--threads",
+              "1,2,3,4",
+              "--ms",
+              "300",
+              "--reps",
+              "5"
+            ],
+            "cpus": [
+              0
+            ],
+            "end_unix_ms": 1797779379459,
+            "exit_code": 0,
+            "maxrss_kb": 528,
+            "pid": 5619,
+            "pmu": {},
+            "rss": {
+              "peak_anon_kb": 144,
+              "peak_file_kb": 576,
+              "peak_resident_kb": 720,
+              "samples": 32
+            },
+            "signal": null,
+            "start_unix_ms": 1797779346759,
+            "stime_s": 0.008,
+            "stopped": false,
+            "timed_out": false,
+            "utime_s": 80.584418,
+            "wall_s": 32.70062248
+          },
+          "phase": "start",
+          "start_temp_c": 54.55,
+          "thermal": {
+            "arm_ghz_min": 2.40002048,
+            "fan_rpm_min": 8282,
+            "fan_state_min": 4,
+            "n": 32,
+            "temp_c_max": 62.25,
+            "temp_c_median": 59.5,
+            "throttled_or": "0x0",
+            "volt_lcrit_alarm_max": 0
+          },
+          "throttled_post": "0x0",
+          "throttled_pre": "0x0",
+          "tool": "peakops"
+        }
+      ],
+      "clock": {
+        "laptop_utc_ms_at_launch": 1797779251404,
+        "offset_ms": -773,
+        "pi_unix_ms_at_launch": 1797779252177
+      },
+      "elapsed_s": 10054.057817285,
+      "end": {
+        "laptop_utc_est": "2026-12-20T17:55:09.816+00:00",
+        "pi_iso": "2026-12-20T17:55:10.589+00:00",
+        "pi_unix_ms": 1797789310589
+      },
+      "env_snapshot_file": "env/s01.txt",
+      "firmware": {
+        "arm_hz": 2400033792,
+        "source": "vcio",
+        "throttled": "0x0",
+        "vcgencmd_arm_hz": 2400030464,
+        "vcgencmd_throttled": "0x0"
+      },
+      "flags": [],
+      "hostname": "rt-testbed",
+      "kernel": "6.12.105-lab+",
+      "kernel_version": "#1 SMP PREEMPT Sat Dec 19 18:29:49 UTC 2026",
+      "lock": "pi-infer 2026-12-20T15:07:32+00:00 campaign:baseline-v1:s01",
+      "models": {
+        "qwen3-0.6b-q4_0": "sha256+size ok",
+        "qwen3-0.6b-q8_0": "sha256+size ok",
+        "qwen3-1.7b-q4_0": "sha256+size ok",
+        "qwen3-1.7b-q8_0": "sha256+size ok"
+      },
+      "runner_pid": 5242,
+      "runs_invalid": 0,
+      "runs_valid": 225,
+      "session": "s01",
+      "spec_blob_sha256": "1a741dd51a02982e71692b36e52790d2f71e8f87c7270442420dfe109ba48fc4",
+      "spec_dirty": false,
+      "spec_git": "4d2e09c6ab71504491f292912eda4e46b1919e07",
+      "start": {
+        "laptop_utc_est": "2026-12-20T15:07:35.758+00:00",
+        "pi_iso": "2026-12-20T15:07:36.531+00:00",
+        "pi_unix_ms": 1797779256531
+      },
+      "status": "ended",
+      "stop_reason": "block_cap",
+      "switches": {
+        "max_runs": null,
+        "no_benchmode": false,
+        "skip_ceilings": false
+      },
+      "thermal_file": "thermal/s01.csv"
+    },
+    {
+      "benchmode": {
+        "on": "on: governor=performance, fan=max, active trips lowered (saved to /run/pinfer-benchmode.state)\npolicy0 cpus=[0 1 2 3] governor=performance cur_khz=2400000\nthermal policy=step_wise temp_mC=57850 active_trips=[1:20000 2:20500 3:21000 4:21500]\nfan cur_state=4/4 rpm=2432\nbenchmode: ON (saved state in /run/pinfer-benchmode.state)",
+        "status": "policy0 cpus=[0 1 2 3] governor=performance cur_khz=2400000\nthermal policy=step_wise temp_mC=57300 active_trips=[1:20000 2:20500 3:21000 4:21500]\nfan cur_state=4/4 rpm=2432\nbenchmode: ON (saved state in /run/pinfer-benchmode.state)"
+      },
+      "boot_id": "0591c1b2-5875-4501-a20c-043fbd17167b",
+      "ceilings_end": [
+        {
+          "cooldown_wait_s": 15.00108088,
+          "file": "ceilings/s02-end-membw.jsonl",
+          "measure": {
+            "argv": [
+              "/home/akksh/pi-infer/bin/membw",
+              "--kernel",
+              "all",
+              "--threads",
+              "1,2,3,4",
+              "--sizes",
+              "32k,256k,1m,512m",
+              "--reps",
+              "5"
+            ],
+            "cpus": [
+              0
+            ],
+            "end_unix_ms": 1797848122611,
+            "exit_code": 0,
+            "maxrss_kb": 525296,
+            "pid": 16494,
+            "pmu": {},
+            "rss": {
+              "peak_anon_kb": 524576,
+              "peak_file_kb": 592,
+              "peak_resident_kb": 525168,
+              "samples": 35
+            },
+            "signal": null,
+            "start_unix_ms": 1797848086803,
+            "stime_s": 2.84421,
+            "stopped": false,
+            "timed_out": false,
+            "utime_s": 85.098286,
+            "wall_s": 35.808526664
+          },
+          "phase": "end",
+          "start_temp_c": 54.55,
+          "thermal": {
+            "arm_ghz_min": 2.40002048,
+            "fan_rpm_min": 8225,
+            "fan_state_min": 4,
+            "n": 36,
+            "temp_c_max": 71.6,
+            "temp_c_median": 62.8,
+            "throttled_or": "0x0",
+            "volt_lcrit_alarm_max": 0
+          },
+          "throttled_post": "0x0",
+          "throttled_pre": "0x0",
+          "tool": "membw"
+        },
+        {
+          "cooldown_wait_s": 23.001694023,
+          "file": "ceilings/s02-end-peakops.jsonl",
+          "measure": {
+            "argv": [
+              "/home/akksh/pi-infer/bin/peakops",
+              "--kernel",
+              "all",
+              "--threads",
+              "1,2,3,4",
+              "--ms",
+              "300",
+              "--reps",
+              "5"
+            ],
+            "cpus": [
+              0
+            ],
+            "end_unix_ms": 1797848178286,
+            "exit_code": 0,
+            "maxrss_kb": 1264,
+            "pid": 16620,
+            "pmu": {},
+            "rss": {
+              "peak_anon_kb": 144,
+              "peak_file_kb": 576,
+              "peak_resident_kb": 720,
+              "samples": 32
+            },
+            "signal": null,
+            "start_unix_ms": 1797848145613,
+            "stime_s": 0.012001,
+            "stopped": false,
+            "timed_out": false,
+            "utime_s": 80.441214,
+            "wall_s": 32.672514906
+          },
+          "phase": "end",
+          "start_temp_c": 54.55,
+          "thermal": {
+            "arm_ghz_min": 2.400017408,
+            "fan_rpm_min": 8280,
+            "fan_state_min": 4,
+            "n": 33,
+            "temp_c_max": 63.35,
+            "temp_c_median": 59.5,
+            "throttled_or": "0x0",
+            "volt_lcrit_alarm_max": 0
+          },
+          "throttled_post": "0x0",
+          "throttled_pre": "0x0",
+          "tool": "peakops"
+        }
+      ],
+      "ceilings_start": [
+        {
+          "cooldown_wait_s": 15.001137954,
+          "file": "ceilings/s02-start-membw.jsonl",
+          "measure": {
+            "argv": [
+              "/home/akksh/pi-infer/bin/membw",
+              "--kernel",
+              "all",
+              "--threads",
+              "1,2,3,4",
+              "--sizes",
+              "32k,256k,1m,512m",
+              "--reps",
+              "5"
+            ],
+            "cpus": [
+              0
+            ],
+            "end_unix_ms": 1797843354647,
+            "exit_code": 0,
+            "maxrss_kb": 525264,
+            "pid": 15199,
+            "pmu": {},
+            "rss": {
+              "peak_anon_kb": 524576,
+              "peak_file_kb": 592,
+              "peak_resident_kb": 525168,
+              "samples": 35
+            },
+            "signal": null,
+            "start_unix_ms": 1797843318918,
+            "stime_s": 2.846594,
+            "stopped": false,
+            "timed_out": false,
+            "utime_s": 84.02057,
+            "wall_s": 35.728238701
+          },
+          "phase": "start",
+          "start_temp_c": 54.0,
+          "thermal": {
+            "arm_ghz_min": 2.40002048,
+            "fan_rpm_min": 7966,
+            "fan_state_min": 4,
+            "n": 35,
+            "temp_c_max": 72.7,
+            "temp_c_median": 63.9,
+            "throttled_or": "0x0",
+            "volt_lcrit_alarm_max": 0
+          },
+          "throttled_post": "0x0",
+          "throttled_pre": "0x0",
+          "tool": "membw"
+        },
+        {
+          "cooldown_wait_s": 32.00244224,
+          "file": "ceilings/s02-start-peakops.jsonl",
+          "measure": {
+            "argv": [
+              "/home/akksh/pi-infer/bin/peakops",
+              "--kernel",
+              "all",
+              "--threads",
+              "1,2,3,4",
+              "--ms",
+              "300",
+              "--reps",
+              "5"
+            ],
+            "cpus": [
+              0
+            ],
+            "end_unix_ms": 1797843419595,
+            "exit_code": 0,
+            "maxrss_kb": 528,
+            "pid": 15321,
+            "pmu": {},
+            "rss": {
+              "peak_anon_kb": 144,
+              "peak_file_kb": 576,
+              "peak_resident_kb": 720,
+              "samples": 32
+            },
+            "signal": null,
+            "start_unix_ms": 1797843386649,
+            "stime_s": 0.011992,
+            "stopped": false,
+            "timed_out": false,
+            "utime_s": 80.491979,
+            "wall_s": 32.945769184
+          },
+          "phase": "start",
+          "start_temp_c": 54.0,
+          "thermal": {
+            "arm_ghz_min": 2.40002048,
+            "fan_rpm_min": 8287,
+            "fan_state_min": 4,
+            "n": 33,
+            "temp_c_max": 63.35,
+            "temp_c_median": 59.5,
+            "throttled_or": "0x0",
+            "volt_lcrit_alarm_max": 0
+          },
+          "throttled_post": "0x0",
+          "throttled_pre": "0x0",
+          "tool": "peakops"
+        }
+      ],
+      "clock": {
+        "laptop_utc_ms_at_launch": 1797843300489,
+        "offset_ms": 311,
+        "pi_unix_ms_at_launch": 1797843300178
+      },
+      "elapsed_s": 4874.39622215,
+      "end": {
+        "laptop_utc_est": "2026-12-21T10:16:18.615+00:00",
+        "pi_iso": "2026-12-21T10:16:18.304+00:00",
+        "pi_unix_ms": 1797848178304
+      },
+      "env_snapshot_file": "env/s02.txt",
+      "firmware": {
+        "arm_hz": 2400020480,
+        "source": "vcio",
+        "throttled": "0x0",
+        "vcgencmd_arm_hz": 2400030464,
+        "vcgencmd_throttled": "0x0"
+      },
+      "flags": [],
+      "hostname": "rt-testbed",
+      "kernel": "6.12.105-lab+",
+      "kernel_version": "#1 SMP PREEMPT Sat Dec 19 18:29:49 UTC 2026",
+      "lock": "pi-infer 2026-12-21T08:55:00+00:00 campaign:baseline-v1:s02",
+      "models": {
+        "qwen3-0.6b-q4_0": "sha256+size ok",
+        "qwen3-0.6b-q8_0": "sha256+size ok",
+        "qwen3-1.7b-q4_0": "sha256+size ok",
+        "qwen3-1.7b-q8_0": "sha256+size ok"
+      },
+      "runner_pid": 14942,
+      "runs_invalid": 0,
+      "runs_valid": 95,
+      "session": "s02",
+      "spec_blob_sha256": "1a741dd51a02982e71692b36e52790d2f71e8f87c7270442420dfe109ba48fc4",
+      "spec_dirty": false,
+      "spec_git": "4d2e09c6ab71504491f292912eda4e46b1919e07",
+      "start": {
+        "laptop_utc_est": "2026-12-21T08:55:04.218+00:00",
+        "pi_iso": "2026-12-21T08:55:03.907+00:00",
+        "pi_unix_ms": 1797843303907
+      },
+      "status": "ended",
+      "stop_reason": "complete",
+      "switches": {
+        "max_runs": null,
+        "no_benchmode": false,
+        "skip_ceilings": false
+      },
+      "thermal_file": "thermal/s02.csv"
+    }
+  ],
+  "spec_blob_sha256": "1a741dd51a02982e71692b36e52790d2f71e8f87c7270442420dfe109ba48fc4",
+  "spec_dirty": false,
+  "spec_git": "4d2e09c6ab71504491f292912eda4e46b1919e07",
+  "spec_text": "# Frozen llama.cpp baseline (PLAN.md §4, §6.1 W2, milestone M1).\n# Frozen from M1 through M9: once committed, this file is never edited; a\n# changed spec is a new campaign with a new name. The runner refuses it on any\n# kernel but expect_kernel and when the spec is uncommitted or modified.\n# 2 builds x 4 models x T=1..4 = 32 runs per round; one run = one llama-bench\n# process giving pp512 and tg128; rounds are shuffled (order_seed, round).\n\n[campaign]\nname = \"baseline-v1\"\nkind = \"baseline\"\ndescription = \"llama.cpp b13385 (OpenMP + pthread) x Qwen3-0.6B/1.7B x Q8_0/Q4_0 x T=1..4, pp512 + tg128, N=10 interleaved\"\nn = 10\norder_seed = 20261225\nexpect_kernel = \"6.12.105-lab+\"\nmax_block_minutes = 170\nrun_timeout_s = 900\nmax_attempts = 3\nsession_warmups = 1\n\n# PLAN.md §4.3 gates, written out so the spec records them (these are the defaults).\n# max_temp_c is 75, not the original 68: with config.txt temp_limit=70 the\n# firmware soft limit tripped at ~66-68 C and invalidated 36 of 56 pilot runs,\n# so temp_limit went back to the Pi 5 default 85 (user OK 2026-12-20; METHOD.md §2).\n[gates]\nmax_temp_c = 75.0\nstart_temp_c = 55.0\ncooldown_cap_s = 600\ncanary_min_ghz = 2.35\nmin_sample_clock_ghz = 2.35\nmax_busy_cpus = 0.5\nmax_proc_pct = 5.0\nbusy_window_s = 2.0\nbusy_wait_cap_s = 60\n\n[matrix]\nthreads = [1, 2, 3, 4]\ntests = [\"pp512\", \"tg128\"]\n# PLAN.md §3.5: fill from CPU3 down; the runner and logger stay on CPU0.\ncpusets = { \"1\" = [3], \"2\" = [2, 3], \"3\" = [1, 2, 3], \"4\" = [0, 1, 2, 3] }\n\n# Ceilings at the start and end of every session (W2 done test, drift check).\n[ceilings]\nmembw_bin = \"~/pi-infer/bin/membw\"\nmembw_args = [\"--kernel\", \"all\", \"--threads\", \"1,2,3,4\", \"--sizes\", \"32k,256k,1m,512m\", \"--reps\", \"5\"]\npeakops_bin = \"~/pi-infer/bin/peakops\"\npeakops_args = [\"--kernel\", \"all\", \"--threads\", \"1,2,3,4\", \"--ms\", \"300\", \"--reps\", \"5\"]\n\n[[engine]]\nname = \"llama-default\"\nkind = \"llama-bench\"\nbin = \"~/pi-infer/llama.cpp/build-default/bin/llama-bench\"\nbuild = \"llama.cpp b13385, OpenMP (default), GGML_NATIVE=ON, Release; pi/build-llama.sh\"\n# The OpenMP build ignores -C: the runner pins the process, OpenMP pins threads.\npinning = \"omp\"\nenv = { OMP_PROC_BIND = \"close\", OMP_PLACES = \"cores\" }\nargs = [\"-fa\", \"on\", \"-ctk\", \"f16\", \"-ctv\", \"f16\", \"-b\", \"2048\", \"-ub\", \"512\", \"-r\", \"1\"]\n\n[[engine]]\nname = \"llama-pthread\"\nkind = \"llama-bench\"\nbin = \"~/pi-infer/llama.cpp/build-pthread/bin/llama-bench\"\nbuild = \"llama.cpp b13385, GGML_OPENMP=OFF (pthread), GGML_NATIVE=ON, Release; pi/build-llama.sh\"\n# The runner adds -C <mask of the T CPUs> --cpu-strict 1 and pins the process.\npinning = \"cpumask\"\nargs = [\"-fa\", \"on\", \"-ctk\", \"f16\", \"-ctv\", \"f16\", \"-b\", \"2048\", \"-ub\", \"512\", \"-r\", \"1\"]\n\n[[model]]\nname = \"qwen3-0.6b-q8_0\"\nfile = \"~/pi-infer/models/qwen3-0.6b-q8_0.gguf\"\nsha256 = \"4866b9f48947883b30022617755034b83bb851e23e51221a63f24c6761d5ec79\"\nsize = 804759680\nquant = \"Q8_0\"\n\n[[model]]\nname = \"qwen3-0.6b-q4_0\"\nfile = \"~/pi-infer/models/qwen3-0.6b-q4_0.gguf\"\nsha256 = \"56bc06107c31c0c2d3f8b8a23a86ae97ff67825511772826ad0eef3d057d66c0\"\nsize = 428976256\nquant = \"Q4_0\"\n\n[[model]]\nname = \"qwen3-1.7b-q8_0\"\nfile = \"~/pi-infer/models/qwen3-1.7b-q8_0.gguf\"\nsha256 = \"837f9c8bb0a1ff24f899b3fdb0978eb62f789a2b88713be54c4099cb886a6fd4\"\nsize = 2165045376\nquant = \"Q8_0\"\n\n[[model]]\nname = \"qwen3-1.7b-q4_0\"\nfile = \"~/pi-infer/models/qwen3-1.7b-q4_0.gguf\"\nsha256 = \"537b105946889c2ca081c5c7f763649f83f65356aa0d30d0ee6efd785d889217\"\nsize = 1149237376\nquant = \"Q4_0\"\n",
+  "valid_runs": 320
+}

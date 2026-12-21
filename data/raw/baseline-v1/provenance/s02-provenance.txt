@@ -1,0 +1,19 @@
+baseline-v1 session s02: runner build provenance (written 2026-12-21T08:54:22Z by the M1 session, before launch)
+
+The s02 binaries were built from the working tree at main b37d785b53749842741c4a0e6e5b89cd0b0f1dfb
+plus one uncommitted change: s02-campaign-rs.patch (git diff of crates/pinfer-lab/src/campaign.rs).
+patch sha256: 5d69069242024b0c400fabf3f0991669cd770323e3301a1df64b7147aa883b6b
+The change: block_cap and max_runs now run the end-of-session ceilings before stopping
+(s01 stopped on block_cap with no end ceilings). Measurement code is unchanged.
+Lab crates (pinfer-lab, membw, peakops) have no other source change since 4d2e09c (s01 ran on that code);
+0995f54 changed only Cargo.lock entries for other crates.
+Built 2026-12-20T18:11Z, target aarch64-unknown-linux-musl, cargo build --release --locked.
+
+sha256 of ~/pi-infer/bin binaries used for s02 (identical on laptop target/ and on the Pi):
+fe7ed112a9f88b9fa7ba2d2807779220fcf14b95e99c0891a9212a45309dde1a   pinfer-lab
+13bd1b974e7ff4b0d660a56fbec30f82f64a7c32d1531f2853b9824d478ca53d   pinfer-measure
+f3542b3715e3f8f9e3aafa58927f44d4a3eb22b15558f3963da003cb9f308673   membw
+aeafc6e6188fd820c9c5670ef9b571bd98949990982a8b48e186fa2d55744c89   peakops
+
+spec: campaigns/baseline-v1.toml, commit 4d2e09c6ab71504491f292912eda4e46b1919e07,
+blob sha256 1a741dd51a02982e71692b36e52790d2f71e8f87c7270442420dfe109ba48fc4 (unchanged from s01).

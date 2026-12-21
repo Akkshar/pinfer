@@ -1,0 +1,44 @@
+diff --git a/crates/pinfer-lab/src/campaign.rs b/crates/pinfer-lab/src/campaign.rs
+index fe855bf..f50f2e7 100644
+--- a/crates/pinfer-lab/src/campaign.rs
++++ b/crates/pinfer-lab/src/campaign.rs
+@@ -783,7 +783,10 @@ fn session_body(
+     let cap_s = (c.max_block_minutes * 60) as f64;
+     let mut est: HashMap<Combo, f64> = HashMap::new();
+     let mut runs = 0usize;
+-    for r in 1..=c.n {
++    // block_cap and max_runs still run the end ceilings (reserve_s keeps time
++    // for them); only a signal skips them.
++    let mut reason = "complete";
++    'rounds: for r in 1..=c.n {
+         loop {
+             let todo: Vec<&Slot> = slots
+                 .iter()
+@@ -797,14 +800,16 @@ fn session_body(
+                     return Ok("signal".into());
+                 }
+                 if a.max_runs.is_some_and(|m| runs >= m) {
+-                    return Ok("max_runs".into());
++                    reason = "max_runs";
++                    break 'rounds;
+                 }
+                 let guess = est
+                     .get(&s.combo)
+                     .copied()
+                     .unwrap_or_else(|| est.values().copied().fold(0.0, f64::max));
+                 if t_session.elapsed().as_secs_f64() + guess + reserve_s > cap_s {
+-                    return Ok("block_cap".into());
++                    reason = "block_cap";
++                    break 'rounds;
+                 }
+                 let attempt = done.attempts.get(&s.run_id).copied().unwrap_or(0) + 1;
+                 let t0 = Instant::now();
+@@ -835,7 +840,7 @@ fn session_body(
+     if !a.skip_ceilings && spec.ceilings.is_some() && !stopping() {
+         manifest["sessions"][si]["ceilings_end"] = run_ceilings(ctx, "end");
+     }
+-    Ok("complete".into())
++    Ok(reason.into())
+ }
+ 
+ #[cfg(test)]

@@ -1,0 +1,76 @@
+# C2 re-check (pilot, not reported as the baseline): the combinations that
+# never finished a valid run in pilot-m1-rtv2 at temp_limit=70, rerun on K-lab
+# with temp_limit=85 and the baseline gates (max_temp_c 75). Clean = no
+# throttled bit 0-3 and no clock dip in any run. 3 models x T=2..4 x 2 builds
+# = 18 runs, one attempt each (the 0.6B Q8_0 T=2/3 runs come with the matrix).
+# Capped at 40 min so an evening slot ends by ~22:30 IST; a cut-short
+# re-check still answers the question for the runs it did.
+# Engines, models and gates are copied from baseline-v1.toml.
+
+[campaign]
+name = "recheck-m1-klab"
+kind = "pilot"
+description = "Thermal re-check on K-lab, temp_limit=85: 1.7B Q8_0/Q4_0 + 0.6B Q8_0 x T=2..4 x 2 builds, one attempt each"
+n = 1
+order_seed = 20261220
+expect_kernel = "6.12.105-lab+"
+max_block_minutes = 40
+run_timeout_s = 900
+max_attempts = 1
+session_warmups = 1
+
+[gates]
+max_temp_c = 75.0
+start_temp_c = 55.0
+cooldown_cap_s = 600
+canary_min_ghz = 2.35
+min_sample_clock_ghz = 2.35
+max_busy_cpus = 0.5
+max_proc_pct = 5.0
+busy_window_s = 2.0
+busy_wait_cap_s = 60
+
+[matrix]
+threads = [2, 3, 4]
+tests = ["pp512", "tg128"]
+cpusets = { "2" = [2, 3], "3" = [1, 2, 3], "4" = [0, 1, 2, 3] }
+
+[[engine]]
+name = "llama-default"
+kind = "llama-bench"
+bin = "~/pi-infer/llama.cpp/build-default/bin/llama-bench"
+build = "llama.cpp b13385, OpenMP (default), GGML_NATIVE=ON, Release; pi/build-llama.sh"
+# The OpenMP build ignores -C: the runner pins the process, OpenMP pins threads.
+pinning = "omp"
+env = { OMP_PROC_BIND = "close", OMP_PLACES = "cores" }
+args = ["-fa", "on", "-ctk", "f16", "-ctv", "f16", "-b", "2048", "-ub", "512", "-r", "1"]
+
+[[engine]]
+name = "llama-pthread"
+kind = "llama-bench"
+bin = "~/pi-infer/llama.cpp/build-pthread/bin/llama-bench"
+build = "llama.cpp b13385, GGML_OPENMP=OFF (pthread), GGML_NATIVE=ON, Release; pi/build-llama.sh"
+# The runner adds -C <mask of the T CPUs> --cpu-strict 1 and pins the process.
+pinning = "cpumask"
+args = ["-fa", "on", "-ctk", "f16", "-ctv", "f16", "-b", "2048", "-ub", "512", "-r", "1"]
+
+[[model]]
+name = "qwen3-0.6b-q8_0"
+file = "~/pi-infer/models/qwen3-0.6b-q8_0.gguf"
+sha256 = "4866b9f48947883b30022617755034b83bb851e23e51221a63f24c6761d5ec79"
+size = 804759680
+quant = "Q8_0"
+
+[[model]]
+name = "qwen3-1.7b-q8_0"
+file = "~/pi-infer/models/qwen3-1.7b-q8_0.gguf"
+sha256 = "837f9c8bb0a1ff24f899b3fdb0978eb62f789a2b88713be54c4099cb886a6fd4"
+size = 2165045376
+quant = "Q8_0"
+
+[[model]]
+name = "qwen3-1.7b-q4_0"
+file = "~/pi-infer/models/qwen3-1.7b-q4_0.gguf"
+sha256 = "537b105946889c2ca081c5c7f763649f83f65356aa0d30d0ee6efd785d889217"
+size = 1149237376
+quant = "Q4_0"

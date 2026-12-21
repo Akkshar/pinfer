@@ -1,0 +1,36 @@
+date: 2026-12-18T15:34:40+00:00
+hostname: rt-testbed
+boot_id: 0f505f82-d2ef-48be-9d82-b832351eff4f
+uptime_s: 744.10
+kernel: 6.12.105-rt-v2+
+kernel_version: #4 SMP PREEMPT_RT Thu Oct  8 19:46:28 UTC 2026
+cmdline: reboot=w coherent_pool=1M 8250.nr_uarts=1 pci=pcie_bus_safe cgroup_disable=memory numa_policy=interleave nvme.max_host_mem_size_mb=0  smsc95xx.macaddr=xx:xx:xx:xx:xx:xx vc_mem.mem_base=0x3fc00000 vc_mem.mem_size=0x40000000  console=ttyAMA10,115200 multipath=off dwc_otg.lpm_enable=0 console=tty1 root=/dev/nvme0n1p2 rootfstype=ext4 rootwait nvme_core.default_ps_max_latency_us=0 pcie_aspm=off pcie_port_pm=off fixrtc
+config_txt_sha256: ca797d5e83f453ae1a6a6e67437f9640f9305efa581f4d902ce46a897870e7bc
+bootloader_build_ts: 1727096576
+bootloader_version: 2682625908f5585e5f4832bb82e74e7d757ec48f
+boot_mode: 6
+model: Raspberry Pi 5 Model B Rev 1.0
+mem_total_kb: 8244304
+mem_available_kb: 7969312
+loadavg: 1.81 0.86 0.41 4/263 2697
+policy0_cpus: 0 1 2 3
+policy0_governor: performance
+policy0_cur_khz: 2400000
+policy0_min_max_khz: 1500000-2400000
+thermal_policy: step_wise
+thermal_mode: enabled
+temp_mC: 57850
+thermal_trips: critical=110000 active=20000 active=20500 active=21000 active=21500
+fan_state: 4/4
+fan_rpm: 4832
+volt_lcrit_alarm: 0
+vc_throttled: 0x0
+vc_arm_clock_hz: 2400027136
+vc_temp: 58.2'C
+vc_firmware: 2024/09/23 14:02:56  Copyright (c) 2012 Broadcom version 26826259 (release) (embedded) 
+vc_bootloader: 2024/09/23 14:02:56
+perf_event_paranoid: 2
+pi_lock: pi-infer 2026-12-18T15:34:30+00:00 campaign:pilot-m1-rtv2:s01
+gcc: gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+cmake: cmake version 3.28.3
+top_cpu: systemd:0.4 pr/legacy:0.4 sshd:0.1 

@@ -254,6 +254,18 @@ Caches: L1d 64 KiB, L2 512 KiB per core, L3 2 MiB shared, 64 B lines. Pages are 
 - The bootloader dates from 2024-09-23, before the release that turned NUMA emulation on by default; `numactl` shows 1 node today.
 - An EEPROM update (SDRAM tuning) is **not** planned: it needs the user's explicit OK and would shift every number.
 
+**W2 outcome (2026-12-21): the shared lab kernel qualifies and is frozen.** The baseline (`campaigns/baseline-v1.toml`, both sessions on one boot) ran on **K-lab `6.12.105-lab+`** (`#1 SMP PREEMPT Sat Dec 19 18:29:49 UTC 2026`). Checked on the Pi:
+- `CONFIG_PREEMPT=y`, `CONFIG_ARM64_16K_PAGES=y` (`getconf PAGESIZE` 16384), `CONFIG_HZ=250`, no THP.
+- PMU exposed (`CONFIG_HW_PERF_EVENTS=y`, `perf_event_paranoid` 2). `performance` is available and the bench mode helper sets it.
+- BTF is on, for another project.
+
+This is the kernel from M1 through M9; changing it means re-running the ceilings and the baseline. The facts behind the S3 bullets above have changed since the 2026-12-17 probe:
+- The bootloader and firmware are now **2026-12-02** (`8f766213`).
+- The firmware puts `numa=fake=8` on the cmdline, so `numactl` shows **8 nodes**.
+- `config.txt` has `temp_limit=85` (§4.3); its sha256 is `4997de6c…`.
+
+All of this is recorded in `data/raw/baseline-v1/env/`.
+
 ---
 
 ## 4. Measurement method
@@ -654,7 +666,7 @@ The user chose the passwordless helper and took the defaults for everything else
 
 ### 9.3 Still open
 
-- When the shared lab kernel lands and whether it qualifies (§3.8). Checked in W2, before the baseline is frozen.
+- ~~When the shared lab kernel lands and whether it qualifies (§3.8).~~ **Answered in W2:** K-lab `6.12.105-lab+` (PREEMPT, 16K pages, HZ 250, PMU exposed) qualifies. baseline-v1 ran on it, and it is frozen through M9 (§3.8).
 - ~~Whether a manually set fan state stays put under the thermal governor (§7.1).~~ **Answered in W1:** no. `step_wise` reverts a manual state within 10 s, and there is no `user_space` policy. The helper lowers the active trips instead (§7.1).
 
 ---
