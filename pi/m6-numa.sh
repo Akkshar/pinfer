@@ -171,7 +171,10 @@ PY
 # One timed `pinfer bench` tg64 line. Prefix commands (numactl ...) follow.
 bench_run() { # exp arm T rep [prefix...]
   local exp=$1 arm=$2 t=$3 rep=$4; shift 4
+  # M5's general pass (--no-fast), so that repack vs no-repack differ only in the weights' layout and backing;
+  # arms with `fast` in their name use the M6 decode path.
   local flags=() model=$M
+  [[ $arm == *fast* ]] || flags+=(--no-fast)
   [[ $arm == *norepack* ]] && flags+=(--no-repack)
   [[ $arm == copy* ]] && model=$COPY
   cool
@@ -320,17 +323,17 @@ else skip hook_skew_gemv absent_or_budget; fi
 if grep -q -- '--repack-backing' <<<"$BH" && have_time 50; then
   # Prefix trick: bench_run passes extra args only via arm names, so call directly.
   cool; t0=$(temp); v0=$(vm_read)
-  taskset -c 0-3 "$P" bench -m "$M" -p 0 -n 64 -r 2 -t 4 -o jsonl --repack-backing file > "$TMP/out" 2>&1
+  taskset -c 0-3 "$P" bench -m "$M" -p 0 -n 64 -r 2 -t 4 -o jsonl --no-fast --repack-backing file > "$TMP/out" 2>&1
   echo "RESULT exp=hook arm=repack-backing-file T=4 tg_ts=$(jnum avg_ts "$TMP/out") temp0=$t0 temp1=$(temp) thr1=$(thr) $(vm_delta "$v0" "$(vm_read)")"
 else skip hook_repack_backing absent_or_budget; fi
 if grep -q -- '--skew-pages' <<<"$BH" && have_time 50; then
   cool; t0=$(temp); v0=$(vm_read)
-  taskset -c 0-3 "$P" bench -m "$M" -p 0 -n 64 -r 2 -t 4 -o jsonl --skew-pages 1 > "$TMP/out" 2>&1
+  taskset -c 0-3 "$P" bench -m "$M" -p 0 -n 64 -r 2 -t 4 -o jsonl --no-fast --skew-pages 1 > "$TMP/out" 2>&1
   echo "RESULT exp=hook arm=repack-skew1 T=4 tg_ts=$(jnum avg_ts "$TMP/out") temp0=$t0 temp1=$(temp) thr1=$(thr) $(vm_delta "$v0" "$(vm_read)")"
 else skip hook_skew_bench absent_or_budget; fi
 if ((HAVE_NUMACTL == 0)) && grep -q -- '--mpol' <<<"$BH" && have_time 50; then
   cool; t0=$(temp); v0=$(vm_read)
-  taskset -c 0-3 "$P" bench -m "$M" -p 0 -n 64 -r 2 -t 4 -o jsonl --mpol interleave > "$TMP/out" 2>&1
+  taskset -c 0-3 "$P" bench -m "$M" -p 0 -n 64 -r 2 -t 4 -o jsonl --no-fast --mpol interleave > "$TMP/out" 2>&1
   echo "RESULT exp=hook arm=repack-mpol-interleave T=4 tg_ts=$(jnum avg_ts "$TMP/out") temp0=$t0 temp1=$(temp) thr1=$(thr) $(vm_delta "$v0" "$(vm_read)")"
 else skip hook_mpol "numactl_present_or_absent_or_budget"; fi
 if grep -q -- '--numa-report' <<<"$BH"; then
@@ -355,6 +358,8 @@ echo "== E7: AB at T=3 and T=2 (if time)"
 for t in 3 2; do
   if have_time 60; then bench_run ab$t repack $t 1; bench_run ab$t norepack $t 1; else skip "E7_T$t"; fi
 done
+echo "== E8: the M6 decode path (fusion none) against file-mapped weights, T=4"
+if have_time 60; then bench_run fast4 repack-fast 4 1; bench_run fast4 norepack 4 4; else skip E8; fi
 state
 echo "RESULT sec=end elapsed_s=$SECONDS"
 echo "== done"

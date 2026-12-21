@@ -3,7 +3,7 @@
 use std::path::Path;
 
 use clap::ValueEnum;
-use pinfer_model::{Fusions, KvType, Model, Numerics};
+use pinfer_model::{Fusions, KvType, Mempolicy, Model, Numerics};
 
 pub type BoxError = Box<dyn std::error::Error>;
 
@@ -93,6 +93,14 @@ pub struct EngineArgs {
     /// forward pass, as in M5).
     #[arg(long)]
     pub no_fast: bool,
+    /// NUMA memory policy for the loading thread (the weights' pages):
+    /// default, interleave, local or preferred=N. Diagnosis hook (Linux).
+    #[arg(long, value_parser = Mempolicy::parse)]
+    pub mpol: Option<Mempolicy>,
+    /// Start worker i of a single-token product i*K pages (16 KiB) into its
+    /// slice, wrapping around. Diagnosis hook; the results do not change.
+    #[arg(long, default_value_t = 0)]
+    pub skew_pages: usize,
 }
 
 /// Open a model with the given thread count (default: all cores), numerics
@@ -103,6 +111,10 @@ pub fn load(
     numerics: NumericsArg,
     engine: EngineArgs,
 ) -> Result<Model, BoxError> {
+    if let Some(p) = engine.mpol {
+        pinfer_model::set_mempolicy(p).map_err(|e| format!("--mpol {p:?}: {e}"))?;
+    }
+    pinfer_model::set_skew_pages(engine.skew_pages);
     let mut model = Model::open(path)?;
     model.set_numerics(numerics.into());
     if model.numerics() == Numerics::Quant && !engine.no_repack {

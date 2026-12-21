@@ -45,3 +45,86 @@ pub(crate) fn allowed_cpus() -> Option<Vec<usize>> {
 pub(crate) fn pin_current(_cpus: &[usize]) -> bool {
     false
 }
+
+/// A NUMA memory policy for the calling thread's future page allocations
+/// (`set_mempolicy(2)`, no flags, so no MPOL_F_MOF/NUMA hinting changes).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Mempolicy {
+    /// The system default (here: the boot-time interleave policy).
+    Default,
+    /// Interleave over nodes 0..8.
+    Interleave,
+    /// The node of the CPU that faults the page.
+    Local,
+    /// Prefer one node (a positive control: it concentrates the pages).
+    Preferred(u8),
+}
+
+impl Mempolicy {
+    /// `default`, `interleave`, `local` or `preferred=N` (N below 64).
+    pub fn parse(s: &str) -> Result<Mempolicy, String> {
+        match s {
+            "default" => Ok(Mempolicy::Default),
+            "interleave" => Ok(Mempolicy::Interleave),
+            "local" => Ok(Mempolicy::Local),
+            _ => s
+                .strip_prefix("preferred=")
+                .and_then(|n| n.parse::<u8>().ok())
+                .filter(|&n| n < 64)
+                .map(Mempolicy::Preferred)
+                .ok_or_else(|| {
+                    format!("expected default, interleave, local or preferred=N, got {s:?}")
+                }),
+        }
+    }
+}
+
+/// Apply `p` to the calling thread (Linux only). Pages allocated afterwards by
+/// this thread, including file-cache pages it reads in, follow it.
+#[cfg(target_os = "linux")]
+pub fn set_mempolicy(p: Mempolicy) -> std::io::Result<()> {
+    // Linux mode numbers (include/uapi/linux/mempolicy.h).
+    const MPOL_DEFAULT: libc::c_long = 0;
+    const MPOL_PREFERRED: libc::c_long = 1;
+    const MPOL_INTERLEAVE: libc::c_long = 3;
+    const MPOL_LOCAL: libc::c_long = 4;
+    let (mode, mask): (libc::c_long, libc::c_ulong) = match p {
+        Mempolicy::Default => (MPOL_DEFAULT, 0),
+        Mempolicy::Interleave => (MPOL_INTERLEAVE, 0xFF),
+        Mempolicy::Local => (MPOL_LOCAL, 0),
+        Mempolicy::Preferred(n) => (MPOL_PREFERRED, 1 << n),
+    };
+    let (ptr, max): (*const libc::c_ulong, libc::c_ulong) = if mask == 0 {
+        (std::ptr::null(), 0)
+    } else {
+        (&mask, 64)
+    };
+    // SAFETY: `ptr` is null with a zero node count, or points to the one
+    // c_ulong `mask`, which holds the 64 bits `max` announces.
+    let rc = unsafe { libc::syscall(libc::SYS_set_mempolicy, mode, ptr, max) };
+    if rc == 0 {
+        Ok(())
+    } else {
+        Err(std::io::Error::last_os_error())
+    }
+}
+
+#[cfg(not(target_os = "linux"))]
+pub fn set_mempolicy(_p: Mempolicy) -> std::io::Result<()> {
+    Err(std::io::Error::other("set_mempolicy needs Linux"))
+}
+
+#[cfg(test)]
+mod mpol_tests {
+    use super::Mempolicy;
+
+    #[test]
+    fn parses_the_policies() {
+        assert_eq!(Mempolicy::parse("default"), Ok(Mempolicy::Default));
+        assert_eq!(Mempolicy::parse("interleave"), Ok(Mempolicy::Interleave));
+        assert_eq!(Mempolicy::parse("local"), Ok(Mempolicy::Local));
+        assert_eq!(Mempolicy::parse("preferred=3"), Ok(Mempolicy::Preferred(3)));
+        assert!(Mempolicy::parse("preferred=64").is_err());
+        assert!(Mempolicy::parse("bind").is_err());
+    }
+}

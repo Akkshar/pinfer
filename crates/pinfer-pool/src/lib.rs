@@ -18,6 +18,8 @@
 
 mod affinity;
 
+pub use affinity::{Mempolicy, set_mempolicy};
+
 use std::cell::UnsafeCell;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicUsize, Ordering};

@@ -33,6 +33,13 @@ pub struct Args {
     /// Do not pin the threads to one CPU each (Linux).
     #[arg(long)]
     no_pin: bool,
+    /// NUMA memory policy for the thread that builds the matrix: default,
+    /// interleave, local or preferred=N (Linux).
+    #[arg(long, value_parser = pinfer_model::Mempolicy::parse)]
+    mpol: Option<pinfer_model::Mempolicy>,
+    /// Start worker i i*K pages (16 KiB) into its slice, wrapping around.
+    #[arg(long, default_value_t = 0)]
+    skew_pages: usize,
 }
 
 fn parse_ty(s: &str) -> Result<GgmlType, String> {
@@ -47,6 +54,10 @@ pub fn run(a: &Args) -> Result<(), BoxError> {
     if a.reps == 0 {
         return Err("-r must be at least 1".into());
     }
+    if let Some(p) = a.mpol {
+        pinfer_model::set_mempolicy(p).map_err(|e| format!("--mpol {p:?}: {e}"))?;
+    }
+    pinfer_model::set_skew_pages(a.skew_pages);
     let mut w = SyntheticGemv::new(a.ty, a.rows, a.cols)?;
     let x: Vec<f32> = (0..a.cols).map(|i| (i % 17) as f32 * 0.25 - 2.0).collect();
     let mut y = vec![0f32; a.rows];

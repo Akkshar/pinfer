@@ -450,7 +450,13 @@ impl Acts {
         let mean = (ss / x.len() as f64) as f32;
         let r = 1.0f32 / (mean + eps).sqrt();
         let mut blk = [0f32; QK];
-        for (b, (xb, wb)) in x.as_chunks::<QK>().0.iter().zip(w.as_chunks::<QK>().0).enumerate() {
+        for (b, (xb, wb)) in x
+            .as_chunks::<QK>()
+            .0
+            .iter()
+            .zip(w.as_chunks::<QK>().0)
+            .enumerate()
+        {
             for ((o, &v), &g) in blk.iter_mut().zip(xb).zip(wb) {
                 *o = g * (v * r);
             }
@@ -498,6 +504,18 @@ pub(crate) fn matmul_packed(
 }
 
 /// [`matmul_packed`] for activations that are already quantised.
+/// Test hook (`--skew-pages`, PLAN.md section 6 W8, the M6 NUMA diagnosis): worker
+/// i of a single-token product starts its slice `i * K` pages in and wraps
+/// around, so that the workers do not read the same fake NUMA node at the
+/// same moment. Every output is computed by the same code, so results do not
+/// change. 0 (the default) is the plain order.
+static SKEW_PAGES: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+/// Set the skew of the single-token products, in 16 KiB pages per worker.
+pub fn set_skew_pages(k: usize) {
+    SKEW_PAGES.store(k, std::sync::atomic::Ordering::Relaxed);
+}
+
 pub(crate) fn matmul_acts(
     p: &Packed,
     m: &Mat,
@@ -512,10 +530,25 @@ pub(crate) fn matmul_acts(
     let (g0, stride) = (m.group0, m.gstride);
     if t == 1 {
         let (d, q) = acts.row(0, kind);
+        let skew = SKEW_PAGES.load(std::sync::atomic::Ordering::Relaxed);
+        let per = rows.div_ceil(ROWS).div_ceil(threads.max(1));
         pool.par_chunks_mut(out, ROWS, threads, |first, part| {
-            for (g, vals) in part.chunks_mut(ROWS).enumerate() {
+            if skew == 0 {
+                for (g, vals) in part.chunks_mut(ROWS).enumerate() {
+                    let (w, s) = p.group(g0 + (first + g) * stride);
+                    vals.copy_from_slice(&dot4(kind, w, s, d, q)[..vals.len()]);
+                }
+                return;
+            }
+            let n = part.len().div_ceil(ROWS);
+            let worker = first / per.max(1);
+            let start = (worker * skew * (16 << 10) / p.group(g0).0.len().max(1)) % n.max(1);
+            for k in 0..n {
+                let g = (k + start) % n;
                 let (w, s) = p.group(g0 + (first + g) * stride);
-                vals.copy_from_slice(&dot4(kind, w, s, d, q)[..vals.len()]);
+                let lo = g * ROWS;
+                let hi = (lo + ROWS).min(part.len());
+                part[lo..hi].copy_from_slice(&dot4(kind, w, s, d, q)[..hi - lo]);
             }
         });
         return;

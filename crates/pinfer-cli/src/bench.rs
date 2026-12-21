@@ -268,6 +268,8 @@ pub fn run(model_path: &Path, o: &BenchOptions) -> Result<(), BoxError> {
                         "n_threads": threads,
                         "repack": model.repacked_matrices() > 0,
                         "fuse": model.fusions().to_string(),
+                        "mpol": o.engine.mpol.map(|p| format!("{p:?}")),
+                        "skew_pages": o.engine.skew_pages,
                         "greedy": o.greedy,
                         "decode_fast": model.decode_fast(),
                         "cpus": model.pinned_cpus(),

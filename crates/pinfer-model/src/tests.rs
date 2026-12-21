@@ -1011,3 +1011,28 @@ fn forward_topk_equals_top_k_of_the_logits() {
         }
     }
 }
+
+#[test]
+fn skewed_worker_starts_do_not_change_the_product() {
+    use crate::SyntheticGemv;
+    use pinfer_gguf::GgmlType;
+    // 1000 rows is not a multiple of the threads' slices, so the wrap-around
+    // starts land at different offsets in every slice.
+    for ty in [GgmlType::Q8_0, GgmlType::Q4_0] {
+        let mut w = SyntheticGemv::new(ty, 1000, 256).unwrap();
+        let x: Vec<f32> = (0..256).map(|i| (i % 13) as f32 * 0.3 - 1.7).collect();
+        let mut want = vec![0f32; 1000];
+        w.set_threads(1, false);
+        w.run(&x, &mut want);
+        for threads in [2, 3, 4] {
+            w.set_threads(threads, false);
+            for skew in [0, 1, 3] {
+                crate::set_skew_pages(skew);
+                let mut got = vec![0f32; 1000];
+                w.run(&x, &mut got);
+                assert_eq!(got, want, "{ty:?} T={threads} skew={skew}");
+            }
+        }
+    }
+    crate::set_skew_pages(0);
+}
