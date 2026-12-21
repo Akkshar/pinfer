@@ -1,0 +1,351 @@
+use half::f16;
+
+use super::*;
+use crate::quant::{Q4_0_BYTES, Q8_0_BYTES, quantize_row_q8_0_scalar};
+use crate::{q4x4, q8x4};
+
+/// Small deterministic PRNG (xorshift64), so QEMU and the Pi test the same
+/// cases as the host.
+struct Rng(u64);
+
+impl Rng {
+    fn next(&mut self) -> u64 {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        self.0
+    }
+
+    fn below(&mut self, n: usize) -> usize {
+        (self.next() % n as u64) as usize
+    }
+
+    /// A float in about [-4, 4], sometimes zero or tiny or large.
+    fn act(&mut self) -> f32 {
+        match self.below(40) {
+            0 => 0.0,
+            1 => -0.0,
+            2 => 1e-30,
+            3 => 300.0,
+            _ => (self.next() >> 40) as f32 / (1u64 << 21) as f32 - 4.0,
+        }
+    }
+
+    /// An fp16 weight scale like real ones, with some zeros and extremes.
+    fn scale(&mut self) -> [u8; 2] {
+        let h = match self.below(20) {
+            0 => 0u16,
+            1 => 0x0001,
+            2 => f16::from_f32(300.0).to_bits(),
+            _ => f16::from_f32(((self.next() >> 40) as f32 / (1u64 << 24) as f32 - 0.5) * 0.2)
+                .to_bits(),
+        };
+        h.to_le_bytes()
+    }
+
+    fn bytes(&mut self, n: usize) -> Vec<u8> {
+        (0..n).map(|_| self.next() as u8).collect()
+    }
+}
+
+/// `rows` stored rows of `nb` blocks of `kind`.
+fn stored_rows(rng: &mut Rng, kind: Kind, rows: usize, nb: usize) -> Vec<Vec<u8>> {
+    let (bytes, quants) = match kind {
+        Kind::Q8 => (Q8_0_BYTES, QK),
+        Kind::Q4 => (Q4_0_BYTES, QK / 2),
+    };
+    (0..rows)
+        .map(|_| {
+            let mut row = Vec::with_capacity(nb * bytes);
+            for _ in 0..nb {
+                row.extend(rng.scale());
+                row.extend(rng.bytes(quants));
+            }
+            row
+        })
+        .collect()
+}
+
+/// The rows packed into groups: (quants, scales) per group.
+fn pack_groups(kind: Kind, rows: &[Vec<u8>], nb: usize) -> Vec<(Vec<u8>, Vec<u8>)> {
+    rows.chunks(ROWS)
+        .map(|ch| {
+            let group: [Option<&[u8]>; ROWS] = std::array::from_fn(|i| ch.get(i).map(|r| &r[..]));
+            let (qb, sb) = match kind {
+                Kind::Q8 => (q8x4::QUANT_BYTES, q8x4::SCALE_BYTES),
+                Kind::Q4 => (q4x4::QUANT_BYTES, q4x4::SCALE_BYTES),
+            };
+            let (mut q, mut s) = (vec![0u8; nb * qb], vec![0u8; nb * sb]);
+            match kind {
+                Kind::Q8 => q8x4::pack(group, &mut q, &mut s),
+                Kind::Q4 => q4x4::pack(group, &mut q, &mut s),
+            }
+            (q, s)
+        })
+        .collect()
+}
+
+/// The reference: the GEMV of M5/M6 (scalar) per group and token.
+fn reference(
+    kind: Kind,
+    groups: &[(Vec<u8>, Vec<u8>)],
+    rows: usize,
+    x: &[f32],
+    cols: usize,
+) -> Vec<f32> {
+    let tokens = x.len() / cols;
+    let nb = cols / QK;
+    let mut out = vec![0f32; tokens * rows];
+    for t in 0..tokens {
+        let (mut d, mut q) = (vec![0f32; nb], vec![0i8; cols]);
+        quantize_row_q8_0_scalar(&x[t * cols..(t + 1) * cols], &mut d, &mut q);
+        let mut d16 = vec![0f32; nb];
+        q4x4::scale_act(&d, &mut d16);
+        for (g, (gq, gs)) in groups.iter().enumerate() {
+            let v = match kind {
+                Kind::Q8 => q8x4::gemv_scalar(gq, gs, &d, &q),
+                Kind::Q4 => q4x4::gemv_scalar(gq, gs, &d16, &q),
+            };
+            for r in 0..ROWS {
+                if g * ROWS + r < rows {
+                    out[t * rows + g * ROWS + r] = v[r];
+                }
+            }
+        }
+    }
+    out
+}
+
+fn bits(v: &[f32]) -> Vec<u32> {
+    v.iter().map(|x| x.to_bits()).collect()
+}
+
+const BLOCKINGS: [Blocking; 7] = [
+    Blocking::DEFAULT,
+    Blocking {
+        gm: 1,
+        pn: 1,
+        nc: 4,
+        kc: 1,
+    },
+    Blocking {
+        gm: 3,
+        pn: 1,
+        nc: 8,
+        kc: 2,
+    },
+    Blocking {
+        gm: 1,
+        pn: 2,
+        nc: 12,
+        kc: 3,
+    },
+    Blocking {
+        gm: 2,
+        pn: 2,
+        nc: 5,
+        kc: 64,
+    },
+    Blocking {
+        gm: 3,
+        pn: 2,
+        nc: 1000,
+        kc: 1000,
+    },
+    Blocking {
+        gm: 2,
+        pn: 1,
+        nc: 16,
+        kc: 5,
+    },
+];
+
+#[test]
+fn gemm_equals_the_gemv_bit_for_bit() {
+    let mut rng = Rng(0x243f_6a88_85a3_08d3);
+    for kind in [Kind::Q8, Kind::Q4] {
+        for case in 0..24 {
+            let rows = 1 + rng.below(14);
+            let nb = 1 + rng.below(6);
+            let tokens = 1 + rng.below(11);
+            let cols = nb * QK;
+            let stored = stored_rows(&mut rng, kind, rows, nb);
+            let groups = pack_groups(kind, &stored, nb);
+            let x: Vec<f32> = (0..tokens * cols).map(|_| rng.act()).collect();
+            let want = reference(kind, &groups, rows, &x, cols);
+            let mut panels = Panels::new(tokens, cols);
+            panels.quantize(&x);
+            let get = |i: usize| (&groups[i].0[..], &groups[i].1[..]);
+            let w = Weights {
+                kind,
+                rows,
+                blocks: nb,
+                group: &get,
+            };
+            for blk in &BLOCKINGS {
+                let mut out = vec![f32::NAN; tokens * rows];
+                gemm(&w, &panels, &mut out, blk);
+                assert_eq!(
+                    bits(&out),
+                    bits(&want),
+                    "{kind:?} case {case} {rows}x{cols} t={tokens} {blk:?}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn parts_cover_the_product_exactly() {
+    let mut rng = Rng(0x1319_8a2e_0370_7344);
+    for kind in [Kind::Q8, Kind::Q4] {
+        let (rows, nb, tokens) = (37, 4, 23);
+        let cols = nb * QK;
+        let stored = stored_rows(&mut rng, kind, rows, nb);
+        let groups = pack_groups(kind, &stored, nb);
+        let x: Vec<f32> = (0..tokens * cols).map(|_| rng.act()).collect();
+        let want = reference(kind, &groups, rows, &x, cols);
+        let mut panels = Panels::new(tokens, cols);
+        panels.quantize(&x);
+        let get = |i: usize| (&groups[i].0[..], &groups[i].1[..]);
+        let w = Weights {
+            kind,
+            rows,
+            blocks: nb,
+            group: &get,
+        };
+        // A 3 x 2 grid of parts, as threads would split it, run one by one.
+        for (tm, tn) in [(3, 2), (1, 4), (5, 1)] {
+            let mut out = vec![f32::NAN; tokens * rows];
+            let om = OutMat::new(&mut out, tokens, rows, rows);
+            let mut scratch = Vec::new();
+            for i in 0..tm * tn {
+                let gr = split_range(w.groups(), tm, i % tm);
+                let pr = split_range(panels.panels(), tn, i / tm);
+                // SAFETY: the parts are disjoint and run one after another.
+                unsafe { gemm_part(&w, &panels, om, gr, pr, &Blocking::DEFAULT, &mut scratch) };
+            }
+            assert_eq!(bits(&out), bits(&want), "{kind:?} {tm}x{tn}");
+        }
+    }
+}
+
+fn check_tile<const GM: usize, const PN: usize>(rng: &mut Rng, kind: Kind, nb: usize) {
+    let w: Vec<Vec<i8>> = (0..GM)
+        .map(|_| match kind {
+            Kind::Q8 => rng
+                .bytes(nb * PANEL_BYTES)
+                .into_iter()
+                .map(|b| b as i8)
+                .collect(),
+            Kind::Q4 => {
+                let q = rng.bytes(nb * Q4_GROUP_BYTES);
+                let mut u = vec![0i8; nb * PANEL_BYTES];
+                unpack_q4(&q, &mut u);
+                u
+            }
+        })
+        .collect();
+    let ws: Vec<Vec<u8>> = (0..GM)
+        .map(|_| (0..nb * ROWS).flat_map(|_| rng.scale()).collect())
+        .collect();
+    let px: Vec<Panels> = (0..PN)
+        .map(|_| {
+            let mut p = Panels::new(PANEL, nb * QK);
+            let x: Vec<f32> = (0..PANEL * nb * QK).map(|_| rng.act()).collect();
+            p.quantize(&x);
+            p
+        })
+        .collect();
+    let mut a0: Acc<GM, PN> = [[[[0.0; ROWS]; PANEL]; PN]; GM];
+    for v in a0.iter_mut().flatten().flatten().flatten() {
+        *v = rng.act();
+    }
+    let mut a1 = a0;
+    let wv: [&[i8]; GM] = std::array::from_fn(|i| &w[i][..]);
+    let wsv: [&[u8]; GM] = std::array::from_fn(|i| &ws[i][..]);
+    let xv: [&[i8]; PN] = std::array::from_fn(|i| px[i].panel(0).0);
+    let xsv: [&[f32]; PN] = std::array::from_fn(|i| px[i].panel(0).1);
+    tile_scalar(kind, wv, wsv, xv, xsv, &mut a0);
+    tile(kind, wv, wsv, xv, xsv, &mut a1);
+    let b0: Vec<u32> = a0
+        .iter()
+        .flatten()
+        .flatten()
+        .flatten()
+        .map(|v| v.to_bits())
+        .collect();
+    let b1: Vec<u32> = a1
+        .iter()
+        .flatten()
+        .flatten()
+        .flatten()
+        .map(|v| v.to_bits())
+        .collect();
+    assert_eq!(b0, b1, "{kind:?} {GM}x{PN} nb={nb}");
+}
+
+#[test]
+fn tile_dispatch_equals_scalar_bit_for_bit() {
+    let mut rng = Rng(0xa409_3822_299f_31d0);
+    for kind in [Kind::Q8, Kind::Q4] {
+        for nb in [1, 2, 3, 7, 64] {
+            check_tile::<1, 1>(&mut rng, kind, nb);
+            check_tile::<2, 1>(&mut rng, kind, nb);
+            check_tile::<3, 1>(&mut rng, kind, nb);
+            check_tile::<1, 2>(&mut rng, kind, nb);
+            check_tile::<2, 2>(&mut rng, kind, nb);
+            check_tile::<3, 2>(&mut rng, kind, nb);
+        }
+    }
+}
+
+#[test]
+fn unpack_q4_matches_the_scalar_unpack() {
+    let mut rng = Rng(0x082e_fa98_ec4e_6c89);
+    for nb in [1, 2, 5] {
+        let q = rng.bytes(nb * Q4_GROUP_BYTES);
+        let mut out = vec![0i8; nb * PANEL_BYTES];
+        unpack_q4(&q, &mut out);
+        for b in 0..nb {
+            for i in 0..Q4_GROUP_BYTES {
+                let v = q[b * Q4_GROUP_BYTES + i];
+                assert_eq!(out[b * PANEL_BYTES + i], (v << 4) as i8);
+                assert_eq!(out[b * PANEL_BYTES + 64 + i], (v & 0xf0) as i8);
+            }
+        }
+    }
+}
+
+#[test]
+fn panels_hold_the_q8_0_rows() {
+    let mut rng = Rng(0x4528_21e6_38d0_1377);
+    let (tokens, nb) = (7, 3);
+    let cols = nb * QK;
+    let x: Vec<f32> = (0..tokens * cols).map(|_| rng.act()).collect();
+    let mut p = Panels::new(tokens, cols);
+    p.quantize(&x);
+    for t in 0..8 {
+        let (q, s) = p.panel(t / PANEL);
+        let c = t % PANEL;
+        let (mut d, mut qr) = (vec![0f32; nb], vec![0i8; cols]);
+        if t < tokens {
+            quantize_row_q8_0_scalar(&x[t * cols..(t + 1) * cols], &mut d, &mut qr);
+        }
+        for b in 0..nb {
+            assert_eq!(s[b * PANEL_SCALES + c].to_bits(), d[b].to_bits());
+            assert_eq!(
+                s[b * PANEL_SCALES + PANEL + c].to_bits(),
+                (d[b] * 0.0625).to_bits()
+            );
+            for j in 0..QK / 4 {
+                for e in 0..4 {
+                    assert_eq!(
+                        q[b * PANEL_BYTES + j * 16 + 4 * c + e],
+                        qr[b * QK + 4 * j + e]
+                    );
+                }
+            }
+        }
+    }
+}

@@ -10,6 +10,7 @@ use std::sync::OnceLock;
 
 pub mod attn;
 pub mod counter;
+pub mod gemm;
 pub mod q4x4;
 pub mod q8x4;
 pub mod quant;
