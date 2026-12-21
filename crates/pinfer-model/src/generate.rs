@@ -21,23 +21,27 @@ pub fn argmax(logits: &[f32]) -> Result<usize> {
     Ok(best)
 }
 
+/// Offer logit `v` of token `i` to `top`, the best `k` so far, best first.
+/// Offered in ascending token order, equal logits keep the lower token id
+/// first; NaN is never kept.
+pub(crate) fn push_top(top: &mut Vec<(u32, f32)>, k: usize, i: u32, v: f32) {
+    if k == 0 || v.is_nan() || (top.len() == k && v <= top[k - 1].1) {
+        return;
+    }
+    let mut at = top.len();
+    while at > 0 && v > top[at - 1].1 {
+        at -= 1;
+    }
+    top.insert(at, (i, v));
+    top.truncate(k);
+}
+
 /// The `k` largest logits as `(token, logit)`, best first; equal logits keep
 /// the lower token id first.
 pub fn top_k(logits: &[f32], k: usize) -> Vec<(u32, f32)> {
     let mut top: Vec<(u32, f32)> = Vec::with_capacity(k + 1);
-    if k == 0 {
-        return top;
-    }
     for (i, &v) in logits.iter().enumerate() {
-        if v.is_nan() || (top.len() == k && v <= top[k - 1].1) {
-            continue;
-        }
-        let mut at = top.len();
-        while at > 0 && v > top[at - 1].1 {
-            at -= 1;
-        }
-        top.insert(at, (i as u32, v));
-        top.truncate(k);
+        push_top(&mut top, k, i as u32, v);
     }
     top
 }

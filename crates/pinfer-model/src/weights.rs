@@ -15,6 +15,7 @@ use crate::config::{ModelConfig, shape};
 use crate::error::{Error, Result};
 use crate::fusion::Fusions;
 use crate::packed::{Kind, Packed, Part, ROWS};
+use crate::prof::{Prof, ProfReport};
 
 /// Where the tensor bytes live.
 pub(crate) enum Source {
@@ -106,6 +107,11 @@ pub struct Model {
     pub(crate) par_min_macs: usize,
     pub(crate) numerics: Numerics,
     pub(crate) fusions: Fusions,
+    /// Every matrix is repacked: the decode path can run.
+    pub(crate) fast: bool,
+    /// Allow the decode path (off only to compare against the general one).
+    pub(crate) fast_enabled: bool,
+    pub(crate) prof: Prof,
 }
 
 impl Model {
@@ -231,6 +237,7 @@ impl Model {
                 .push(Packed::new(m.ty, stored, m.rows, m.row_bytes)?);
             m.packed = Some(self.packed.len() - 1);
         }
+        self.fast = all;
         if all {
             let gguf = self.src.gguf().clone();
             self.src = Source::Mem {
@@ -239,6 +246,28 @@ impl Model {
             };
         }
         Ok(())
+    }
+
+    /// Allow (the default) or forbid the decode fast path, to compare it
+    /// with the general forward pass.
+    pub fn set_decode_fast(&mut self, on: bool) {
+        self.fast_enabled = on;
+    }
+
+    /// Whether single-token calls take the decode fast path.
+    pub fn decode_fast(&self) -> bool {
+        self.decode_ok()
+    }
+
+    /// Zero the profiler's counters.
+    pub fn prof_reset(&self) {
+        self.prof.reset();
+    }
+
+    /// What the profiler timed since the last reset; `None` unless built
+    /// with the `prof` feature.
+    pub fn prof_report(&self) -> Option<ProfReport> {
+        self.prof.report()
     }
 
     /// The fusions recorded by [`Model::repack_with`].
@@ -306,10 +335,14 @@ impl Model {
             par_min_macs: crate::forward::PAR_MIN_MACS,
             numerics: Numerics::Reference,
             fusions: Fusions::NONE,
+            fast: false,
+            fast_enabled: true,
+            prof: Prof::new(0),
             cfg,
             src,
         };
         let c = m.cfg.clone();
+        m.prof = Prof::new(c.n_layers);
         m.embd = m.mat("token_embd.weight", c.n_embd, c.vocab)?;
         m.output = match m.src.gguf().tensor("output.weight") {
             Some(_) => Some(m.mat("output.weight", c.n_embd, c.vocab)?),

@@ -921,3 +921,93 @@ fn repack_leaves_other_types_in_the_source() {
     assert!(!m.src.bytes().is_empty());
     assert_eq!(want, prompt_and_step(&m));
 }
+
+// ------------------------------------------------ decode path and fusions (M6)
+
+/// A prompt, then single-token steps (the decode path), as last-position
+/// logits.
+fn decode_run(m: &Model) -> Vec<Vec<f32>> {
+    let mut c = m.new_cache(32);
+    let mut out = vec![m.forward(&mut c, &PROMPT, LogitsAt::Last, None).unwrap()];
+    for tok in [9u32, 3, 7, 5, 1] {
+        out.push(m.forward(&mut c, &[tok], LogitsAt::Last, None).unwrap());
+    }
+    out
+}
+
+fn fusion_subsets() -> Vec<Fusions> {
+    (0..32u32)
+        .map(|b| Fusions {
+            norm_quant: b & 1 != 0,
+            qkv: b & 2 != 0,
+            gate_up: b & 4 != 0,
+            rope_kv: b & 8 != 0,
+            head: b & 16 != 0,
+        })
+        .collect()
+}
+
+/// The decode fast path, with every subset of the fusions, one thread or
+/// several, produces the logits of the general forward pass bit for bit.
+#[test]
+fn decode_path_equals_the_general_pass_for_every_fusion_subset() {
+    let untied = Tiny {
+        tied: false,
+        ..Tiny::qwen3()
+    };
+    for ty in [GgmlType::Q8_0, GgmlType::Q4_0] {
+        for t in [Tiny::qwen3(), untied.clone(), Tiny::llama()] {
+            let mut reference = model(&t, 23, ty);
+            reference.set_numerics(Numerics::Quant);
+            assert!(!reference.decode_fast());
+            let want = decode_run(&reference);
+            for f in fusion_subsets() {
+                let mut m = model(&t, 23, ty);
+                m.set_numerics(Numerics::Quant);
+                m.repack_with(f).unwrap();
+                assert!(m.decode_fast(), "{ty} {f}");
+                assert_eq!(want, decode_run(&m), "{ty} {f}");
+                m.set_threads(3);
+                m.par_min_macs = 0;
+                assert_eq!(want, decode_run(&m), "{ty} {f} threads");
+                // And the general pass on the same repacked weights.
+                m.set_decode_fast(false);
+                assert_eq!(want, decode_run(&m), "{ty} {f} general");
+            }
+        }
+    }
+}
+
+/// `forward_topk`, streaming or not, equals the top-k of the logits.
+#[test]
+fn forward_topk_equals_top_k_of_the_logits() {
+    for ty in [GgmlType::Q8_0, GgmlType::Q4_0] {
+        let t = Tiny {
+            tied: false,
+            ..Tiny::qwen3()
+        };
+        for head in [false, true] {
+            for threads in [1, 3] {
+                let mut m = model(&t, 29, ty);
+                m.set_numerics(Numerics::Quant);
+                m.repack_with(Fusions {
+                    head,
+                    ..Fusions::NONE
+                })
+                .unwrap();
+                m.set_threads(threads);
+                m.par_min_macs = 0;
+                for k in [1usize, 3, 50] {
+                    let (mut ca, mut cb) = (m.new_cache(32), m.new_cache(32));
+                    m.forward(&mut ca, &PROMPT, LogitsAt::Last, None).unwrap();
+                    m.forward_topk(&mut cb, &PROMPT, k).unwrap();
+                    for tok in [9u32, 3, 7, 5, 1] {
+                        let logits = m.forward(&mut ca, &[tok], LogitsAt::Last, None).unwrap();
+                        let got = m.forward_topk(&mut cb, &[tok], k).unwrap();
+                        assert_eq!(top_k(&logits, k), got, "{ty} head {head} k {k}");
+                    }
+                }
+            }
+        }
+    }
+}

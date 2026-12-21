@@ -15,6 +15,7 @@
 
 mod cache;
 mod config;
+mod decode;
 mod error;
 mod forward;
 mod fusion;
@@ -22,6 +23,7 @@ mod generate;
 pub mod npy;
 pub mod ops;
 mod packed;
+mod prof;
 mod synth;
 mod weights;
 
@@ -31,6 +33,7 @@ pub use error::{Error, Result};
 pub use forward::{LogitsAt, Taps};
 pub use fusion::Fusions;
 pub use generate::{Step, argmax, greedy_continue, top_k};
+pub use prof::{Op, OpRow, ProfReport};
 pub use synth::SyntheticGemv;
 pub use weights::{Model, Numerics};
 

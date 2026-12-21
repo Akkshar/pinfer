@@ -145,11 +145,6 @@ impl Packed {
         self.kind
     }
 
-    /// Blocks per row.
-    pub(crate) fn blocks(&self) -> usize {
-        self.blocks
-    }
-
     /// Quants and scales of group `g` (rows `4g .. 4g + 4`).
     #[inline]
     pub(crate) fn group(&self, g: usize) -> (&[u8], &[u8]) {

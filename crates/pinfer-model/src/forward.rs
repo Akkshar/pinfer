@@ -74,6 +74,9 @@ impl Model {
             });
         }
         cache.ensure(t)?;
+        if t == 1 && taps.is_none() && self.decode_ok() {
+            return self.decode_logits(cache, tokens[0], at);
+        }
         let pos0 = cache.len();
         let (n_embd, hd) = (c.n_embd, c.head_dim);
         let (q_dim, kv_dim) = (c.q_dim(), c.kv_dim());
@@ -212,7 +215,7 @@ impl Model {
         Ok(logits)
     }
 
-    fn attn_threads(&self, t: usize, n_keys: usize) -> usize {
+    pub(crate) fn attn_threads(&self, t: usize, n_keys: usize) -> usize {
         if t * n_keys * self.cfg.q_dim() < self.par_min_macs {
             1
         } else {
@@ -296,21 +299,28 @@ fn mat_rows(m: &Mat, rows: Rows<'_>, r0: usize, x: &[f32], t: usize, part: &mut 
 }
 
 /// The shape of one attention call.
-struct Attn {
-    pos0: usize,
-    n_head: usize,
-    group: usize,
-    hd: usize,
-    q_dim: usize,
-    kv_dim: usize,
-    scale: f32,
-    n_keys_max: usize,
+pub(crate) struct Attn {
+    pub pos0: usize,
+    pub n_head: usize,
+    pub group: usize,
+    pub hd: usize,
+    pub q_dim: usize,
+    pub kv_dim: usize,
+    pub scale: f32,
+    pub n_keys_max: usize,
 }
 
 /// Causal attention for the query rows `first ..` (as many as `part` has
 /// `[q_dim]`-chunks) over cached keys and values of element type `E`. The
 /// arithmetic is f32 and its order does not depend on `E`.
-fn attend<E: KvElem>(g: &Attn, kc: &[E], vc: &[E], q: &[f32], first: usize, part: &mut [f32]) {
+pub(crate) fn attend<E: KvElem>(
+    g: &Attn,
+    kc: &[E],
+    vc: &[E],
+    q: &[f32],
+    first: usize,
+    part: &mut [f32],
+) {
     let (hd, q_dim, kv_dim) = (g.hd, g.q_dim, g.kv_dim);
     let mut scores = vec![0f32; g.n_keys_max];
     for (j, out) in part.chunks_exact_mut(q_dim).enumerate() {
@@ -427,6 +437,26 @@ impl Acts {
         }
         q4x4::scale_act(&a.d, &mut a.d16);
         a
+    }
+
+    /// RMSNorm of `x` with weight `w`, quantised block by block as the
+    /// values are produced: the same bits as `rmsnorm` followed by
+    /// [`Acts::quantize`], without the f32 intermediate vector.
+    pub(crate) fn from_rmsnorm(a: &mut Acts, x: &[f32], w: &[f32], eps: f32) {
+        let mut ss = 0f64;
+        for &v in x {
+            ss += f64::from(v) * f64::from(v);
+        }
+        let mean = (ss / x.len() as f64) as f32;
+        let r = 1.0f32 / (mean + eps).sqrt();
+        let mut blk = [0f32; QK];
+        for (b, (xb, wb)) in x.chunks_exact(QK).zip(w.chunks_exact(QK)).enumerate() {
+            for ((o, &v), &g) in blk.iter_mut().zip(xb).zip(wb) {
+                *o = g * (v * r);
+            }
+            quantize_row_q8_0(&blk, &mut a.d[b..=b], &mut a.q[b * QK..(b + 1) * QK]);
+        }
+        q4x4::scale_act(&a.d, &mut a.d16);
     }
 
     /// Scales (the ones `kind` reads) and quants of row `ti`.

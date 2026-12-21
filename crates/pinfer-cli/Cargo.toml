@@ -15,6 +15,10 @@ workspace = true
 name = "pinfer"
 path = "src/main.rs"
 
+[features]
+# `pinfer bench --prof`: per-op timers (adds a little overhead per op).
+prof = ["pinfer-model/prof"]
+
 [dependencies]
 clap = { version = "4", features = ["derive"] }
 pinfer-gguf = { path = "../pinfer-gguf" }

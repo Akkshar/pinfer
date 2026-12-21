@@ -165,6 +165,27 @@ impl KvCache {
         }
     }
 
+    /// Store `k.len()` key and value values of `layer` at `pos`, starting
+    /// `off` values into the row (one head, as [`KvCache::put`] converts).
+    pub(crate) fn put_head(&mut self, layer: usize, pos: usize, off: usize, k: &[f32], v: &[f32]) {
+        let at = pos * self.kv_dim + off;
+        let r = at..at + k.len();
+        match &mut self.store {
+            Store::F32 { k: kc, v: vc } => {
+                kc[layer][r.clone()].copy_from_slice(k);
+                vc[layer][r].copy_from_slice(v);
+            }
+            Store::F16 { k: kc, v: vc } => {
+                for (d, &s) in kc[layer][r.clone()].iter_mut().zip(k) {
+                    *d = f16::from_f32(s).to_bits();
+                }
+                for (d, &s) in vc[layer][r].iter_mut().zip(v) {
+                    *d = f16::from_f32(s).to_bits();
+                }
+            }
+        }
+    }
+
     /// Keys and values of `layer` for positions `0..n`.
     pub(crate) fn layer(&self, layer: usize, n: usize) -> KvLayer<'_> {
         let r = ..n * self.kv_dim;

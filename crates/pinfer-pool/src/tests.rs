@@ -70,6 +70,33 @@ fn par_chunks_mut_covers_every_element_once() {
 }
 
 #[test]
+fn par_zip_chunks_mut_pairs_the_same_chunks() {
+    for pool in pools() {
+        for (n, ca, cb) in [(1, 4, 1), (10, 32, 1), (192, 32, 1), (7, 3, 2)] {
+            for active in [1, 2, 4, 100] {
+                // `n` chunks of `ca` (the last one short) and of `cb`.
+                let mut a = vec![0u32; n * ca - ca / 2];
+                let mut b = vec![0u32; n * cb];
+                pool.par_zip_chunks_mut(&mut a, ca, &mut b, cb, active, |first, pa, pb| {
+                    for (j, v) in pa.iter_mut().enumerate() {
+                        *v += (first * ca + j) as u32 + 1;
+                    }
+                    for (j, v) in pb.iter_mut().enumerate() {
+                        *v += (first * cb + j) as u32 + 1;
+                    }
+                });
+                for (i, &v) in a.iter().enumerate() {
+                    assert_eq!(v, i as u32 + 1, "a: n {n} active {active}");
+                }
+                for (i, &v) in b.iter().enumerate() {
+                    assert_eq!(v, i as u32 + 1, "b: n {n} active {active}");
+                }
+            }
+        }
+    }
+}
+
+#[test]
 fn nested_dispatch_runs_inline_instead_of_deadlocking() {
     let pool = Pool::with_spin(3, false, Duration::from_micros(50));
     let inner = AtomicUsize::new(0);

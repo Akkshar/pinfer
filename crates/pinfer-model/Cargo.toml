@@ -11,6 +11,10 @@ publish.workspace = true
 [lints]
 workspace = true
 
+[features]
+# Per-op, per-layer timers and byte/op counts in the decode path.
+prof = []
+
 [dependencies]
 half = "2"
 memmap2 = "0.9"

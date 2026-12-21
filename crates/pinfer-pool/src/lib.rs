@@ -312,6 +312,65 @@ impl Pool {
     }
 }
 
+impl Pool {
+    /// [`Pool::par_chunks_mut`] over two slices at once: `a` in chunks of
+    /// `chunk_a`, `b` in chunks of `chunk_b`, both with the same number of
+    /// chunks; `f(first_chunk, a_part, b_part)` gets the same range of
+    /// chunks of each.
+    ///
+    /// # Panics
+    /// If a chunk size is zero or the two slices do not have the same
+    /// number of chunks.
+    pub fn par_zip_chunks_mut<A, B, F>(
+        &self,
+        a: &mut [A],
+        chunk_a: usize,
+        b: &mut [B],
+        chunk_b: usize,
+        active: usize,
+        f: F,
+    ) where
+        A: Send,
+        B: Send,
+        F: Fn(usize, &mut [A], &mut [B]) + Sync,
+    {
+        assert!(chunk_a > 0 && chunk_b > 0, "par_zip_chunks_mut: zero chunk");
+        let n_chunks = a.len().div_ceil(chunk_a);
+        assert_eq!(
+            n_chunks,
+            b.len().div_ceil(chunk_b),
+            "par_zip_chunks_mut: different chunk counts"
+        );
+        let (la, lb) = (a.len(), b.len());
+        let active = active.min(self.threads()).min(n_chunks).max(1);
+        if active == 1 {
+            f(0, a, b);
+            return;
+        }
+        let per = n_chunks.div_ceil(active);
+        let (pa, pb) = (SendPtr(a.as_mut_ptr()), SendPtr(b.as_mut_ptr()));
+        self.broadcast(active, |i| {
+            let first = i * per;
+            if first >= n_chunks {
+                return;
+            }
+            let end = first + per;
+            let (sa, ea) = (first * chunk_a, la.min(end * chunk_a));
+            let (sb, eb) = (first * chunk_b, lb.min(end * chunk_b));
+            // SAFETY: the ranges lie inside `a` and `b`, those of different
+            // indices are disjoint, and both slices stay mutably borrowed
+            // until `broadcast` has returned.
+            let (part_a, part_b) = unsafe {
+                (
+                    std::slice::from_raw_parts_mut(pa.get().add(sa), ea - sa),
+                    std::slice::from_raw_parts_mut(pb.get().add(sb), eb - sb),
+                )
+            };
+            f(first, part_a, part_b);
+        });
+    }
+}
+
 /// A pointer that may be shared with the workers; see the use above.
 struct SendPtr<T>(*mut T);
 
