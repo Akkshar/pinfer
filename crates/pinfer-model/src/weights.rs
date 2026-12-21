@@ -101,7 +101,10 @@ pub struct Model {
     pub(crate) layers: Vec<Layer>,
     pub(crate) packed: Vec<Packed>,
     pub(crate) pool: Pool,
+    /// Threads of prefill and of everything but the decode path.
     pub(crate) threads: usize,
+    /// Threads of the decode path; `None`: the same as `threads`.
+    decode_threads: Option<usize>,
     pin: bool,
     /// Products smaller than this many multiply-adds run on one thread.
     pub(crate) par_min_macs: usize,
@@ -112,6 +115,8 @@ pub struct Model {
     /// Allow the decode path (off only to compare against the general one).
     pub(crate) fast_enabled: bool,
     pub(crate) prof: Prof,
+    /// How prefill products use the GEMM (M7).
+    pub(crate) gemm: crate::prefill::GemmCfg,
 }
 
 impl Model {
@@ -127,10 +132,30 @@ impl Model {
     }
 
     /// Worker threads for the matrix products and attention. The results do
-    /// not depend on it. Default 1.
+    /// not depend on it. Default 1. Also the decode path's count unless
+    /// [`Model::set_decode_threads`] gave one.
     pub fn set_threads(&mut self, n: usize) {
         self.threads = n.max(1);
         self.rebuild_pool();
+    }
+
+    /// Worker threads of the decode path (single tokens), if they should
+    /// differ from [`Model::set_threads`] (M7: prefill scales with the
+    /// cores, decode is memory-bound and best at T=2 on the Pi 5). `None`
+    /// follows `set_threads`. The results do not depend on it.
+    pub fn set_decode_threads(&mut self, n: Option<usize>) {
+        self.decode_threads = n.map(|n| n.max(1));
+        self.rebuild_pool();
+    }
+
+    /// Prefill (general) threads.
+    pub fn threads(&self) -> usize {
+        self.threads
+    }
+
+    /// Decode-path threads.
+    pub fn decode_threads(&self) -> usize {
+        self.decode_threads.unwrap_or(self.threads)
     }
 
     /// Pin the threads (the calling one included) to one CPU each. Linux
@@ -152,8 +177,10 @@ impl Model {
     fn rebuild_pool(&mut self) {
         // Drop the old pool first: that restores the caller's affinity mask,
         // from which the new pool picks its CPUs.
+        // One pool for both phases, sized for the larger; a phase on fewer
+        // threads wakes only those, on the last CPUs (see pinfer-pool).
         self.pool = Pool::new(1, false);
-        self.pool = Pool::new(self.threads, self.pin);
+        self.pool = Pool::new(self.threads.max(self.decode_threads()), self.pin);
     }
 
     /// Copy every Q8_0 and Q4_0 matrix into anonymous memory in the
@@ -331,6 +358,7 @@ impl Model {
             packed: Vec::new(),
             pool: Pool::new(1, false),
             threads: 1,
+            decode_threads: None,
             pin: false,
             par_min_macs: crate::forward::PAR_MIN_MACS,
             numerics: Numerics::Reference,
@@ -338,6 +366,7 @@ impl Model {
             fast: false,
             fast_enabled: true,
             prof: Prof::new(0),
+            gemm: crate::prefill::GemmCfg::DEFAULT,
             cfg,
             src,
         };

@@ -45,7 +45,7 @@ impl Model {
         let threads = if m.rows * m.cols < self.par_min_macs {
             1
         } else {
-            self.threads
+            self.decode_threads()
         };
         let i = m.packed.expect("the decode path needs repacked weights");
         matmul_acts(&self.packed[i], m, x, 1, out, &self.pool, threads);
@@ -192,7 +192,7 @@ impl Model {
                 scale,
                 n_keys_max: n_keys,
             };
-            let threads = self.attn_threads(1, n_keys);
+            let threads = self.attn_threads(1, n_keys, self.decode_threads());
             let q = &qkv[..q_dim];
             match cache.layer(li, n_keys) {
                 KvLayer::F32(kc, vc) => {
@@ -299,7 +299,7 @@ impl Model {
         let threads = if 2 * g.rows * g.cols < self.par_min_macs {
             1
         } else {
-            self.threads
+            self.decode_threads()
         };
         let per_unit = QK / ROWS;
         self.pool
@@ -388,7 +388,7 @@ impl Model {
         let threads = if head.rows * head.cols < self.par_min_macs {
             1
         } else {
-            self.threads
+            self.decode_threads()
         };
         let per = groups.div_ceil(threads);
         let mut parts: Vec<Vec<(u32, f32)>> = vec![Vec::new(); threads];

@@ -10,6 +10,7 @@
 //! whatever the batch size or thread count.
 
 use pinfer_gguf::{GgmlType, dequantize};
+use pinfer_kernels::gemm::Panels;
 use pinfer_kernels::quant::{QK, quantize_row_q8_0, vec_dot_q4_0_q8_0, vec_dot_q8_0_q8_0};
 use pinfer_kernels::{q4x4, q8x4};
 use pinfer_pool::Pool;
@@ -109,15 +110,19 @@ impl Model {
         let mut proj = vec![0f32; t * n_embd];
         let mut gate = vec![0f32; t * c.n_ff];
         let mut up = vec![0f32; t * c.n_ff];
+        // The quantised input of the GEMM products (M7), shared by the
+        // products that read the same input.
+        let mut pan = Panels::default();
 
         for (li, ly) in self.layers.iter().enumerate() {
             // Attention block.
             for (o, i) in xn.chunks_exact_mut(n_embd).zip(x.chunks_exact(n_embd)) {
                 rmsnorm(o, i, &ly.attn_norm, c.rms_eps);
             }
-            self.matmul(&ly.wq, &xn, t, &mut q);
-            self.matmul(&ly.wk, &xn, t, &mut k);
-            self.matmul(&ly.wv, &xn, t, &mut v);
+            let px = self.panels_for(&ly.wq, &xn, t, &mut pan);
+            self.matmul_p(&ly.wq, &xn, t, &mut q, px);
+            self.matmul_p(&ly.wk, &xn, t, &mut k, px);
+            self.matmul_p(&ly.wv, &xn, t, &mut v, px);
             if let (Some(qn), Some(kn)) = (&ly.q_norm, &ly.k_norm) {
                 // Qwen3: RMSNorm over each head's vector, before RoPE.
                 for head in q.chunks_exact_mut(hd) {
@@ -152,7 +157,7 @@ impl Model {
                 scale,
                 n_keys_max,
             };
-            let threads = self.attn_threads(t, n_keys_max);
+            let threads = self.attn_threads(t, n_keys_max, self.threads);
             let q_ref = &q;
             match cache.layer(li, n_keys_max) {
                 KvLayer::F32(kc, vc) => {
@@ -168,7 +173,8 @@ impl Model {
                         })
                 }
             }
-            self.matmul(&ly.wo, &attn, t, &mut proj);
+            let pa = self.panels_for(&ly.wo, &attn, t, &mut pan);
+            self.matmul_p(&ly.wo, &attn, t, &mut proj, pa);
             for (xv, pv) in x.iter_mut().zip(&proj) {
                 *xv += *pv;
             }
@@ -177,12 +183,14 @@ impl Model {
             for (o, i) in xn.chunks_exact_mut(n_embd).zip(x.chunks_exact(n_embd)) {
                 rmsnorm(o, i, &ly.ffn_norm, c.rms_eps);
             }
-            self.matmul(&ly.w_gate, &xn, t, &mut gate);
-            self.matmul(&ly.w_up, &xn, t, &mut up);
+            let px = self.panels_for(&ly.w_gate, &xn, t, &mut pan);
+            self.matmul_p(&ly.w_gate, &xn, t, &mut gate, px);
+            self.matmul_p(&ly.w_up, &xn, t, &mut up, px);
             for (g, u) in gate.iter_mut().zip(&up) {
                 *g = silu(*g) * *u;
             }
-            self.matmul(&ly.w_down, &gate, t, &mut proj);
+            let pg = self.panels_for(&ly.w_down, &gate, t, &mut pan);
+            self.matmul_p(&ly.w_down, &gate, t, &mut proj, pg);
             for (xv, pv) in x.iter_mut().zip(&proj) {
                 *xv += *pv;
             }
@@ -215,11 +223,13 @@ impl Model {
         Ok(logits)
     }
 
-    pub(crate) fn attn_threads(&self, t: usize, n_keys: usize) -> usize {
+    /// `threads`, or 1 if the attention of `t` queries over `n_keys` keys is
+    /// too small to split.
+    pub(crate) fn attn_threads(&self, t: usize, n_keys: usize, threads: usize) -> usize {
         if t * n_keys * self.cfg.q_dim() < self.par_min_macs {
             1
         } else {
-            self.threads
+            threads
         }
     }
 
@@ -237,6 +247,11 @@ impl Model {
         };
         if self.numerics == Numerics::Quant && matches!(m.ty, GgmlType::Q8_0 | GgmlType::Q4_0) {
             match m.packed {
+                Some(_) if self.gemm_ok(m, t) => {
+                    let mut pan = Panels::default();
+                    self.fill_panels(x, t, m.cols, &mut pan);
+                    self.gemm_mat(m, &pan, out);
+                }
                 Some(i) => matmul_packed(&self.packed[i], m, x, t, out, &self.pool, threads),
                 None => matmul_q(m, self.mat_bytes(m), x, t, out, &self.pool, threads),
             }

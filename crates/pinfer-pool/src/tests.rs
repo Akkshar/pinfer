@@ -50,6 +50,34 @@ fn repeated_jobs_do_not_lose_wakeups() {
     }
 }
 
+/// Jobs on different numbers of threads in a row (a prefill-sized pool
+/// serving decode on fewer): the workers past a job's count are neither run
+/// nor waited for, and none of them runs a job twice or misses one.
+#[test]
+fn mixed_active_counts_run_each_index_once() {
+    for pool in pools() {
+        let n = pool.threads();
+        let rounds = if n > 8 { 60 } else { 3000 };
+        let hits: Vec<AtomicUsize> = (0..n).map(|_| AtomicUsize::new(0)).collect();
+        let mut want = vec![0usize; n];
+        for r in 0..rounds {
+            let active = [n, 1, 2, n.saturating_sub(1), 3][r % 5].clamp(1, n);
+            pool.broadcast(active, |i| {
+                hits[i].fetch_add(1, Ordering::Relaxed);
+            });
+            for w in want.iter_mut().take(active) {
+                *w += 1;
+            }
+            if r % 700 == 699 {
+                std::thread::sleep(Duration::from_millis(3));
+            }
+        }
+        for (i, (h, w)) in hits.iter().zip(&want).enumerate() {
+            assert_eq!(h.load(Ordering::Relaxed), *w, "worker {i} of {n}");
+        }
+    }
+}
+
 #[test]
 fn par_chunks_mut_covers_every_element_once() {
     for pool in pools() {
@@ -131,13 +159,14 @@ fn pinning_takes_the_last_cpus_and_restores_the_caller() {
     let n = 2.min(before.len());
     {
         let pool = Pool::with_spin(n, true, Duration::from_micros(50));
-        assert_eq!(pool.cpus(), Some(&before[before.len() - n..]));
+        let want: Vec<usize> = before.iter().rev().take(n).copied().collect();
+        assert_eq!(pool.cpus(), Some(&want[..]));
         let seen: Vec<std::sync::Mutex<Vec<usize>>> = (0..n).map(|_| Default::default()).collect();
         pool.broadcast(n, |i| {
             *seen[i].lock().expect("lock") = crate::affinity::allowed_cpus().expect("affinity");
         });
         for (i, s) in seen.iter().enumerate() {
-            assert_eq!(*s.lock().expect("lock"), [before[before.len() - n + i]]);
+            assert_eq!(*s.lock().expect("lock"), [before[before.len() - 1 - i]]);
         }
     }
     assert_eq!(crate::affinity::allowed_cpus().expect("affinity"), before);

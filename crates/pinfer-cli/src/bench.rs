@@ -237,14 +237,21 @@ pub fn run(model_path: &Path, o: &BenchOptions) -> Result<(), BoxError> {
                 }
                 samples_ns.push(t0.elapsed().as_nanos() as f64);
             }
+            // A tg test runs on the decode path's threads (M7: they may
+            // differ from the prefill threads).
+            let test_threads = if t.n_prompt == 0 && model.decode_fast() {
+                model.decode_threads()
+            } else {
+                threads
+            };
             if o.prof {
-                print_prof(&model, &t.name(), threads)?;
+                print_prof(&model, &t.name(), test_threads)?;
             }
             let n_tok = (t.n_prompt + t.n_gen) as f64;
             let samples_ts: Vec<f64> = samples_ns.iter().map(|ns| 1e9 * n_tok / ns).collect();
             match o.output {
                 Output::Md => println!(
-                    "| {model_type} | {:.2} MiB | {:.2} M | CPU (pinfer {}) | {threads} | {} | {:.2} ± {:.2} |",
+                    "| {model_type} | {:.2} MiB | {:.2} M | CPU (pinfer {}) | {test_threads} | {} | {:.2} ± {:.2} |",
                     size as f64 / (1u64 << 20) as f64,
                     params as f64 / 1e6,
                     o.numerics.name(),
@@ -265,7 +272,12 @@ pub fn run(model_path: &Path, o: &BenchOptions) -> Result<(), BoxError> {
                         "model_n_params": params,
                         "n_batch": o.batch,
                         "n_ubatch": o.ubatch,
-                        "n_threads": threads,
+                        "n_threads": test_threads,
+                        "n_threads_prefill": threads,
+                        "n_threads_decode": model.decode_threads(),
+                        "gemm_min_tokens": model.gemm().min_tokens,
+                        "gemm_blocking": format!("{},{},{},{}", model.gemm().blocking.gm, model.gemm().blocking.pn, model.gemm().blocking.nc, model.gemm().blocking.kc),
+                        "gemm_grid": model.gemm().grid.map(|(a, b)| format!("{a}x{b}")),
                         "repack": model.repacked_matrices() > 0,
                         "fuse": model.fusions().to_string(),
                         "mpol": o.engine.mpol.map(|p| format!("{p:?}")),

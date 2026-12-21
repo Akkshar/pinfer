@@ -1036,3 +1036,88 @@ fn skewed_worker_starts_do_not_change_the_product() {
     }
     crate::set_skew_pages(0);
 }
+
+// ------------------------------------------------- prefill GEMM (M7)
+
+/// A prompt, a second prefill call after it (keys before the call), then
+/// three single-token steps.
+fn prefill_and_steps(m: &Model, prompt: &[u32]) -> Vec<Vec<f32>> {
+    let mut c = m.new_cache(48);
+    let mut out = vec![m.forward(&mut c, prompt, LogitsAt::All, None).unwrap()];
+    out.push(
+        m.forward(&mut c, &prompt[..5], LogitsAt::All, None)
+            .unwrap(),
+    );
+    for tok in [4, 41, 4] {
+        out.push(m.forward(&mut c, &[tok], LogitsAt::Last, None).unwrap());
+    }
+    out
+}
+
+/// The prefill GEMM gives the GEMV's bits (`min_tokens: 0`) for every
+/// blocking, thread grid and thread count, for Q8_0 and Q4_0, plain and
+/// fused layouts, with several blocks per row (`kc` below and above the row
+/// length), ragged groups and ragged panels; and decode on fewer threads
+/// than prefill changes nothing either.
+#[test]
+fn prefill_gemm_equals_the_gemv_bit_for_bit() {
+    use crate::{Blocking, GemmCfg};
+    let t = Tiny {
+        n_embd: 96,
+        n_ff: 160,
+        head_dim: 24,
+        ..Tiny::qwen3()
+    };
+    let prompt: Vec<u32> = (0..19).map(|i| (i * 7 + 3) % 50).collect();
+    let b = |gm, pn, nc, kc| Blocking { gm, pn, nc, kc };
+    let blockings = [
+        Blocking::DEFAULT,
+        b(1, 1, 4, 1),
+        b(3, 2, 8, 2),
+        b(2, 2, 12, 64),
+        b(3, 1, 64, 3),
+        b(1, 2, 5, 4),
+    ];
+    let grids = [
+        (1, None),
+        (3, None),
+        (4, Some((2, 2))),
+        (3, Some((1, 3))),
+        (2, Some((5, 1))),
+    ];
+    for ty in [GgmlType::Q8_0, GgmlType::Q4_0] {
+        for f in [Fusions::NONE, Fusions::ALL] {
+            let mut m = quant_model(&t, 23, ty);
+            m.repack_with(f).unwrap();
+            m.set_gemm(GemmCfg {
+                min_tokens: 0,
+                ..GemmCfg::DEFAULT
+            });
+            let want = prefill_and_steps(&m, &prompt);
+            m.par_min_macs = 0;
+            for blocking in blockings {
+                for (threads, grid) in grids {
+                    m.set_threads(threads);
+                    m.set_gemm(GemmCfg {
+                        min_tokens: 2,
+                        blocking,
+                        grid,
+                    });
+                    let got = prefill_and_steps(&m, &prompt);
+                    assert_eq!(want, got, "{ty} {f} {blocking:?} T={threads} {grid:?}");
+                }
+            }
+            m.set_gemm(GemmCfg::DEFAULT);
+            for (threads, decode) in [(4, Some(2)), (2, Some(4)), (3, Some(1)), (3, None)] {
+                m.set_threads(threads);
+                m.set_decode_threads(decode);
+                assert_eq!(m.decode_threads(), decode.unwrap_or(threads));
+                assert_eq!(
+                    want,
+                    prefill_and_steps(&m, &prompt),
+                    "{ty} {f} T={threads} decode {decode:?}"
+                );
+            }
+        }
+    }
+}

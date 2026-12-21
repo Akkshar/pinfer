@@ -3,7 +3,7 @@
 use std::path::Path;
 
 use clap::ValueEnum;
-use pinfer_model::{Fusions, KvType, Mempolicy, Model, Numerics};
+use pinfer_model::{Blocking, Fusions, GemmCfg, KvType, Mempolicy, Model, Numerics};
 
 pub type BoxError = Box<dyn std::error::Error>;
 
@@ -102,6 +102,76 @@ pub struct EngineArgs {
     /// slice, wrapping around. Diagnosis hook; the results do not change.
     #[arg(long, default_value_t = 0)]
     pub skew_pages: usize,
+    /// Threads of the decode path (single tokens), if they should differ
+    /// from the thread count, which then counts the prefill threads (M7).
+    /// The results do not change.
+    #[arg(long, value_name = "N")]
+    pub threads_decode: Option<usize>,
+    /// Prefill GEMM micro-tile and cache blocking: GM groups of 4 rows (1-3)
+    /// by PN panels of 4 tokens (1-2), NC tokens per L2 chunk, KC blocks of
+    /// 32 per K chunk. Default 2,1,64,64. The results do not change.
+    #[arg(long, value_parser = parse_blocking, value_name = "GM,PN,NC,KC")]
+    pub gemm_blocking: Option<Blocking>,
+    /// Prefill GEMM threads as TMxTN (over weight groups x token panels).
+    /// Default: all of them over the weight groups.
+    #[arg(long, value_parser = parse_grid, value_name = "TMxTN")]
+    pub gemm_grid: Option<Grid>,
+    /// Products of at least this many tokens use the prefill GEMM (default
+    /// 2); 0 turns it off, leaving the GEMV once per token as in M6. The
+    /// results do not change.
+    #[arg(long, value_name = "N")]
+    pub gemm_min_tokens: Option<usize>,
+}
+
+/// `--gemm-grid`: thread cells over weight groups and token panels.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Grid(pub usize, pub usize);
+
+fn parse_blocking(s: &str) -> Result<Blocking, String> {
+    let v: Vec<usize> = s
+        .split(',')
+        .map(|p| p.trim().parse::<usize>())
+        .collect::<Result<_, _>>()
+        .map_err(|e| format!("{s:?}: {e}"))?;
+    let [gm, pn, nc, kc] = v[..] else {
+        return Err(format!("{s:?}: want GM,PN,NC,KC"));
+    };
+    let b = Blocking { gm, pn, nc, kc };
+    if !b.valid() {
+        return Err(format!(
+            "{s:?}: GM must be 1-3, PN 1-2, NC and KC at least 1"
+        ));
+    }
+    Ok(b)
+}
+
+fn parse_grid(s: &str) -> Result<Grid, String> {
+    let (a, b) = s
+        .split_once(['x', 'X'])
+        .ok_or_else(|| format!("{s:?}: want TMxTN"))?;
+    let (tm, tn) = (
+        a.trim()
+            .parse::<usize>()
+            .map_err(|e| format!("{s:?}: {e}"))?,
+        b.trim()
+            .parse::<usize>()
+            .map_err(|e| format!("{s:?}: {e}"))?,
+    );
+    if tm == 0 || tn == 0 {
+        return Err(format!("{s:?}: both counts must be at least 1"));
+    }
+    Ok(Grid(tm, tn))
+}
+
+impl EngineArgs {
+    /// The prefill GEMM settings these options select.
+    pub fn gemm(&self) -> GemmCfg {
+        GemmCfg {
+            min_tokens: self.gemm_min_tokens.unwrap_or(GemmCfg::DEFAULT.min_tokens),
+            blocking: self.gemm_blocking.unwrap_or_default(),
+            grid: self.gemm_grid.map(|g| (g.0, g.1)),
+        }
+    }
 }
 
 /// Open a model with the given thread count (default: all cores), numerics
@@ -124,6 +194,8 @@ pub fn load(
     model.set_decode_fast(!engine.no_fast);
     model.set_pinning(!engine.no_pin);
     model.set_threads(threads.unwrap_or_else(default_threads));
+    model.set_decode_threads(engine.threads_decode);
+    model.set_gemm(engine.gemm());
     Ok(model)
 }
 

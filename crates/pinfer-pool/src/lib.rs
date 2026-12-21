@@ -3,14 +3,19 @@
 //!
 //! * [`Pool::broadcast`] runs `f(0) .. f(active - 1)`, one index per thread,
 //!   and returns when all of them have finished. The calling thread is worker
-//!   0, so a pool of `n` threads spawns `n - 1`.
+//!   0, so a pool of `n` threads spawns `n - 1`. Only the `active - 1` workers
+//!   it needs are woken and waited for (M7: a pool sized for prefill also
+//!   serves decode on fewer threads).
 //! * A waiting thread spins for [`spin limit`](Pool::spin_limit) and then
 //!   parks. Rust std's parker is a futex on Linux, so an idle pool costs no
 //!   CPU and a pool with more threads than CPUs does not collapse into
 //!   spinning (the limit is zero then).
 //! * With pinning, the threads take the **last** `n` CPUs of the set the
-//!   process may run on (on the 4-core Pi 5: T=1 → {3}, T=2 → {2,3},
-//!   T=3 → {1,2,3}; CPU0, which takes the interrupts, is used last).
+//!   process may run on, worker `i` the `i`-th counted from the end (on the
+//!   4-core Pi 5: T=1 → {3}, T=2 → {3,2}, T=3 → {3,2,1}; CPU0, which takes the
+//!   interrupts, is used last). So `active` threads of a larger pool run on
+//!   the same CPUs as a pool of `active` threads (M7; until M6 worker `i` took
+//!   the `i`-th of the last `n` counted upwards, the same sets).
 //!
 //! The pool knows nothing about the work: callers split it by the worker
 //! index. [`Pool::par_chunks_mut`] does the common case, a static contiguous
@@ -22,7 +27,7 @@ pub use affinity::{Mempolicy, set_mempolicy};
 
 use std::cell::UnsafeCell;
 use std::panic::{AssertUnwindSafe, catch_unwind};
-use std::sync::atomic::{AtomicBool, AtomicU32, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, TryLockError};
 use std::thread::{self, JoinHandle, Thread};
 use std::time::{Duration, Instant};
@@ -36,17 +41,32 @@ pub const DEFAULT_SPIN: Duration = Duration::from_micros(1000);
 struct Job {
     data: *const (),
     call: unsafe fn(*const (), usize),
-    active: usize,
     caller: Thread,
 }
 
+/// `signal` packs the generation (high half) and the active thread count of
+/// its job (low half), so that a worker reads both with one load.
+fn signal(generation: u32, active: usize) -> u64 {
+    (u64::from(generation) << 32) | active as u64
+}
+
+fn generation_of(signal: u64) -> u32 {
+    (signal >> 32) as u32
+}
+
+fn active_of(signal: u64) -> usize {
+    (signal & 0xffff_ffff) as usize
+}
+
 struct Shared {
-    /// Bumped once per job, and once at shutdown.
-    generation: AtomicU32,
-    /// Workers that have not yet finished the current job.
+    /// Generation and active count: the generation is bumped once per job,
+    /// and once at shutdown.
+    signal: AtomicU64,
+    /// Active workers that have not yet finished the current job.
     remaining: AtomicUsize,
     /// Written only by the dispatching thread while `remaining == 0`, read by
-    /// each worker once after it has seen the new generation.
+    /// each active worker once after it has seen the new generation (workers
+    /// past the job's active count never read it).
     job: UnsafeCell<Option<Job>>,
     shutdown: AtomicBool,
     panicked: AtomicBool,
@@ -55,9 +75,9 @@ struct Shared {
 
 // SAFETY: `job` is the only non-Sync field. It is written by one dispatcher
 // (serialised by `Pool::dispatch`) while no worker reads it (`remaining == 0`
-// means every worker has finished reading the previous job), and the Release
-// store of `generation` / Acquire load in the workers orders the write before
-// the reads. The pointer inside is only dereferenced while the dispatcher
+// means every active worker has finished reading the previous job, and the
+// others do not read it), and the Release store of `signal` / Acquire load in
+// the workers orders the write before the reads. The pointer inside is only dereferenced while the dispatcher
 // waits, so the closure it points to is alive; the closure is `Sync`.
 unsafe impl Sync for Shared {}
 // SAFETY: as above; the raw pointer in `job` has no thread affinity.
@@ -96,24 +116,29 @@ fn worker(shared: &Shared, index: usize, cpu: Option<usize>) {
     let mut seen = 0u32;
     loop {
         wait_until(shared.spin, || {
-            shared.generation.load(Ordering::Acquire) != seen
+            generation_of(shared.signal.load(Ordering::Acquire)) != seen
         });
-        seen = shared.generation.load(Ordering::Acquire);
+        // One load for both halves: a worker that is not part of this job may
+        // already see the next one, and must then act on that one's count.
+        let sig = shared.signal.load(Ordering::Acquire);
+        seen = generation_of(sig);
         if shared.shutdown.load(Ordering::Acquire) {
             return;
         }
-        // SAFETY: the dispatcher wrote the job before the generation store
-        // this thread has just acquired, and does not write it again until
-        // this thread has decremented `remaining`.
+        if index >= active_of(sig) {
+            continue;
+        }
+        // SAFETY: the dispatcher wrote the job before the signal store this
+        // thread has just acquired, and does not write it again until this
+        // thread (one of the job's active workers) has decremented
+        // `remaining`.
         let job = unsafe { (*shared.job.get()).clone() }.expect("a job was published");
-        if index < job.active {
-            // SAFETY: the dispatcher waits for `remaining == 0` before it
-            // returns, so `data` still points to the live closure that
-            // `call` was instantiated for.
-            let r = catch_unwind(AssertUnwindSafe(|| unsafe { (job.call)(job.data, index) }));
-            if r.is_err() {
-                shared.panicked.store(true, Ordering::Release);
-            }
+        // SAFETY: the dispatcher waits for `remaining == 0` before it
+        // returns, so `data` still points to the live closure that `call` was
+        // instantiated for.
+        let r = catch_unwind(AssertUnwindSafe(|| unsafe { (job.call)(job.data, index) }));
+        if r.is_err() {
+            shared.panicked.store(true, Ordering::Release);
         }
         if shared.remaining.fetch_sub(1, Ordering::AcqRel) == 1 {
             job.caller.unpark();
@@ -176,11 +201,13 @@ impl Pool {
             Vec::len,
         );
         let cpus = match &allowed {
-            Some(a) if pin && threads <= a.len() => Some(a[a.len() - threads..].to_vec()),
+            Some(a) if pin && threads <= a.len() => {
+                Some(a.iter().rev().take(threads).copied().collect::<Vec<_>>())
+            }
             _ => None,
         };
         let shared = Arc::new(Shared {
-            generation: AtomicU32::new(0),
+            signal: AtomicU64::new(0),
             remaining: AtomicUsize::new(0),
             job: UnsafeCell::new(None),
             shutdown: AtomicBool::new(false),
@@ -258,16 +285,17 @@ impl Pool {
         let job = Job {
             data: (&raw const f).cast(),
             call: call::<F>,
-            active,
             caller: thread::current(),
         };
         // SAFETY: the dispatch lock makes this the only writer, and the
         // previous job has finished (`Finish` waited for `remaining == 0`),
         // so no worker is reading.
         unsafe { *s.job.get() = Some(job) };
-        s.remaining.store(self.workers.len(), Ordering::Relaxed);
-        s.generation.fetch_add(1, Ordering::Release);
-        for w in &self.workers {
+        s.remaining.store(active - 1, Ordering::Relaxed);
+        // Only the dispatcher (holding the lock) and `drop` store `signal`.
+        let next = generation_of(s.signal.load(Ordering::Relaxed)).wrapping_add(1);
+        s.signal.store(signal(next, active), Ordering::Release);
+        for w in &self.workers[..active - 1] {
             w.thread().unpark();
         }
         let finish = Finish(s);
@@ -389,7 +417,10 @@ unsafe impl<T: Send> Sync for SendPtr<T> {}
 impl Drop for Pool {
     fn drop(&mut self) {
         self.shared.shutdown.store(true, Ordering::Release);
-        self.shared.generation.fetch_add(1, Ordering::Release);
+        let s = &self.shared;
+        let next = generation_of(s.signal.load(Ordering::Relaxed)).wrapping_add(1);
+        s.signal
+            .store(signal(next, self.threads()), Ordering::Release);
         for w in &self.workers {
             w.thread().unpark();
         }
