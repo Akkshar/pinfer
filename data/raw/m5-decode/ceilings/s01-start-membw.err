@@ -1,0 +1,4 @@
+read  T=1   512 MiB:   13.86 GB/s median,   13.86 best
+read  T=2   512 MiB:   13.26 GB/s median,   13.39 best
+read  T=3   512 MiB:   12.75 GB/s median,   12.92 best
+read  T=4   512 MiB:   12.88 GB/s median,   13.03 best

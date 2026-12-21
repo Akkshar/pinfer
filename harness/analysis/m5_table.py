@@ -206,6 +206,7 @@ def main(argv: list[str] | None = None) -> int:
         w.writerows(rows)
     md = render(manifest, rows, dt, membw, gemv)
     (out / "m5-decode.md").write_text(md, encoding="utf-8", newline="\n")
+    sys.stdout.reconfigure(encoding="utf-8")
     print(md)
     return 0 if dt["pass"] else 1
 

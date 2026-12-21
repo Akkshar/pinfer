@@ -1,0 +1,58 @@
+pi-lock: acquired: pi-infer 2026-12-21T03:30:02+00:00 M5 kernels
+on: governor=performance, fan=max, active trips lowered (saved to /run/pinfer-benchmode.state)
+policy0 cpus=[0 1 2 3] governor=performance cur_khz=2400000
+thermal policy=step_wise temp_mC=54000 active_trips=[1:20000 2:20500 3:21000 4:21500]
+fan cur_state=4/4 rpm=2396
+benchmode: ON (saved state in /run/pinfer-benchmode.state)
+6.12.105-lab+
+state temp_mC=53450 throttled=0x0
+== unit tests on the A76
+-- ./test-pinfer-kernels
+.............
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s
+
+-- ./test-pinfer-model
+..........................
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+-- ./test-pinfer-pool
+......
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+== GEMV throughput (151936 x 2048, the 1.7B output head)
+state temp_mC=54550 throttled=0x0
+{"tool":"pinfer gemv","version":"0.1.0","isa":"dotprod","rows":151936,"cols":2048,"weight_bytes":330612736,"n_threads":1,"pinned":true,"avg_gb_s":13.318824406788497,"samples_gb_s":[13.297274487070279,13.30668127362901,13.331162118511164,13.330677517843295,13.328326636888736]}
+state temp_mC=57300 throttled=0x0
+state temp_mC=53450 throttled=0x0
+{"tool":"pinfer gemv","version":"0.1.0","isa":"dotprod","rows":151936,"cols":2048,"weight_bytes":330612736,"n_threads":2,"pinned":true,"avg_gb_s":12.756258630406606,"samples_gb_s":[12.68570965800319,12.741607834929006,12.776610270897255,12.791951020090274,12.785414368113301]}
+state temp_mC=60600 throttled=0x0
+state temp_mC=52900 throttled=0x0
+{"tool":"pinfer gemv","version":"0.1.0","isa":"dotprod","rows":151936,"cols":2048,"weight_bytes":330612736,"n_threads":3,"pinned":true,"avg_gb_s":11.986993249139559,"samples_gb_s":[11.986156188778526,11.997694395644043,11.919339822357482,12.019097447224043,12.012678391693699]}
+state temp_mC=60050 throttled=0x0
+state temp_mC=55100 throttled=0x0
+{"tool":"pinfer gemv","version":"0.1.0","isa":"dotprod","rows":151936,"cols":2048,"weight_bytes":330612736,"n_threads":4,"pinned":true,"avg_gb_s":11.440783348894282,"samples_gb_s":[11.427644735430784,11.447390390339887,11.430646451907402,11.448671908307425,11.449563258485917]}
+state temp_mC=60050 throttled=0x0
+== repack A/B, 1.7B Q8_0 tg64
+state temp_mC=54000 throttled=0x0
+flags: T=3 repack
+{"tool":"pinfer bench","version":"0.1.0","isa":"dotprod","numerics":"quant","model_filename":"qwen3-1.7b-q8_0.gguf","model_type":"qwen3 2.0B Q8_0","model_size":2159087616,"model_n_params":2031739904,"n_batch":2048,"n_ubatch":512,"n_threads":3,"repack":true,"cpus":[1,2,3],"load_ms":886,"type_k":"f16","type_v":"f16","n_prompt":0,"n_gen":64,"n_depth":0,"seed":1,"avg_ns":10184592142,"stddev_ns":2819653,"avg_ts":6.284002497147311,"stddev_ts":0.001739756324470655,"samples_ns":[10186585938,10182598346],"samples_ts":[6.282772303648335,6.285232690646286]}
+state temp_mC=60600 throttled=0x0
+state temp_mC=54000 throttled=0x0
+flags: T=3 --no-repack
+{"tool":"pinfer bench","version":"0.1.0","isa":"dotprod","numerics":"quant","model_filename":"qwen3-1.7b-q8_0.gguf","model_type":"qwen3 2.0B Q8_0","model_size":2159087616,"model_n_params":2031739904,"n_batch":2048,"n_ubatch":512,"n_threads":3,"repack":false,"cpus":[1,2,3],"load_ms":22,"type_k":"f16","type_v":"f16","n_prompt":0,"n_gen":64,"n_depth":0,"seed":1,"avg_ns":9524026170,"stddev_ns":5364754,"avg_ts":6.719848204000744,"stddev_ts":0.0037851988790533636,"samples_ns":[9520232716,9527819624],"samples_ts":[6.722524743795349,6.71717166420614]}
+state temp_mC=63350 throttled=0x0
+state temp_mC=54000 throttled=0x0
+flags: T=4 repack
+{"tool":"pinfer bench","version":"0.1.0","isa":"dotprod","numerics":"quant","model_filename":"qwen3-1.7b-q8_0.gguf","model_type":"qwen3 2.0B Q8_0","model_size":2159087616,"model_n_params":2031739904,"n_batch":2048,"n_ubatch":512,"n_threads":4,"repack":true,"cpus":[0,1,2,3],"load_ms":850,"type_k":"f16","type_v":"f16","n_prompt":0,"n_gen":64,"n_depth":0,"seed":1,"avg_ns":10990561882,"stddev_ns":3712808,"avg_ts":5.823178499789627,"stddev_ts":0.001967173863815458,"samples_ns":[10987936530,10993187234],"samples_ts":[5.824569501767954,5.821787497811301]}
+state temp_mC=61150 throttled=0x0
+state temp_mC=54550 throttled=0x0
+flags: T=4 --no-repack
+{"tool":"pinfer bench","version":"0.1.0","isa":"dotprod","numerics":"quant","model_filename":"qwen3-1.7b-q8_0.gguf","model_type":"qwen3 2.0B Q8_0","model_size":2159087616,"model_n_params":2031739904,"n_batch":2048,"n_ubatch":512,"n_threads":4,"repack":false,"cpus":[0,1,2,3],"load_ms":22,"type_k":"f16","type_v":"f16","n_prompt":0,"n_gen":64,"n_depth":0,"seed":1,"avg_ns":9911765531,"stddev_ns":97902102,"avg_ts":6.457287750473144,"stddev_ts":0.06378097268683176,"samples_ns":[9842538290,9980992771],"samples_ts":[6.5023877087706,6.412187792175689]}
+state temp_mC=63900 throttled=0x0
+== done
+off: governor, trip points and fan restored
+policy0 cpus=[0 1 2 3] governor=ondemand cur_khz=2400000
+thermal policy=step_wise temp_mC=63900 active_trips=[1:50000 2:60000 3:67500 4:75000]
+fan cur_state=1/4 rpm=9118
+benchmode: off
+pi-lock: released (pi-infer)
