@@ -11,7 +11,9 @@
 #[cfg(feature = "prof")]
 use std::sync::atomic::{AtomicU64, Ordering};
 
-/// The timed steps of one decode token.
+/// The timed steps of one decode token, or of one prefill call (M7: the
+/// forward pass of several tokens is timed with the same ops, plus
+/// [`Op::Panels`]; a "token" of the report is then one call).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(usize)]
 pub enum Op {
@@ -34,10 +36,12 @@ pub enum Op {
     ResidualFfn,
     FinalNorm,
     Head,
+    /// Quantising a prefill product's input into the GEMM's token panels.
+    Panels,
 }
 
 impl Op {
-    pub const ALL: [Op; 19] = [
+    pub const ALL: [Op; 20] = [
         Op::Embed,
         Op::AttnNorm,
         Op::ProjQ,
@@ -57,6 +61,7 @@ impl Op {
         Op::ResidualFfn,
         Op::FinalNorm,
         Op::Head,
+        Op::Panels,
     ];
 
     pub fn name(self) -> &'static str {
@@ -80,6 +85,7 @@ impl Op {
             Op::ResidualFfn => "residual_ffn",
             Op::FinalNorm => "final_norm",
             Op::Head => "head",
+            Op::Panels => "quantize_panels",
         }
     }
 }
@@ -238,4 +244,4 @@ impl Prof {
 }
 
 #[allow(dead_code)]
-const _: () = assert!(N_OPS == 19);
+const _: () = assert!(N_OPS == 20);

@@ -1225,3 +1225,27 @@ fn synthetic_gemv_layouts_and_backings_agree() {
     std::fs::remove_dir(&dir).unwrap();
     assert_eq!(left, 0);
 }
+
+/// With the `prof` feature, a prefill call is timed op by op: one "token"
+/// per call, the GEMM products with their weight bytes and operations.
+#[cfg(feature = "prof")]
+#[test]
+fn prefill_is_profiled_per_op() {
+    let t = Tiny::qwen3();
+    let mut m = quant_model(&t, 31, GgmlType::Q8_0);
+    m.repack_with(Fusions::ALL).unwrap();
+    let mut cache = m.new_cache(32);
+    m.prof_reset();
+    let prompt: Vec<u32> = (0..9).collect();
+    m.forward(&mut cache, &prompt, LogitsAt::Last, None)
+        .unwrap();
+    let r = m.prof_report().unwrap();
+    assert_eq!(r.tokens, 1);
+    let op = |n: &str| r.ops.iter().find(|o| o.name == n).unwrap().clone();
+    let layers = m.config().n_layers as u64;
+    assert_eq!(op("quantize_panels").calls, 4 * layers);
+    assert_eq!(op("proj_qkv").calls, layers);
+    assert!(op("proj_qkv").ops > 0 && op("proj_qkv").bytes > 0);
+    assert_eq!(op("attention").calls, layers);
+    assert_eq!(op("head").calls, 1);
+}

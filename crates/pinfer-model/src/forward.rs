@@ -20,6 +20,7 @@ use crate::error::{Error, Result};
 use crate::ops::{RopeTable, dot, rmsnorm, rmsnorm_inplace, rope, silu, softmax};
 use crate::packed::{Kind, Packed, ROWS};
 use crate::prefill::attend_tiled;
+use crate::prof::Op;
 use crate::weights::{Mat, Model, Numerics, Rows};
 
 /// Weight rows dequantised at a time; they stay in L2 while every token
@@ -82,8 +83,15 @@ impl Model {
         let pos0 = cache.len();
         let (n_embd, hd) = (c.n_embd, c.head_dim);
         let (q_dim, kv_dim) = (c.q_dim(), c.kv_dim());
+        // Profiler (the `prof` feature; nothing otherwise): weight bytes and
+        // operations of a product, the layer index of the ops after them.
+        let call = self.prof.start();
+        let mb = |m: &Mat| (m.rows * m.row_bytes) as u64;
+        let mo = |m: &Mat| 2 * (m.rows * m.cols * t) as u64;
+        let nl = c.n_layers;
 
         // Token embeddings.
+        let tk = self.prof.start();
         let mut x = vec![0f32; t * n_embd];
         {
             let rows = self.rows_of(&self.embd);
@@ -93,6 +101,8 @@ impl Model {
                 dequantize(self.embd.ty, rows.get(tok as usize, rb, &mut buf), row)?;
             }
         }
+        self.prof
+            .stop(tk, Op::Embed, nl, (t * self.embd.row_bytes) as u64, 0);
         if let Some(tp) = taps.as_deref_mut() {
             tp.embed = x.clone();
             tp.layers.clear();
@@ -117,13 +127,22 @@ impl Model {
 
         for (li, ly) in self.layers.iter().enumerate() {
             // Attention block.
+            let tk = self.prof.start();
             for (o, i) in xn.chunks_exact_mut(n_embd).zip(x.chunks_exact(n_embd)) {
                 rmsnorm(o, i, &ly.attn_norm, c.rms_eps);
             }
+            self.prof.stop(tk, Op::AttnNorm, li, 0, 0);
+            let tk = self.prof.start();
             let px = self.panels_for(&ly.wq, &xn, t, &mut pan);
+            self.prof.stop(tk, Op::Panels, li, 0, 0);
+            let tk = self.prof.start();
             self.matmul_p(&ly.wq, &xn, t, &mut q, px);
             self.matmul_p(&ly.wk, &xn, t, &mut k, px);
             self.matmul_p(&ly.wv, &xn, t, &mut v, px);
+            let qkv = [&ly.wq, &ly.wk, &ly.wv];
+            let (b, o) = (qkv.map(mb).iter().sum(), qkv.map(mo).iter().sum());
+            self.prof.stop(tk, Op::ProjQkv, li, b, o);
+            let tk = self.prof.start();
             if let (Some(qn), Some(kn)) = (&ly.q_norm, &ly.k_norm) {
                 // Qwen3: RMSNorm over each head's vector, before RoPE.
                 for head in q.chunks_exact_mut(hd) {
@@ -148,6 +167,8 @@ impl Model {
                     &v[i * kv_dim..(i + 1) * kv_dim],
                 );
             }
+            self.prof.stop(tk, Op::QkRope, li, 0, 0);
+            let tk = self.prof.start();
             let geom = Attn {
                 pos0,
                 n_head: c.n_head,
@@ -168,27 +189,53 @@ impl Model {
                     attend_tiled(&self.pool, threads, &geom, kc, vc, &q, t, &mut attn)
                 }
             }
+            // Score and value passes: 2 * 2 * hd per (query head, key).
+            let pairs = t * pos0 + t * (t + 1) / 2;
+            self.prof
+                .stop(tk, Op::Attn, li, 0, (4 * c.n_head * hd * pairs) as u64);
+            let tk = self.prof.start();
             let pa = self.panels_for(&ly.wo, &attn, t, &mut pan);
+            self.prof.stop(tk, Op::Panels, li, 0, 0);
+            let tk = self.prof.start();
             self.matmul_p(&ly.wo, &attn, t, &mut proj, pa);
+            self.prof.stop(tk, Op::ProjO, li, mb(&ly.wo), mo(&ly.wo));
+            let tk = self.prof.start();
             for (xv, pv) in x.iter_mut().zip(&proj) {
                 *xv += *pv;
             }
+            self.prof.stop(tk, Op::ResidualAttn, li, 0, 0);
 
             // Feed-forward block (SwiGLU).
+            let tk = self.prof.start();
             for (o, i) in xn.chunks_exact_mut(n_embd).zip(x.chunks_exact(n_embd)) {
                 rmsnorm(o, i, &ly.ffn_norm, c.rms_eps);
             }
+            self.prof.stop(tk, Op::FfnNorm, li, 0, 0);
+            let tk = self.prof.start();
             let px = self.panels_for(&ly.w_gate, &xn, t, &mut pan);
+            self.prof.stop(tk, Op::Panels, li, 0, 0);
+            let tk = self.prof.start();
             self.matmul_p(&ly.w_gate, &xn, t, &mut gate, px);
             self.matmul_p(&ly.w_up, &xn, t, &mut up, px);
+            let (b, o) = (mb(&ly.w_gate) + mb(&ly.w_up), mo(&ly.w_gate) + mo(&ly.w_up));
+            self.prof.stop(tk, Op::ProjGateUp, li, b, o);
+            let tk = self.prof.start();
             for (g, u) in gate.iter_mut().zip(&up) {
                 *g = silu(*g) * *u;
             }
+            self.prof.stop(tk, Op::Silu, li, 0, 0);
+            let tk = self.prof.start();
             let pg = self.panels_for(&ly.w_down, &gate, t, &mut pan);
+            self.prof.stop(tk, Op::Panels, li, 0, 0);
+            let tk = self.prof.start();
             self.matmul_p(&ly.w_down, &gate, t, &mut proj, pg);
+            self.prof
+                .stop(tk, Op::ProjDown, li, mb(&ly.w_down), mo(&ly.w_down));
+            let tk = self.prof.start();
             for (xv, pv) in x.iter_mut().zip(&proj) {
                 *xv += *pv;
             }
+            self.prof.stop(tk, Op::ResidualFfn, li, 0, 0);
             if let Some(tp) = taps.as_deref_mut() {
                 tp.layers.push(x.clone());
             }
@@ -196,17 +243,23 @@ impl Model {
         cache.advance(t);
 
         // Final norm and output head.
+        let tk = self.prof.start();
         for (o, i) in xn.chunks_exact_mut(n_embd).zip(x.chunks_exact(n_embd)) {
             rmsnorm(o, i, &self.output_norm, c.rms_eps);
         }
+        self.prof.stop(tk, Op::FinalNorm, nl, 0, 0);
         if let Some(tp) = taps {
             tp.final_norm = xn.clone();
         }
         let (rows, first) = match at {
             LogitsAt::All => (t, 0),
             LogitsAt::Last => (1, t - 1),
-            LogitsAt::None => return Ok(Vec::new()),
+            LogitsAt::None => {
+                self.prof.token_done(call);
+                return Ok(Vec::new());
+            }
         };
+        let tk = self.prof.start();
         let head = self.output.as_ref().unwrap_or(&self.embd);
         let mut logits = vec![0f32; rows * c.vocab];
         self.matmul(
@@ -215,6 +268,9 @@ impl Model {
             rows,
             &mut logits,
         );
+        let o = 2 * (head.rows * head.cols * rows) as u64;
+        self.prof.stop(tk, Op::Head, nl, mb(head), o);
+        self.prof.token_done(call);
         Ok(logits)
     }
 
