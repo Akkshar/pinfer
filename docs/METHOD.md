@@ -143,8 +143,9 @@ hand.
 These are computed by the table script on the benchmark kernel:
 - membw read, T=1, largest size ≥ 256 MiB: within ±15 % of 13.8 GB/s.
 - peakops sdot, T=1: ≥ 95 % of 153.6 GOP/s per core.
-- Qwen3-0.6B Q4_0 tg128, best cell: within ±25 % of ~25 tok/s. This is a
-  sanity check only.
+- Qwen3-0.6B Q4_0 tg128, best cell: within ±25 % of 32.3 tok/s. This is a
+  sanity check only. The table script reads this line; until 2026-12-21 the
+  anchor was ~25 tok/s (see below).
 
 **Correction to the sanity anchor (2026-12-21, user: "Accept both").** The
 ~25 tok/s anchor came from a different setup: Qwen3-0.6B **Q4_K_M** at 4
@@ -168,8 +169,7 @@ membw's T=1 read figure and 9 % above its T=2 figure (13.17 GB/s). So membw's
 read kernel is close to the DRAM limit but not exactly at it, and the M9
 roofline should use whichever is higher.
 
-The table script still prints the old ~25 line, and the committed
-baseline-v1 table keeps it as generated.
+The table script reads the anchor from the done-test line above.
 
 ## 6. Accuracy gates against llama.cpp (v2, 2026-12-20)
 

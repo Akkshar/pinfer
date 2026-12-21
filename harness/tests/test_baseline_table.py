@@ -114,8 +114,8 @@ def test_build_writes_csv_and_md_with_pilot_banner_and_done_checks(tmp_path, run
     assert "membw read T=1 512 MiB: 13.60 GB/s" in md and "PASS" in md
     assert "peakops sdot T=1: 153.4 GOP/s per core" in md
     assert "not checked: no end-of-session ceilings" in md
-    # Best tg for 0.6B Q4_0 is pthread at 25.5 tok/s: within ±25 % of 25.
-    assert "25.5 tok/s vs ~25.0" in md
+    # Best tg for 0.6B Q4_0 is pthread at 25.5 tok/s: within ±25 % of 32.3 (24.2-40.4).
+    assert "25.5 tok/s vs ~32.3 ±25% (sanity, METHOD.md §5) → PASS" in md
     assert "| tg128 | 2 | 11.50 [10.75–12.25] (4) | 25.50 [24.75–26.25] (4) | llama-pthread |" in md
 
 
@@ -152,3 +152,13 @@ def test_ceiling_drift_flags_over_3_percent():
             m("s02-start-membw.jsonl", 13.8)]
     out = bt.ceiling_drift(ceil)
     assert out == ["s01 membw read T=1 512 MiB: 13.80 → 13.00 (-5.8%)"]
+
+
+def test_tg_anchor_reads_method_md(tmp_path):
+    assert bt.tg_anchor() == (32.3, 0.25)
+    doc = tmp_path / "METHOD.md"
+    doc.write_text("- Qwen3-0.6B Q4_0 tg128, best cell: within ±10 % of 40 tok/s.\n", encoding="utf-8")
+    assert bt.tg_anchor(doc) == (40.0, 0.10)
+    doc.write_text("nothing here\n", encoding="utf-8")
+    with pytest.raises(ValueError):
+        bt.tg_anchor(doc)

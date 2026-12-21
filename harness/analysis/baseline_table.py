@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import re
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -32,7 +33,16 @@ SEED = 20261225
 # W2 done test (PLAN.md §6.1).
 MEMBW_READ_1T = (13.8, 0.15)
 SDOT_PER_CORE = (153.6, 0.95)
-TG_0P6B_Q4_0 = (25.0, 0.25)
+METHOD_MD = Path(__file__).resolve().parents[2] / "docs" / "METHOD.md"
+TG_ANCHOR_RE = re.compile(r"Qwen3-0\.6B Q4_0 tg128, best cell: within ±(\d+) % of ([\d.]+) tok/s")
+
+
+def tg_anchor(method_md: Path = METHOD_MD) -> tuple[float, float]:
+    """The 0.6B Q4_0 tg sanity anchor (tok/s, tolerance), read from METHOD.md §5."""
+    m = TG_ANCHOR_RE.search(method_md.read_text(encoding="utf-8"))
+    if not m:
+        raise ValueError(f"no 0.6B Q4_0 tg anchor line in {method_md}")
+    return float(m.group(2)), int(m.group(1)) / 100
 
 
 def load_jsonl(path: Path) -> list[dict]:
@@ -239,11 +249,11 @@ def done_checks(rows: list[dict], membw: dict, peak: dict) -> list[str]:
     tg = [r for r in rows if r["model"] == "qwen3-0.6b-q4_0" and r["test"] == "tg128" and "median_ts" in r]
     if tg:
         best = max(tg, key=lambda r: r["median_ts"])
-        ref, tol = TG_0P6B_Q4_0
+        ref, tol = tg_anchor()
         ok = abs(best["median_ts"] - ref) <= tol * ref
         out.append(
             f"Qwen3-0.6B Q4_0 {best['test']} best ({best['engine']}, T={best['threads']}): "
-            f"{best['median_ts']:.1f} tok/s vs ~{ref} ±{tol:.0%} (sanity) → {'PASS' if ok else 'FAIL'}"
+            f"{best['median_ts']:.1f} tok/s vs ~{ref} ±{tol:.0%} (sanity, METHOD.md §5) → {'PASS' if ok else 'FAIL'}"
         )
     else:
         out.append("Qwen3-0.6B Q4_0 tg128: no data")
