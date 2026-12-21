@@ -119,6 +119,24 @@ hand.
 - Ceilings: membw GB/s (1e9 bytes/s, STREAM byte counting) and peakops GOP/s,
   each the median of the session start and end measurements. A > 3 % change
   between start and end flags the campaign.
+- **baseline-v1: flagged and accepted (2026-12-21, user: "Accept both").**
+  Seven membw cells moved more than 3 % between the start and end of s02:
+  - copy and triad at 1 MiB, T=1–2, by 5–8 %;
+  - read at 1 MiB, T=3, by +3.2 %;
+  - copy and triad at 512 MiB, T=4, by −3.3 % and +3.6 %.
+
+  The flag was accepted as measurement noise, not drift, for three reasons:
+  1. **No trend.** The same cells move just as much, in both directions,
+     between s01 start and s02 start (17 h apart, same boot).
+  2. **Known noisy size.** 1 MiB per thread is past the 512 KiB private L2 and
+     inside the 2 MiB shared L3, where small placement changes move the result.
+  3. **The ceilings and the benchmark held.**
+     - Read at 512 MiB moved ≤ 2.5 % within s02 at every T, and peakops
+       ≤ 0.46 %.
+     - 63 of the 64 benchmark cells have s01 and s02 medians within 1 %. The
+       largest gap is −1.44 %, in the noisy 1.7B Q8_0 pp512 T=4 cell.
+
+  The flag stays printed in `data/derived/baseline-v1/baseline.md`.
 
 ## 5. W2 done test (PLAN.md §6.1)
 
@@ -127,6 +145,31 @@ These are computed by the table script on the benchmark kernel:
 - peakops sdot, T=1: ≥ 95 % of 153.6 GOP/s per core.
 - Qwen3-0.6B Q4_0 tg128, best cell: within ±25 % of ~25 tok/s. This is a
   sanity check only.
+
+**Correction to the sanity anchor (2026-12-21, user: "Accept both").** The
+~25 tok/s anchor came from a different setup: Qwen3-0.6B **Q4_K_M** at 4
+threads, on another board, build and cooling (PLAN.md §2, syaffers).
+
+The corrected estimate comes from the DRAM read limit:
+- **Bytes per token.** Decode reads every weight once per token. Qwen3-0.6B
+  ties its output head to the embedding, so the head reads the whole embedding
+  matrix too. Bytes per token are therefore about the file size:
+  428,976,256 B (`campaigns/baseline-v1.toml`, sha256-checked at each session
+  start). The KV cache adds at most ~1.7 % at depth ≤ 128.
+- **Estimate.** membw read, T=1, 512 MiB is 13.85 GB/s, so the estimate is
+  13.85 / 0.429 = **32.3 tok/s**.
+
+baseline-v1 measured **33.4 tok/s** (llama-pthread, T=2, median of 10), 3 %
+above the estimate and well inside ±25 %. The closest published anchor agrees:
+Qwen2.5-0.5B Q4_0 reaches 33.8 tok/s at 2 threads (disc #30069).
+
+The implied bandwidth is 33.4 × 0.429 GB = 14.3 GB/s. That is 3 % above
+membw's T=1 read figure and 9 % above its T=2 figure (13.17 GB/s). So membw's
+read kernel is close to the DRAM limit but not exactly at it, and the M9
+roofline should use whichever is higher.
+
+The table script still prints the old ~25 line, and the committed
+baseline-v1 table keeps it as generated.
 
 ## 6. Accuracy gates against llama.cpp (v2, 2026-12-20)
 
