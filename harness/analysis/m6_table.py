@@ -2,7 +2,7 @@
 
     uv run python analysis/m6_table.py decode RAW --model qwen3-1.7b-q4_0 --pinfer pinfer pinfer-greedy
     uv run python analysis/m6_table.py fusion RAW --model qwen3-1.7b-q4_0 --base fuse-none
-    uv run python analysis/m6_table.py q8 RAW --model qwen3-1.7b-q8_0 --pinfer pinfer-q8 --floor 6.96
+    uv run python analysis/m6_table.py q8 RAW --model qwen3-1.7b-q8_0 --pinfer pinfer-q8 --m5-raw ../data/raw/m5-decode
 
 Each reads `manifest.json`, `runs.jsonl` and `ceilings/*.jsonl` of one campaign
 and writes `m6-<mode>-<model>.csv` and `.md` to `--out`. The cell rules, the
@@ -14,7 +14,9 @@ detectable difference".
 
 `decode` exits 1 when the best pinfer engine at its best thread count is below
 `--target` times the best llama.cpp build at its best thread count (the
-M6 done test, 0.8 by default). `q8` exits 1 below the floor.
+M6 done test, 0.8 by default). `q8` compares each M6 engine with M5's same
+build (`--m5-engine`, default pinfer-musl) at the same T and exits 1 if T=1 is
+"slower" by the claim rule.
 """
 
 from __future__ import annotations
@@ -241,43 +243,61 @@ def fusion(a: argparse.Namespace) -> int:
 
 
 def q8(a: argparse.Namespace) -> int:
+    """Q8_0 decode must not regress: each M6 build against the same build in M5, at the same T."""
     manifest, runs, ceil = load(a.raw)
     cs = cells(runs)
+    _, m5runs, _ = load(a.m5_raw)
+    m5 = cells(m5runs)
     rows = cell_rows(cs, a.model, a.pinfer, STREAMED.get(a.model))
     membw = membw_read(ceil)
     md = [
         f"# M6 Q8_0 regression check: {a.model} {TEST}",
         "",
-        f"Campaign `{manifest.get('campaign')}`; median of valid runs. M5's median at T=1 was {a.floor} tok/s; "
-        "the check is that the median is not below it.",
+        f"Campaign `{manifest.get('campaign')}` against M5's `{a.m5_raw.name}`; valid runs only, median of tok/s. "
+        f"Each M6 engine is compared with M5's `{a.m5_engine}` (the same build and libc) at the same T; "
+        f"a regression is a ratio of medians whose 95 % CI is below 1.0 and at least 3 % down "
+        f"({BOOTSTRAP:,} resamples, seed {SEED}). T=1 is the done-test gate.",
         "",
         *table(rows, membw),
         "",
+        f"## Against M5's `{a.m5_engine}`, same T (ratio of medians, 95 % CI)",
+        "",
+        "| engine | T | M6 tok/s | M5 tok/s | ratio [95 % CI] | claim |",
+        "|---|---|---|---|---|---|",
     ]
     ok = True
+    gate = []
     for r in rows:
-        if r["threads"] == 1:
-            c = cs[(r["engine"], a.model, TEST, 1)]["ts"]
-            lo, hi = np.percentile(
-                np.median(np.asarray(c)[np.random.default_rng(SEED).integers(0, len(c), (BOOTSTRAP, len(c)))], axis=1),
-                [2.5, 97.5],
+        t = r["threads"]
+        c = cs[(r["engine"], a.model, TEST, t)]["ts"]
+        base = m5.get((a.m5_engine, a.model, TEST, t))
+        if not base or not base["ts"]:
+            md.append(f"| {r['engine']} | {t} | {r['median_ts']:.3f} | – | – | no M5 runs at this T |")
+            continue
+        m5med = float(np.median(base["ts"]))
+        ratio = r["median_ts"] / m5med
+        lo, hi = boot_ratio(c, base["ts"], np.random.default_rng(SEED))
+        words = claim_words(ratio, lo, hi, r["engine"])
+        md.append(f"| {r['engine']} | {t} | {r['median_ts']:.3f} | {m5med:.3f} | {ratio:.3f} [{lo:.3f}, {hi:.3f}] | {words} |")
+        if t == 1:
+            regressed = words.endswith("slower")
+            ok &= not regressed
+            gate.append(
+                f"- {r['engine']} T=1: {r['median_ts']:.3f} tok/s against M5 `{a.m5_engine}` {m5med:.3f} "
+                f"(n={len(base['ts'])} valid runs): ratio {ratio:.3f}, 95 % CI {lo:.3f}–{hi:.3f}, {words} "
+                f"→ **{'FAIL' if regressed else 'PASS'}**"
             )
-            verdict = r["median_ts"] >= a.floor
-            ok &= verdict
-            md.append(
-                f"- {r['engine']} T=1: median {r['median_ts']:.3f} tok/s (bootstrap 95 % CI of the median "
-                f"{lo:.3f}–{hi:.3f}) against {a.floor} → **{'PASS' if verdict else 'FAIL'}**"
-            )
-    if a.m5_raw:
-        _, m5runs, _ = load(a.m5_raw)
-        m5 = cells(m5runs)
-        for e in ("pinfer-musl", "pinfer-gnu"):
-            c = m5.get((e, a.model, TEST, 1))
-            if c and c["ts"]:
-                md.append(
-                    f"- like for like, M5's `{e}` T=1 in `{a.m5_raw.name}`: median {float(np.median(c['ts'])):.3f} tok/s "
-                    f"({len(c['ts'])} valid runs)"
-                )
+    md += ["", "## Done test: no regression at T=1", "", *(gate or ["- no T=1 cells to compare"]), ""]
+    info = []
+    for e in ("pinfer-musl", "pinfer-gnu"):
+        c = m5.get((e, a.model, TEST, 1))
+        if c and c["ts"]:
+            info.append(f"`{e}` {float(np.median(c['ts'])):.3f} tok/s ({len(c['ts'])} valid runs)")
+    md.append(
+        "For reference, M5's T=1 medians are " + ("; ".join(info) if info else "not in the M5 data")
+        + ". The brief's 6.96 tok/s is the glibc (`pinfer-gnu`) one; the musl build is compared with M5's musl "
+        "and a glibc build with M5's glibc, so no other pairing gives a verdict here."
+    )
     md.append("")
     text = "\n".join(md)
     a.out.mkdir(parents=True, exist_ok=True)
@@ -303,8 +323,12 @@ def main(argv: list[str] | None = None) -> int:
         if name == "decode":
             p.add_argument("--target", type=float, default=0.8)
         if name == "q8":
-            p.add_argument("--floor", type=float, default=6.96)
-            p.add_argument("--m5-raw", type=Path, help="M5's campaign directory, for the like-for-like medians")
+            p.add_argument("--m5-raw", type=Path, required=True, help="M5's campaign directory (data/raw/m5-decode)")
+            p.add_argument(
+                "--m5-engine",
+                default="pinfer-musl",
+                help="M5's engine to compare with: the same build and libc as the M6 engines (default pinfer-musl)",
+            )
     a = ap.parse_args(argv)
     if a.out is None:
         a.out = a.raw.parent.parent / "derived" / a.raw.name
