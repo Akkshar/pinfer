@@ -349,3 +349,61 @@ fn panels_hold_the_q8_0_rows() {
         }
     }
 }
+
+/// Proptest (fixed seed, so the host, QEMU and the Pi run the same cases):
+/// on random ragged shapes, contents and blockings, the dispatched GEMM
+/// (NEON on aarch64, the scalar tile under `PINFER_ISA=scalar`) equals the
+/// scalar GEMV-order reference bit for bit.
+#[test]
+fn proptest_gemm_equals_the_scalar_reference_on_ragged_shapes() {
+    use proptest::prelude::*;
+    use proptest::test_runner::{RngAlgorithm, TestRng, TestRunner};
+    let config = ProptestConfig {
+        cases: 96,
+        failure_persistence: None,
+        ..ProptestConfig::default()
+    };
+    let mut runner =
+        TestRunner::new_with_rng(config, TestRng::deterministic_rng(RngAlgorithm::ChaCha));
+    let case = (
+        prop_oneof![Just(Kind::Q8), Just(Kind::Q4)],
+        1usize..=21,
+        1usize..=9,
+        1usize..=14,
+        any::<u64>(),
+        (1usize..=3, 1usize..=2, 1usize..=20, 1usize..=10),
+    );
+    runner
+        .run(&case, |(kind, rows, nb, tokens, seed, (gm, pn, nc, kc))| {
+            let mut rng = Rng(seed | 1);
+            let cols = nb * QK;
+            let stored = stored_rows(&mut rng, kind, rows, nb);
+            let groups = pack_groups(kind, &stored, nb);
+            let x: Vec<f32> = (0..tokens * cols).map(|_| rng.act()).collect();
+            let want = reference(kind, &groups, rows, &x, cols);
+            let mut panels = Panels::new(tokens, cols);
+            panels.quantize(&x);
+            let get = |i: usize| (&groups[i].0[..], &groups[i].1[..]);
+            let w = Weights {
+                kind,
+                rows,
+                blocks: nb,
+                group: &get,
+            };
+            let blk = Blocking { gm, pn, nc, kc };
+            let mut out = vec![f32::NAN; tokens * rows];
+            gemm(&w, &panels, &mut out, &blk);
+            prop_assert_eq!(
+                bits(&out),
+                bits(&want),
+                "{:?} {}x{} t={} {:?}",
+                kind,
+                rows,
+                cols,
+                tokens,
+                blk
+            );
+            Ok(())
+        })
+        .unwrap();
+}
