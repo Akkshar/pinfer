@@ -1,0 +1,69 @@
+# M7 0.6B table: Qwen3-0.6B Q8_0 and Q4_0 pp512, pinfer against both llama.cpp b13385 builds,
+# interleaved, T=1..4. No gate; reported beside the 1.7B done test.
+[campaign]
+name = "m7-prefill-06b"
+kind = "results"
+description = "pinfer (prefill GEMM) and llama.cpp b13385 (OpenMP, pthread), Qwen3-0.6B Q8_0 and Q4_0, pp512, T=1..4, N=3 interleaved (table only)"
+n = 3
+order_seed = 20270302
+expect_kernel = "6.12.105-lab+"
+max_block_minutes = 120
+run_timeout_s = 900
+max_attempts = 3
+session_warmups = 1
+
+[gates]
+max_temp_c = 75.0
+start_temp_c = 55.0
+cooldown_cap_s = 600
+canary_min_ghz = 2.35
+min_sample_clock_ghz = 2.35
+max_busy_cpus = 0.5
+max_proc_pct = 5.0
+busy_window_s = 2.0
+busy_wait_cap_s = 60
+
+[matrix]
+threads = [1, 2, 3, 4]
+tests = ["pp512"]
+cpusets = { "1" = [3], "2" = [2, 3], "3" = [1, 2, 3], "4" = [0, 1, 2, 3] }
+
+[[engine]]
+name = "llama-default"
+kind = "llama-bench"
+bin = "~/pi-infer/llama.cpp/build-default/bin/llama-bench"
+build = "llama.cpp b13385, OpenMP (default), GGML_NATIVE=ON, Release; pi/build-llama.sh"
+pinning = "omp"
+env = { OMP_PROC_BIND = "close", OMP_PLACES = "cores" }
+args = ["-fa", "on", "-ctk", "f16", "-ctv", "f16", "-b", "2048", "-ub", "512", "-r", "1"]
+
+[[engine]]
+name = "llama-pthread"
+kind = "llama-bench"
+bin = "~/pi-infer/llama.cpp/build-pthread/bin/llama-bench"
+build = "llama.cpp b13385, GGML_OPENMP=OFF (pthread), GGML_NATIVE=ON, Release; pi/build-llama.sh"
+pinning = "cpumask"
+args = ["-fa", "on", "-ctk", "f16", "-ctv", "f16", "-b", "2048", "-ub", "512", "-r", "1"]
+
+# pinfer: prefill on the GEMM (default tile and blocking, METHOD.md section 8), all fusions
+[[engine]]
+name = "pinfer"
+kind = "llama-bench"
+bin = "~/pi-infer/m7/pinfer-musl-bench"
+build = "pinfer (branch m7-prefill-gemm), aarch64-unknown-linux-musl, target-cpu=cortex-a76, release"
+pinning = "omp"
+args = ["-r", "1", "--fuse", "all"]
+
+[[model]]
+name = "qwen3-0.6b-q8_0"
+file = "~/pi-infer/models/qwen3-0.6b-q8_0.gguf"
+sha256 = "4866b9f48947883b30022617755034b83bb851e23e51221a63f24c6761d5ec79"
+size = 804759680
+quant = "Q8_0"
+
+[[model]]
+name = "qwen3-0.6b-q4_0"
+file = "~/pi-infer/models/qwen3-0.6b-q4_0.gguf"
+sha256 = "56bc06107c31c0c2d3f8b8a23a86ae97ff67825511772826ad0eef3d057d66c0"
+size = 428976256
+quant = "Q4_0"
