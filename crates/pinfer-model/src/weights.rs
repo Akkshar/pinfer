@@ -13,7 +13,8 @@ use pinfer_pool::Pool;
 use crate::cache::{KvCache, KvType};
 use crate::config::{ModelConfig, shape};
 use crate::error::{Error, Result};
-use crate::packed::Packed;
+use crate::fusion::Fusions;
+use crate::packed::{Kind, Packed, Part, ROWS};
 
 /// Where the tensor bytes live.
 pub(crate) enum Source {
@@ -50,6 +51,11 @@ pub(crate) struct Mat {
     /// Index into [`Model::packed`] once [`Model::repack`] has moved the
     /// matrix out of the source.
     pub packed: Option<usize>,
+    /// Where the matrix starts inside that array, in groups of four rows,
+    /// and the distance between its consecutive groups (more than 1 when
+    /// groups of other matrices are interleaved with its own).
+    pub group0: usize,
+    pub gstride: usize,
 }
 
 pub(crate) struct Layer {
@@ -64,6 +70,10 @@ pub(crate) struct Layer {
     pub w_gate: Mat,
     pub w_up: Mat,
     pub w_down: Mat,
+    /// `wq`, `wk` and `wv` are consecutive groups of one packed array.
+    pub fused_qkv: bool,
+    /// `w_gate` and `w_up` alternate group by group in one packed array.
+    pub fused_gate_up: bool,
 }
 
 /// How the forward pass does its arithmetic.
@@ -95,6 +105,7 @@ pub struct Model {
     /// Products smaller than this many multiply-adds run on one thread.
     pub(crate) par_min_macs: usize,
     pub(crate) numerics: Numerics,
+    pub(crate) fusions: Fusions,
 }
 
 impl Model {
@@ -139,10 +150,59 @@ impl Model {
         self.pool = Pool::new(self.threads, self.pin);
     }
 
-    /// Copy every Q8_0 matrix into anonymous memory in the four-row layout
-    /// the Q8_0 kernel reads. If no matrix is left in the source, the file
-    /// mapping (or buffer) is released. Results do not change.
+    /// Copy every Q8_0 and Q4_0 matrix into anonymous memory in the
+    /// four-row layout its kernel reads. If no matrix is left in the source,
+    /// the file mapping (or buffer) is released. Results do not change.
     pub fn repack(&mut self) -> Result<()> {
+        self.repack_with(Fusions::NONE)
+    }
+
+    /// [`Model::repack`], with the weight layouts the fusions in `f` want:
+    /// `qkv` stores Q, K and V as consecutive groups of one array and
+    /// `gate_up` interleaves the gate and up groups. A matrix that does not
+    /// qualify (other type, not a multiple of four rows) stays as it is.
+    /// All fusions are recorded and available to the decode path; those that
+    /// need a layout only apply when the layout was made.
+    pub fn repack_with(&mut self, f: Fusions) -> Result<()> {
+        self.fusions = f;
+        let src = self.src.bytes();
+        for ly in &mut self.layers {
+            if f.qkv && !ly.fused_qkv && fusable(&[&ly.wq, &ly.wk, &ly.wv]) {
+                let ms = [&mut ly.wq, &mut ly.wk, &mut ly.wv];
+                let parts = ms.each_ref().map(|m| Part {
+                    stored: &src[m.start..m.end],
+                    rows: m.rows,
+                });
+                let packed = Packed::build(ms[0].ty, ms[0].row_bytes, &parts, 1)?;
+                self.packed.push(packed);
+                let idx = self.packed.len() - 1;
+                let mut g0 = 0;
+                for m in ms {
+                    m.packed = Some(idx);
+                    m.group0 = g0;
+                    g0 += m.rows / ROWS;
+                }
+                ly.fused_qkv = true;
+            }
+            if f.gate_up && !ly.fused_gate_up && fusable(&[&ly.w_gate, &ly.w_up]) {
+                let ms = [&mut ly.w_gate, &mut ly.w_up];
+                let parts = ms.each_ref().map(|m| Part {
+                    stored: &src[m.start..m.end],
+                    rows: m.rows,
+                });
+                if ms[0].rows == ms[1].rows {
+                    let packed = Packed::build(ms[0].ty, ms[0].row_bytes, &parts, 2)?;
+                    self.packed.push(packed);
+                    let idx = self.packed.len() - 1;
+                    for (i, m) in ms.into_iter().enumerate() {
+                        m.packed = Some(idx);
+                        m.group0 = i;
+                        m.gstride = 2;
+                    }
+                    ly.fused_gate_up = true;
+                }
+            }
+        }
         let mats = [&mut self.embd]
             .into_iter()
             .chain(self.output.as_mut())
@@ -162,12 +222,13 @@ impl Model {
             if m.packed.is_some() {
                 continue;
             }
-            if m.ty != GgmlType::Q8_0 {
+            if Kind::of(m.ty).is_none() {
                 all = false;
                 continue;
             }
-            let stored = &self.src.bytes()[m.start..m.end];
-            self.packed.push(Packed::new(stored, m.rows, m.row_bytes)?);
+            let stored = &src[m.start..m.end];
+            self.packed
+                .push(Packed::new(m.ty, stored, m.rows, m.row_bytes)?);
             m.packed = Some(self.packed.len() - 1);
         }
         if all {
@@ -178,6 +239,11 @@ impl Model {
             };
         }
         Ok(())
+    }
+
+    /// The fusions recorded by [`Model::repack_with`].
+    pub fn fusions(&self) -> Fusions {
+        self.fusions
     }
 
     /// Matrices held in repacked form.
@@ -239,6 +305,7 @@ impl Model {
             pin: false,
             par_min_macs: crate::forward::PAR_MIN_MACS,
             numerics: Numerics::Reference,
+            fusions: Fusions::NONE,
             cfg,
             src,
         };
@@ -290,6 +357,8 @@ impl Model {
                 w_gate: m.mat(&n("ffn_gate"), c.n_embd, c.n_ff)?,
                 w_up: m.mat(&n("ffn_up"), c.n_embd, c.n_ff)?,
                 w_down: m.mat(&n("ffn_down"), c.n_ff, c.n_embd)?,
+                fused_qkv: false,
+                fused_gate_up: false,
             };
             m.layers.push(layer);
         }
@@ -336,6 +405,8 @@ impl Model {
             cols,
             row_bytes,
             packed: None,
+            group0: 0,
+            gstride: 1,
         })
     }
 
@@ -363,7 +434,7 @@ impl Model {
     /// Where the rows of a matrix can be read from.
     pub(crate) fn rows_of(&self, m: &Mat) -> Rows<'_> {
         match m.packed {
-            Some(i) => Rows::Packed(&self.packed[i]),
+            Some(i) => Rows::Packed(&self.packed[i], m.group0, m.gstride),
             None => Rows::Stored(self.mat_bytes(m)),
         }
     }
@@ -373,7 +444,8 @@ impl Model {
 #[derive(Clone, Copy)]
 pub(crate) enum Rows<'a> {
     Stored(&'a [u8]),
-    Packed(&'a Packed),
+    /// The array, the matrix's first group and the distance between groups.
+    Packed(&'a Packed, usize, usize),
 }
 
 impl<'a> Rows<'a> {
@@ -385,12 +457,24 @@ impl<'a> Rows<'a> {
     {
         match self {
             Rows::Stored(bytes) => &bytes[r * row_bytes..(r + 1) * row_bytes],
-            Rows::Packed(p) => {
-                p.row(r, buf);
+            Rows::Packed(p, g0, stride) => {
+                p.row_in(r, g0, stride, buf);
                 buf
             }
         }
     }
+}
+
+/// Whether these not yet repacked matrices can share one packed array: the
+/// same repackable type and row length, and whole groups of rows.
+fn fusable(ms: &[&Mat]) -> bool {
+    ms.iter().all(|m| {
+        m.packed.is_none()
+            && Kind::of(m.ty).is_some()
+            && m.ty == ms[0].ty
+            && m.row_bytes == ms[0].row_bytes
+            && m.rows.is_multiple_of(ROWS)
+    })
 }
 
 fn placeholder() -> Mat {
@@ -402,5 +486,7 @@ fn placeholder() -> Mat {
         cols: 0,
         row_bytes: 0,
         packed: None,
+        group0: 0,
+        gstride: 1,
     }
 }

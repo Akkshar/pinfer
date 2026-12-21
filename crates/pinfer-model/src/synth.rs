@@ -1,13 +1,13 @@
-//! A synthetic repacked matrix, to measure the Q8_0 kernel's throughput on
-//! its own, through the same code and thread pool as the forward pass.
+//! A synthetic repacked matrix, to measure the Q8_0 or Q4_0 kernel's
+//! throughput on its own, through the same code and thread pool as the forward pass.
 
 use pinfer_gguf::GgmlType;
-use pinfer_kernels::quant::{Q8_0_BYTES, QK};
+use pinfer_kernels::quant::QK;
 use pinfer_pool::Pool;
 
 use crate::error::{Error, Result};
 use crate::forward::matmul_packed;
-use crate::packed::Packed;
+use crate::packed::{Kind, Packed};
 use crate::weights::Mat;
 
 /// `rows × cols` random Q8_0 weights, repacked, and the threads to multiply
@@ -19,36 +19,45 @@ pub struct SyntheticGemv {
 }
 
 impl SyntheticGemv {
-    /// `cols` must be a positive multiple of 32 and `rows` positive.
-    pub fn new(rows: usize, cols: usize) -> Result<SyntheticGemv> {
+    /// `ty` must be Q8_0 or Q4_0, `cols` a positive multiple of 32 and
+    /// `rows` positive.
+    pub fn new(ty: GgmlType, rows: usize, cols: usize) -> Result<SyntheticGemv> {
+        let Some(kind) = Kind::of(ty) else {
+            return Err(Error::BadConfig(format!(
+                "a synthetic matrix is Q8_0 or Q4_0, not {ty}"
+            )));
+        };
         if rows == 0 || cols == 0 || !cols.is_multiple_of(QK) {
             return Err(Error::BadConfig(format!(
                 "a synthetic matrix needs rows > 0 and cols a multiple of {QK}, got {rows} x {cols}"
             )));
         }
-        let row_bytes = cols / QK * Q8_0_BYTES;
+        let block_bytes = kind.stored_bytes();
+        let row_bytes = cols / QK * block_bytes;
         let mut state = 0x2545_f491_4f6c_dd1du64;
         let mut stored = vec![0u8; rows * row_bytes];
-        for block in stored.as_chunks_mut::<Q8_0_BYTES>().0 {
+        for block in stored.chunks_exact_mut(block_bytes) {
             // fp16 0x211F is about 0.01, a typical weight scale.
             block[..2].copy_from_slice(&0x211Fu16.to_le_bytes());
-            for q in block[2..].as_chunks_mut::<8>().0 {
+            for q in block[2..].chunks_exact_mut(2) {
                 state ^= state << 13;
                 state ^= state >> 7;
                 state ^= state << 17;
-                *q = state.to_le_bytes();
+                q.copy_from_slice(&state.to_le_bytes()[..2]);
             }
         }
         Ok(SyntheticGemv {
-            packed: Packed::new(&stored, rows, row_bytes)?,
+            packed: Packed::new(ty, &stored, rows, row_bytes)?,
             mat: Mat {
                 start: 0,
                 end: 0,
-                ty: GgmlType::Q8_0,
+                ty,
                 rows,
                 cols,
                 row_bytes,
                 packed: Some(0),
+                group0: 0,
+                gstride: 1,
             },
             pool: Pool::new(1, false),
         })

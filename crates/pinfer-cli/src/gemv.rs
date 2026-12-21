@@ -1,9 +1,10 @@
-//! `pinfer gemv`: weight bytes per second of the Q8_0 matrix-vector kernel,
+//! `pinfer gemv`: weight bytes per second of the Q8_0 or Q4_0 matrix-vector kernel,
 //! to set against the memory read bandwidth (`tools/membw`).
 
 use std::hint::black_box;
 use std::time::{Duration, Instant};
 
+use pinfer_gguf::GgmlType;
 use pinfer_model::SyntheticGemv;
 use serde_json::json;
 
@@ -11,6 +12,9 @@ use crate::common::{self, BoxError};
 
 #[derive(clap::Args)]
 pub struct Args {
+    /// Weight type: q8_0 or q4_0.
+    #[arg(long, value_parser = parse_ty, default_value = "q8_0")]
+    ty: GgmlType,
     /// Matrix rows. The default shape is Qwen3-1.7B's output head.
     #[arg(long, default_value_t = 151_936)]
     rows: usize,
@@ -31,11 +35,19 @@ pub struct Args {
     no_pin: bool,
 }
 
+fn parse_ty(s: &str) -> Result<GgmlType, String> {
+    match s {
+        "q8_0" => Ok(GgmlType::Q8_0),
+        "q4_0" => Ok(GgmlType::Q4_0),
+        other => Err(format!("expected q8_0 or q4_0, got {other:?}")),
+    }
+}
+
 pub fn run(a: &Args) -> Result<(), BoxError> {
     if a.reps == 0 {
         return Err("-r must be at least 1".into());
     }
-    let mut w = SyntheticGemv::new(a.rows, a.cols)?;
+    let mut w = SyntheticGemv::new(a.ty, a.rows, a.cols)?;
     let x: Vec<f32> = (0..a.cols).map(|i| (i % 17) as f32 * 0.25 - 2.0).collect();
     let mut y = vec![0f32; a.rows];
     let threads = if a.threads.is_empty() {
@@ -65,6 +77,7 @@ pub fn run(a: &Args) -> Result<(), BoxError> {
                 "tool": "pinfer gemv",
                 "version": env!("CARGO_PKG_VERSION"),
                 "isa": pinfer_kernels::active_isa().to_string(),
+                "ty": a.ty.to_string(),
                 "rows": a.rows,
                 "cols": a.cols,
                 "weight_bytes": w.weight_bytes(),

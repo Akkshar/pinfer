@@ -10,14 +10,14 @@
 //! whatever the batch size or thread count.
 
 use pinfer_gguf::{GgmlType, dequantize};
-use pinfer_kernels::q8x4::{self, ROWS};
 use pinfer_kernels::quant::{QK, quantize_row_q8_0, vec_dot_q4_0_q8_0, vec_dot_q8_0_q8_0};
+use pinfer_kernels::{q4x4, q8x4};
 use pinfer_pool::Pool;
 
 use crate::cache::{KvCache, KvElem, KvLayer};
 use crate::error::{Error, Result};
 use crate::ops::{RopeTable, dot, rmsnorm, rmsnorm_inplace, rope, silu, softmax};
-use crate::packed::Packed;
+use crate::packed::{Kind, Packed, ROWS};
 use crate::weights::{Mat, Model, Numerics, Rows};
 
 /// Weight rows dequantised at a time; they stay in L2 while every token
@@ -395,7 +395,65 @@ fn matmul_q(
     transpose(&tmp, t, out);
 }
 
-/// [`matmul_q`] over a repacked Q8_0 matrix: four weight rows at a time.
+/// Activations quantised to Q8_0 for the integer kernels: scales and quants
+/// of `t` rows of `cols` values. `d16` holds the scales divided by 16 (exact),
+/// which is what the Q4_0 kernel multiplies with.
+pub(crate) struct Acts {
+    pub d: Vec<f32>,
+    pub d16: Vec<f32>,
+    pub q: Vec<i8>,
+    pub cols: usize,
+}
+
+impl Acts {
+    pub(crate) fn zeroed(t: usize, cols: usize) -> Acts {
+        Acts {
+            d: vec![0f32; t * (cols / QK)],
+            d16: vec![0f32; t * (cols / QK)],
+            q: vec![0i8; t * cols],
+            cols,
+        }
+    }
+
+    pub(crate) fn quantize(x: &[f32], t: usize, cols: usize) -> Acts {
+        let mut a = Acts::zeroed(t, cols);
+        let nb = cols / QK;
+        for ti in 0..t {
+            quantize_row_q8_0(
+                &x[ti * cols..(ti + 1) * cols],
+                &mut a.d[ti * nb..(ti + 1) * nb],
+                &mut a.q[ti * cols..(ti + 1) * cols],
+            );
+        }
+        q4x4::scale_act(&a.d, &mut a.d16);
+        a
+    }
+
+    /// Scales (the ones `kind` reads) and quants of row `ti`.
+    #[inline]
+    pub(crate) fn row(&self, ti: usize, kind: Kind) -> (&[f32], &[i8]) {
+        let nb = self.cols / QK;
+        let d = match kind {
+            Kind::Q8 => &self.d,
+            Kind::Q4 => &self.d16,
+        };
+        (
+            &d[ti * nb..(ti + 1) * nb],
+            &self.q[ti * self.cols..(ti + 1) * self.cols],
+        )
+    }
+}
+
+/// Four rows of one group dotted with one activation row.
+#[inline]
+pub(crate) fn dot4(kind: Kind, w: &[u8], s: &[u8], d: &[f32], q: &[i8]) -> [f32; ROWS] {
+    match kind {
+        Kind::Q8 => q8x4::gemv(w, s, d, q),
+        Kind::Q4 => q4x4::gemv(w, s, d, q),
+    }
+}
+
+/// [`matmul_q`] over a repacked matrix: four weight rows at a time.
 pub(crate) fn matmul_packed(
     p: &Packed,
     m: &Mat,
@@ -405,31 +463,41 @@ pub(crate) fn matmul_packed(
     pool: &Pool,
     threads: usize,
 ) {
-    let (rows, cols) = (m.rows, m.cols);
-    let nb = cols / QK;
-    let (xd, xq) = quantize_inputs(x, t, cols);
-    let (xd, xq) = (&xd, &xq);
+    let acts = Acts::quantize(x, t, m.cols);
+    matmul_acts(p, m, &acts, t, out, pool, threads);
+}
+
+/// [`matmul_packed`] for activations that are already quantised.
+pub(crate) fn matmul_acts(
+    p: &Packed,
+    m: &Mat,
+    acts: &Acts,
+    t: usize,
+    out: &mut [f32],
+    pool: &Pool,
+    threads: usize,
+) {
+    let rows = m.rows;
+    let kind = p.kind();
+    let (g0, stride) = (m.group0, m.gstride);
     if t == 1 {
-        pool.par_chunks_mut(out, ROWS, threads, |g0, part| {
+        let (d, q) = acts.row(0, kind);
+        pool.par_chunks_mut(out, ROWS, threads, |first, part| {
             for (g, vals) in part.chunks_mut(ROWS).enumerate() {
-                let (w, s) = p.group(g0 + g);
-                vals.copy_from_slice(&q8x4::gemv(w, s, xd, xq)[..vals.len()]);
+                let (w, s) = p.group(g0 + (first + g) * stride);
+                vals.copy_from_slice(&dot4(kind, w, s, d, q)[..vals.len()]);
             }
         });
         return;
     }
     // `[group][t][4]`, so that threads own disjoint groups.
     let mut tmp = vec![0f32; rows.div_ceil(ROWS) * t * ROWS];
-    pool.par_chunks_mut(&mut tmp, t * ROWS, threads, |g0, part| {
+    pool.par_chunks_mut(&mut tmp, t * ROWS, threads, |first, part| {
         for (g, block) in part.chunks_exact_mut(t * ROWS).enumerate() {
-            let (w, s) = p.group(g0 + g);
+            let (w, s) = p.group(g0 + (first + g) * stride);
             for (ti, vals) in block.as_chunks_mut::<ROWS>().0.iter_mut().enumerate() {
-                *vals = q8x4::gemv(
-                    w,
-                    s,
-                    &xd[ti * nb..(ti + 1) * nb],
-                    &xq[ti * cols..(ti + 1) * cols],
-                );
+                let (d, q) = acts.row(ti, kind);
+                *vals = dot4(kind, w, s, d, q);
             }
         }
     });

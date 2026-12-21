@@ -9,7 +9,7 @@ use pinfer_gguf::{GgmlType, GgufBuilder, Value, dequantize};
 
 use crate::generate::{argmax, greedy_continue, top_k};
 use crate::ops::{RopeTable, dot, rmsnorm, rope, silu, softmax};
-use crate::{Error, KvType, LogitsAt, Model, Numerics, RopeKind, Taps};
+use crate::{Error, Fusions, KvType, LogitsAt, Model, Numerics, RopeKind, Taps};
 
 // ---------------------------------------------------------------- fixtures
 
@@ -861,45 +861,63 @@ fn prompt_and_step(m: &Model) -> (Vec<f32>, Vec<f32>) {
 }
 
 /// Repacking changes where the weights are read from, never a result: in
-/// quantised numerics (the packed kernel) and in reference numerics (rows
-/// unpacked again), for tied and untied heads, at any thread count.
+/// quantised numerics (the packed kernels) and in reference numerics (rows
+/// unpacked again), for Q8_0 and Q4_0, tied and untied heads, any thread
+/// count and any fused weight layout.
 #[test]
 fn repack_does_not_change_a_bit() {
     let untied = Tiny {
         tied: false,
         ..Tiny::qwen3()
     };
-    for t in [Tiny::qwen3(), untied, Tiny::llama()] {
-        for numerics in [Numerics::Quant, Numerics::Reference] {
-            let mut m = model(&t, 17, GgmlType::Q8_0);
-            m.set_numerics(numerics);
-            let want = prompt_and_step(&m);
-            m.repack().unwrap();
-            let matrices = 7 * t.n_layers + 1 + usize::from(!t.tied);
-            assert_eq!(m.repacked_matrices(), matrices);
-            assert!(m.src.bytes().is_empty(), "the source was not released");
-            assert_eq!(want, prompt_and_step(&m));
-            m.set_threads(3);
-            m.set_pinning(true);
-            m.par_min_macs = 0;
-            assert_eq!(want, prompt_and_step(&m));
-            // A second call has nothing left to do.
-            m.repack().unwrap();
-            assert_eq!(m.repacked_matrices(), matrices);
+    let layouts = [
+        Fusions::NONE,
+        Fusions {
+            qkv: true,
+            ..Fusions::NONE
+        },
+        Fusions {
+            gate_up: true,
+            ..Fusions::NONE
+        },
+        Fusions::ALL,
+    ];
+    for ty in [GgmlType::Q8_0, GgmlType::Q4_0] {
+        for t in [Tiny::qwen3(), untied.clone(), Tiny::llama()] {
+            for numerics in [Numerics::Quant, Numerics::Reference] {
+                for f in layouts {
+                    let mut m = model(&t, 17, ty);
+                    m.set_numerics(numerics);
+                    let want = prompt_and_step(&m);
+                    m.repack_with(f).unwrap();
+                    // A fused layout is one array for q, k, v (or gate, up).
+                    let arrays = 7 * t.n_layers + 1 + usize::from(!t.tied)
+                        - if f.qkv { 2 * t.n_layers } else { 0 }
+                        - if f.gate_up { t.n_layers } else { 0 };
+                    assert_eq!(m.repacked_matrices(), arrays, "{ty} {f}");
+                    assert!(m.src.bytes().is_empty(), "the source was not released");
+                    assert_eq!(want, prompt_and_step(&m), "{ty} {f}");
+                    m.set_threads(3);
+                    m.set_pinning(true);
+                    m.par_min_macs = 0;
+                    assert_eq!(want, prompt_and_step(&m), "{ty} {f} threads");
+                    // A second call has nothing left to do.
+                    m.repack_with(f).unwrap();
+                    assert_eq!(m.repacked_matrices(), arrays);
+                }
+            }
         }
     }
 }
 
-/// Matrices that are not Q8_0 stay in the source, which is then kept.
+/// Matrices of other types stay in the source, which is then kept.
 #[test]
 fn repack_leaves_other_types_in_the_source() {
     let t = Tiny::qwen3();
-    for ty in [GgmlType::Q4_0, GgmlType::F32] {
-        let mut m = quant_model(&t, 4, ty);
-        let want = prompt_and_step(&m);
-        m.repack().unwrap();
-        assert_eq!(m.repacked_matrices(), 0);
-        assert!(!m.src.bytes().is_empty());
-        assert_eq!(want, prompt_and_step(&m));
-    }
+    let mut m = quant_model(&t, 4, GgmlType::F32);
+    let want = prompt_and_step(&m);
+    m.repack_with(Fusions::ALL).unwrap();
+    assert_eq!(m.repacked_matrices(), 0);
+    assert!(!m.src.bytes().is_empty());
+    assert_eq!(want, prompt_and_step(&m));
 }
