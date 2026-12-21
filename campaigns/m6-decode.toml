@@ -1,0 +1,81 @@
+# M6 done test (PLAN.md §6, W8): Qwen3-1.7B Q4_0 tg128, pinfer against llama.cpp b13385,
+# interleaved in one session, T=1..4. Gate: pinfer at its best T >= 0.8 x llama.cpp at its best T.
+# `pinfer` is llama-bench semantics (logits computed, nothing sampled); `pinfer-greedy` feeds back
+# the arg-max so the streaming-top-k head applies (what a greedy sampler does).
+# Binaries: ~/pi-infer/m6/pinfer-musl with pi/pinfer-bench.sh beside it as pinfer-musl-bench.
+
+[campaign]
+name = "m6-decode"
+kind = "results"
+description = "pinfer (all fusions; plain and greedy) and llama.cpp b13385 (OpenMP, pthread), Qwen3-1.7B Q4_0, tg128, T=1..4, N=5 interleaved (milestone check; results campaigns use N=10)"
+n = 5
+order_seed = 20270205
+expect_kernel = "6.12.105-lab+"
+max_block_minutes = 120
+run_timeout_s = 900
+max_attempts = 3
+session_warmups = 1
+
+[gates]
+max_temp_c = 75.0
+start_temp_c = 55.0
+cooldown_cap_s = 600
+canary_min_ghz = 2.35
+min_sample_clock_ghz = 2.35
+max_busy_cpus = 0.5
+max_proc_pct = 5.0
+busy_window_s = 2.0
+busy_wait_cap_s = 60
+
+[matrix]
+threads = [1, 2, 3, 4]
+tests = ["tg128"]
+cpusets = { "1" = [3], "2" = [2, 3], "3" = [1, 2, 3], "4" = [0, 1, 2, 3] }
+
+[ceilings]
+membw_bin = "~/pi-infer/bin/membw"
+membw_args = ["--kernel", "read", "--threads", "1,2,3,4", "--sizes", "512m", "--reps", "5"]
+peakops_bin = "~/pi-infer/bin/peakops"
+peakops_args = ["--kernel", "all", "--threads", "1,4", "--ms", "300", "--reps", "3"]
+
+[[engine]]
+name = "llama-default"
+kind = "llama-bench"
+bin = "~/pi-infer/llama.cpp/build-default/bin/llama-bench"
+build = "llama.cpp b13385, OpenMP (default), GGML_NATIVE=ON, Release; pi/build-llama.sh"
+pinning = "omp"
+env = { OMP_PROC_BIND = "close", OMP_PLACES = "cores" }
+args = ["-fa", "on", "-ctk", "f16", "-ctv", "f16", "-b", "2048", "-ub", "512", "-r", "1"]
+
+[[engine]]
+name = "llama-pthread"
+kind = "llama-bench"
+bin = "~/pi-infer/llama.cpp/build-pthread/bin/llama-bench"
+build = "llama.cpp b13385, GGML_OPENMP=OFF (pthread), GGML_NATIVE=ON, Release; pi/build-llama.sh"
+pinning = "cpumask"
+args = ["-fa", "on", "-ctk", "f16", "-ctv", "f16", "-b", "2048", "-ub", "512", "-r", "1"]
+
+# pinfer, the fast path with the fusion set listed in the M6 notes
+[[engine]]
+name = "pinfer"
+kind = "llama-bench"
+bin = "~/pi-infer/m6/pinfer-musl-bench"
+build = "pinfer (branch m6-neon-q4-fusion), aarch64-unknown-linux-musl, target-cpu=cortex-a76, release"
+pinning = "omp"
+args = ["-r", "1", "--fuse", "all"]
+
+# same, each step feeds back the arg-max (the head fusion skips the full logits)
+[[engine]]
+name = "pinfer-greedy"
+kind = "llama-bench"
+bin = "~/pi-infer/m6/pinfer-musl-bench"
+build = "pinfer (branch m6-neon-q4-fusion), aarch64-unknown-linux-musl, target-cpu=cortex-a76, release"
+pinning = "omp"
+args = ["-r", "1", "--fuse", "all", "--greedy"]
+
+[[model]]
+name = "qwen3-1.7b-q4_0"
+file = "~/pi-infer/models/qwen3-1.7b-q4_0.gguf"
+sha256 = "537b105946889c2ca081c5c7f763649f83f65356aa0d30d0ee6efd785d889217"
+size = 1149237376
+quant = "Q4_0"

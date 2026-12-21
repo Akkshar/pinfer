@@ -98,7 +98,7 @@ enum Command {
     /// Measure prompt processing (ppN) and generation (tgN) speed as
     /// llama-bench defines them.
     Bench(BenchArgs),
-    /// Measure the Q8_0 matrix-vector kernel on a synthetic repacked matrix.
+    /// Measure the Q8_0 or Q4_0 matrix-vector kernel on a synthetic repacked matrix.
     Gemv(gemv::Args),
     /// Compare against llama.cpp.
     Eval {

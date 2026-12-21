@@ -1,0 +1,109 @@
+# M6 fusion A/B (PLAN.md §3.5): Qwen3-1.7B Q4_0 tg128 at one thread count, each fusion alone against
+# none, plus all, plus the M5 general pass (`legacy-m5`), N=10 interleaved. Every variant feeds back
+# the arg-max (`--greedy`), otherwise the head fusion has nothing to skip. The thread count is the
+# one pinfer is fastest at in the Window A measurements (see the M6 notes); T=2 until then.
+
+[campaign]
+name = "m6-fusion"
+kind = "results"
+description = "pinfer fusion A/B, Qwen3-1.7B Q4_0, tg128, greedy, one T, N=10 interleaved"
+n = 10
+order_seed = 20270207
+expect_kernel = "6.12.105-lab+"
+max_block_minutes = 120
+run_timeout_s = 900
+max_attempts = 3
+session_warmups = 1
+
+[gates]
+max_temp_c = 75.0
+start_temp_c = 55.0
+cooldown_cap_s = 600
+canary_min_ghz = 2.35
+min_sample_clock_ghz = 2.35
+max_busy_cpus = 0.5
+max_proc_pct = 5.0
+busy_window_s = 2.0
+busy_wait_cap_s = 60
+
+[matrix]
+threads = [2]
+tests = ["tg128"]
+cpusets = { "1" = [3], "2" = [2, 3], "3" = [1, 2, 3], "4" = [0, 1, 2, 3] }
+
+[ceilings]
+membw_bin = "~/pi-infer/bin/membw"
+membw_args = ["--kernel", "read", "--threads", "1,2,3,4", "--sizes", "512m", "--reps", "5"]
+peakops_bin = "~/pi-infer/bin/peakops"
+peakops_args = ["--kernel", "all", "--threads", "1,4", "--ms", "300", "--reps", "3"]
+
+[[engine]]
+name = "fuse-none"
+kind = "llama-bench"
+bin = "~/pi-infer/m6/pinfer-musl-bench"
+build = "pinfer (branch m6-neon-q4-fusion), aarch64-unknown-linux-musl, target-cpu=cortex-a76, release"
+pinning = "omp"
+args = ["-r", "1", "--greedy", "--fuse", "none"]
+
+[[engine]]
+name = "fuse-norm_quant"
+kind = "llama-bench"
+bin = "~/pi-infer/m6/pinfer-musl-bench"
+build = "pinfer (branch m6-neon-q4-fusion), aarch64-unknown-linux-musl, target-cpu=cortex-a76, release"
+pinning = "omp"
+args = ["-r", "1", "--greedy", "--fuse", "norm_quant"]
+
+[[engine]]
+name = "fuse-qkv"
+kind = "llama-bench"
+bin = "~/pi-infer/m6/pinfer-musl-bench"
+build = "pinfer (branch m6-neon-q4-fusion), aarch64-unknown-linux-musl, target-cpu=cortex-a76, release"
+pinning = "omp"
+args = ["-r", "1", "--greedy", "--fuse", "qkv"]
+
+[[engine]]
+name = "fuse-gate_up"
+kind = "llama-bench"
+bin = "~/pi-infer/m6/pinfer-musl-bench"
+build = "pinfer (branch m6-neon-q4-fusion), aarch64-unknown-linux-musl, target-cpu=cortex-a76, release"
+pinning = "omp"
+args = ["-r", "1", "--greedy", "--fuse", "gate_up"]
+
+[[engine]]
+name = "fuse-rope_kv"
+kind = "llama-bench"
+bin = "~/pi-infer/m6/pinfer-musl-bench"
+build = "pinfer (branch m6-neon-q4-fusion), aarch64-unknown-linux-musl, target-cpu=cortex-a76, release"
+pinning = "omp"
+args = ["-r", "1", "--greedy", "--fuse", "rope_kv"]
+
+[[engine]]
+name = "fuse-head"
+kind = "llama-bench"
+bin = "~/pi-infer/m6/pinfer-musl-bench"
+build = "pinfer (branch m6-neon-q4-fusion), aarch64-unknown-linux-musl, target-cpu=cortex-a76, release"
+pinning = "omp"
+args = ["-r", "1", "--greedy", "--fuse", "head"]
+
+[[engine]]
+name = "fuse-all"
+kind = "llama-bench"
+bin = "~/pi-infer/m6/pinfer-musl-bench"
+build = "pinfer (branch m6-neon-q4-fusion), aarch64-unknown-linux-musl, target-cpu=cortex-a76, release"
+pinning = "omp"
+args = ["-r", "1", "--greedy", "--fuse", "all"]
+
+[[engine]]
+name = "legacy-m5"
+kind = "llama-bench"
+bin = "~/pi-infer/m6/pinfer-musl-bench"
+build = "pinfer (branch m6-neon-q4-fusion), aarch64-unknown-linux-musl, target-cpu=cortex-a76, release"
+pinning = "omp"
+args = ["-r", "1", "--greedy", "--fuse", "none", "--no-fast"]
+
+[[model]]
+name = "qwen3-1.7b-q4_0"
+file = "~/pi-infer/models/qwen3-1.7b-q4_0.gguf"
+sha256 = "537b105946889c2ca081c5c7f763649f83f65356aa0d30d0ee6efd785d889217"
+size = 1149237376
+quant = "Q4_0"
