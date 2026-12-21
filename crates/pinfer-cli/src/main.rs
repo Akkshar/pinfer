@@ -138,6 +138,16 @@ enum EvalCommand {
         /// Write the statistics as JSON too.
         #[arg(long, value_name = "FILE")]
         json: Option<PathBuf>,
+        /// Score the tokens one at a time (single-token forward passes, the
+        /// decode path) instead of in one batch.
+        #[arg(long)]
+        stepwise: bool,
+        /// Decode fusions: none, all, or a list (see `bench --fuse`).
+        #[arg(long, value_parser = pinfer_model::Fusions::parse, default_value = "none")]
+        fuse: pinfer_model::Fusions,
+        /// Do not use the decode fast path.
+        #[arg(long)]
+        no_fast: bool,
     },
 }
 
@@ -400,6 +410,9 @@ fn main() -> ExitCode {
                     save_logits,
                     check_tokens,
                     json,
+                    stepwise,
+                    fuse,
+                    no_fast,
                 },
         }) => eval::kld(
             &file,
@@ -412,6 +425,9 @@ fn main() -> ExitCode {
                 save_logits,
                 check_tokens,
                 json,
+                stepwise,
+                fuse,
+                no_fast,
             },
         ),
     };

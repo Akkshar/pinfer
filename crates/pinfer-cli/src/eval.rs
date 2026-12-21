@@ -30,12 +30,17 @@ pub struct KldOptions {
     pub save_logits: Option<PathBuf>,
     pub check_tokens: Option<PathBuf>,
     pub json: Option<PathBuf>,
+    pub stepwise: bool,
+    pub fuse: pinfer_model::Fusions,
+    pub no_fast: bool,
 }
 
 pub fn kld(model_path: &Path, o: &KldOptions) -> Result<(), BoxError> {
     // Not pinned: several evaluations may share a machine.
     let engine = EngineArgs {
         no_pin: true,
+        fuse: o.fuse,
+        no_fast: o.no_fast,
         ..EngineArgs::default()
     };
     let model = common::load(model_path, o.threads, o.numerics, engine)?;
@@ -134,7 +139,20 @@ pub fn kld(model_path: &Path, o: &KldOptions) -> Result<(), BoxError> {
         }
         cache.clear();
         model.forward(&mut cache, &toks[..first], LogitsAt::None, None)?;
-        let logits = model.forward(&mut cache, &toks[first..], LogitsAt::All, None)?;
+        let logits = if o.stepwise {
+            let mut all = Vec::with_capacity((toks.len() - first) * vocab);
+            for t in &toks[first..] {
+                all.extend_from_slice(&model.forward(
+                    &mut cache,
+                    std::slice::from_ref(t),
+                    LogitsAt::Last,
+                    None,
+                )?);
+            }
+            all
+        } else {
+            model.forward(&mut cache, &toks[first..], LogitsAt::All, None)?
+        };
         read_records(&mut r, vocab, nrec, &mut recs)
             .map_err(|e| format!("{}: chunk {c}: {e}", o.base.display()))?;
         for i in 0..nrec {
