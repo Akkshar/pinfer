@@ -37,6 +37,13 @@ until pi-infer/bin/pi-lock status >/dev/null; do
   echo "$(ts) lock held, waiting 15 min" >>$L
   sleep 900
 done
+# Pre-flight (read-only): the fan device must exist and benchmode must be off, else
+# `pinfer-benchmode on` fails and the stages would run (or wait) in an invalid state.
+if [ ! -e /sys/class/thermal/cooling_device0/cur_state ] ||
+  ! sudo -n /usr/local/sbin/pinfer-benchmode status 2>&1 | grep -q '^benchmode: off'; then
+  echo "$(ts) GIVE UP: no fan cooling_device0, or a stale benchmode state; nothing was run" >>$L
+  exit 1
+fi
 DEADLINE=$(($(date +%s) + BUDGET_MIN * 60))
 echo "$(ts) lock free, starting; stages must end by $(date -u -d "@$DEADLINE" +%FT%TZ)" >>$L
 
@@ -48,10 +55,18 @@ campaign() {
     return
   fi
   local lap=$((LAPTOP_MS + $(date +%s%3N) - PI_MS0))
-  local log=pi-infer/logs/$n-$(stamp).log
+  local log=pi-infer/logs/$n-$(stamp).log t0
+  t0=$(date +%s)
   pi-infer/bin/pinfer-lab campaign run "pi-infer/campaigns/$n.toml" --spec-git "${GIT[$n]}" \
     --spec-blob-sha256 "${BLOB[$n]}" --laptop-utc "$lap" --lock-wait-min 30 >"$log" 2>&1
-  echo "$(ts) $n rc=$? log=$log" >>$L
+  local rc=$?   # before $(ts): a command substitution would overwrite $?
+  echo "$(ts) $n rc=$rc log=$log" >>$L
+  # A failure within two minutes is the environment (benchmode, kernel, gates), not a
+  # measurement: running the later stages would only fail the same way.
+  if ((rc != 0 && $(date +%s) - t0 < 120)); then
+    echo "$(ts) STOP: $n failed at once (rc=$rc); not running the later stages" >>$L
+    exit 1
+  fi
 }
 
 campaign m6-decode 45
