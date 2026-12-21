@@ -1,0 +1,273 @@
+pi-lock: acquired: pi-infer 2026-12-21T18:38:25+00:00 M6 numa
+on: governor=performance, fan=max, active trips lowered (saved to /run/pinfer-benchmode.state)
+policy0 cpus=[0 1 2 3] governor=performance cur_khz=2400000
+thermal policy=step_wise temp_mC=59500 active_trips=[1:20000 2:20500 3:21000 4:21500]
+fan cur_state=4/4 rpm=8198
+benchmode: ON (saved state in /run/pinfer-benchmode.state)
+== m6-numa 20261221T183825Z budget=690s
+state temp_mC=59500 throttled=0x0
+== F: facts (read-only)
+RESULT sec=facts kernel=6.12.105-lab+ pagesize=16384 nproc=4 nodes=8 numactl=1 python3=1
+cmdline: reboot=w coherent_pool=1M 8250.nr_uarts=1 pci=pcie_bus_safe cgroup_disable=memory numa_policy=interleave nvme.max_host_mem_size_mb=0  numa=fake=8 system_heap.max_order=0 iommu_dma_numa_policy=interleave smsc95xx.macaddr=xx:xx:xx:xx:xx:xx vc_mem.mem_base=0x3fc00000 vc_mem.mem_size=0x40000000  console=ttyAMA10,115200 multipath=off dwc_otg.lpm_enable=0 console=tty1 root=/dev/nvme0n1p2 rootfstype=ext4 rootwait nvme_core.default_ps_max_latency_us=0 pcie_aspm=off pcie_port_pm=off fixrtc cgroup_enable=memory
+pid 5897's current affinity mask: f
+node/possible: 0-7
+node/online: 0-7
+node/has_cpu: 0-7
+node/has_normal_memory: 0-7
+node0: cpus=[0-3] distance=[10 10 10 10 10 10 10 10] MemTotal:=1011056 MemFree:=448176 FilePages:=509840 AnonPages:=8640 
+node1: cpus=[0-3] distance=[10 10 10 10 10 10 10 10] MemTotal:=1044464 MemFree:=503440 FilePages:=509696 AnonPages:=5632 
+node2: cpus=[0-3] distance=[10 10 10 10 10 10 10 10] MemTotal:=1044464 MemFree:=507056 FilePages:=509312 AnonPages:=5568 
+node3: cpus=[0-3] distance=[10 10 10 10 10 10 10 10] MemTotal:=978928 MemFree:=434064 FilePages:=509904 AnonPages:=10528 
+node4: cpus=[0-3] distance=[10 10 10 10 10 10 10 10] MemTotal:=1044464 MemFree:=498960 FilePages:=510320 AnonPages:=10480 
+node5: cpus=[0-3] distance=[10 10 10 10 10 10 10 10] MemTotal:=1044448 MemFree:=502336 FilePages:=510240 AnonPages:=5024 
+node6: cpus=[0-3] distance=[10 10 10 10 10 10 10 10] MemTotal:=1044464 MemFree:=505504 FilePages:=509632 AnonPages:=5568 
+node7: cpus=[0-3] distance=[10 10 10 10 10 10 10 10] MemTotal:=1039184 MemFree:=491584 FilePages:=509952 AnonPages:=8576 
+MemTotal:        8251472 kB
+MemFree:         3889920 kB
+MemAvailable:    7924560 kB
+Cached:          4018848 kB
+AnonPages:         60816 kB
+Mapped:            76608 kB
+Shmem:              5728 kB
+RESULT sec=facts /sys/kernel/mm/transparent_hugepage/enabled=absent
+RESULT sec=facts /sys/kernel/mm/transparent_hugepage/defrag=absent
+RESULT sec=facts /sys/kernel/mm/transparent_hugepage/shmem_enabled=absent
+RESULT sec=facts /sys/kernel/mm/ksm/run=absent
+RESULT sec=facts /sys/kernel/mm/lru_gen/enabled=0x0003
+RESULT sec=facts /sys/kernel/mm/numa/demotion_enabled=false
+RESULT sec=facts /proc/sys/kernel/numa_balancing=absent
+RESULT sec=facts /proc/sys/vm/zone_reclaim_mode=0
+RESULT sec=facts /proc/sys/vm/watermark_scale_factor=10
+RESULT sec=facts /proc/sys/vm/min_free_kbytes=11486
+RESULT sec=facts /proc/sys/vm/numa_stat=1
+
+numa_hit 18166846 numa_miss 0 numa_foreign 0 numa_interleave 18044607 numa_local 2255951 numa_other 15910895 pgmigrate_success 0 
+self numa_maps policies:  47 interleave:0-7;
+Cpus_allowed_list:	0-3
+Mems_allowed_list:	0-7
+0::/user.slice/user-1000.slice/session-10.scope
+cgroup memory.max: max 
+cgroup memory.numa_stat: anon N0=294912 N1=163840 N2=163840 N3=311296 N4=327680 N5=245760 N6=229376 N7=442368 file N0=473415680 N1=473448448 N2=473350144 N3=473382912 N4=473481216 N5=473612288 N6=473448448 N7=473530368 kernel_stack N0=16384 N1=16384 N2=0 N3=0 N4=0 N5=32768 N6=16384 N7=16384 pagetables N0=65536 N1=65536 N2=8
+model fs: /dev/root      ext4  89447568 43982560  41785424  52% /
+Node 0, zone      DMA     44    125     62     48     41     42     33     19     16     14      5      2 
+Node 1, zone      DMA      7     58     54     33     31     30     26     18     17     17      2      5 
+Node 2, zone      DMA     26     43     46     36     32     41     24     24     24     12      2      5 
+Node 3, zone      DMA      1     31     72     42     33     37     25     26     17     14      2      3 
+Node 4, zone   Normal      2      2     62     37     36     39     25     20     14     17      2      5 
+Node 5, zone   Normal     18    135     28     35     28     34     23     16     16     16      1      6 
+Node 6, zone   Normal     63    143     64     51     34     34     23     16     21     13      3      5 
+Node 7, zone   Normal      2      2     47     29     37     42     24     19     17     13      3      5 
+zone node 0, DMA free=27986 min=87 low=149 high=211
+zone node 0, DMA32 free=0 min=0 low=0 high=0
+zone node 0, Normal free=0 min=0 low=0 high=0
+zone node 0, Movable free=0 min=32 low=32 high=32
+zone node 1, DMA free=31415 min=90 low=155 high=220
+zone node 1, DMA32 free=0 min=0 low=0 high=0
+zone node 1, Normal free=0 min=0 low=0 high=0
+zone node 1, Movable free=0 min=32 low=32 high=32
+zone node 2, DMA free=31641 min=90 low=155 high=220
+zone node 2, DMA32 free=0 min=0 low=0 high=0
+zone node 2, Normal free=0 min=0 low=0 high=0
+zone node 2, Movable free=0 min=32 low=32 high=32
+zone node 3, DMA free=27079 min=85 low=146 high=207
+zone node 3, DMA32 free=0 min=0 low=0 high=0
+zone node 3, Normal free=0 min=0 low=0 high=0
+zone node 3, Movable free=0 min=32 low=32 high=32
+zone node 4, DMA free=0 min=0 low=0 high=0
+zone node 4, DMA32 free=0 min=0 low=0 high=0
+zone node 4, Normal free=31160 min=90 low=155 high=220
+zone node 4, Movable free=0 min=32 low=32 high=32
+zone node 5, DMA free=0 min=0 low=0 high=0
+zone node 5, DMA32 free=0 min=0 low=0 high=0
+zone node 5, Normal free=31371 min=90 low=155 high=220
+zone node 5, Movable free=0 min=32 low=32 high=32
+zone node 6, DMA free=0 min=0 low=0 high=0
+zone node 6, DMA32 free=0 min=0 low=0 high=0
+zone node 6, Normal free=31544 min=90 low=155 high=220
+zone node 6, Movable free=0 min=32 low=32 high=32
+zone node 7, DMA free=0 min=0 low=0 high=0
+zone node 7, DMA32 free=0 min=0 low=0 high=0
+zone node 7, Normal free=30699 min=90 low=154 high=218
+zone node 7, Movable free=0 min=32 low=32 high=32
+[    0.000000] NUMA: Faking a node at [mem 0x0000000000000000-0x00000001ffffffff]
+[    0.000000] NUMA: Initialized distance table, cnt=8
+[    0.000000] Kernel command line: reboot=w coherent_pool=1M 8250.nr_uarts=1 pci=pcie_bus_safe cgroup_disable=memory numa_policy=interleave nvme.max_host_mem_size_mb=0  numa=fake=8 system_heap.max_order=0 iommu_dma_numa_policy=interleave smsc95xx.macaddr=xx:xx:xx:xx:xx:xx vc_mem.mem_base=0x3fc00000 vc_mem.mem_size=0x40000000  console=ttyAMA10,115200 multipath=off dwc_otg.lpm_enable=0 console=tty1 root=/dev/nvme0n1p2 rootfstype=ext4 rootwait nvme_core.default_ps_max_latency_us=0 pcie_aspm=off pcie_port_pm=off fixrtc cgroup_enable=memory
+[    0.000000] mempolicy: NUMA default policy overridden to 'interleave:0-7'
+[    0.000000] DMA IOMMU NUMA default policy overridden to 'interleave:0-7'
+bootloader_config: no SDRAM_ line or not readable
+available: 8 nodes (0-7)
+node 0 cpus: 0 1 2 3
+node 0 size: 987 MB
+node 0 free: 437 MB
+node 1 cpus: 0 1 2 3
+node 1 size: 1019 MB
+node 1 free: 490 MB
+node 2 cpus: 0 1 2 3
+node 2 size: 1019 MB
+node 2 free: 494 MB
+node 3 cpus: 0 1 2 3
+node 3 size: 955 MB
+node 3 free: 423 MB
+node 4 cpus: 0 1 2 3
+node 4 size: 1019 MB
+node 4 free: 486 MB
+node 5 cpus: 0 1 2 3
+node 5 size: 1019 MB
+node 5 free: 490 MB
+node 6 cpus: 0 1 2 3
+RESULT sec=nodes tag=anon kind=anon pages=16384 valid=16384 resident_before=-1.000 N0=2048 N1=2048 N2=2048 N3=2048 N4=2048 N5=2048 N6=2048 N7=2048 next_is_plus1=1.000 same_as_prev=0.000 index_rule=1.000
+RESULT sec=nodes tag=file kind=file pages=132144 valid=132144 resident_before=1.000 N0=16518 N1=16518 N2=16518 N3=16518 N4=16518 N5=16519 N6=16517 N7=16518 next_is_plus1=0.999 same_as_prev=0.000 index_rule=0.147
+== P: probes T=4 (counts, numa_maps; tok/s not used)
+RESULT sec=numa_maps tag=probe-repack kind=anon pages=133582 N0=16700 N1=16694 N2=16699 N3=16697 N4=16699 N5=16693 N6=16699 N7=16701
+RESULT sec=numa_maps tag=probe-repack kind=file pages=134 N0=17 N1=15 N2=19 N3=17 N4=17 N5=16 N6=17 N7=16
+RESULT sec=numa_maps tag=probe-repack kind_policy=anon/interleave:0-7
+RESULT sec=numa_maps tag=probe-repack kind_policy=other/interleave:0-7
+RESULT sec=numa_maps tag=probe-repack kind_policy=file/interleave:0-7
+RESULT sec=numa_maps tag=probe-repack kind_pagesize_kB=anon/16
+RESULT sec=numa_maps tag=probe-repack kind_pagesize_kB=file/16
+RESULT sec=smaps tag=probe-repack Rss=2139472
+RESULT sec=smaps tag=probe-repack Shared_Clean=48
+RESULT sec=smaps tag=probe-repack Private_Dirty=2137152
+RESULT sec=smaps tag=probe-repack Anonymous=2137152
+RESULT sec=smaps tag=probe-repack AnonHugePages=0
+RESULT sec=smaps tag=probe-repack FilePmdMapped=0
+RESULT sec=pmu arm=repack wall_s=6.827353681
+RESULT sec=pmu arm=repack utime_s=23.368317
+RESULT sec=pmu arm=repack stime_s=0.447929
+RESULT sec=pmu arm=repack bus_access=8326221108
+RESULT sec=pmu arm=repack cpu_cycles=55744505414
+RESULT sec=pmu arm=repack dtlb_walk=4090271
+RESULT sec=pmu arm=repack inst_retired=21992524274
+RESULT sec=pmu arm=repack l2d_cache_refill=530416544
+RESULT sec=pmu arm=repack l2d_tlb_refill=4094406
+RESULT sec=pmu arm=repack stall_backend=49280896971
+RESULT sec=probe arm=repack tokens=33 tg_ts=5.730311736468754 d_numa_miss=0 d_numa_foreign=0 d_numa_interleave=138269 d_pgfault=171704 d_pgmigrate_success=0 
+RESULT sec=numa_maps tag=probe-norepack kind=anon pages=1653 N0=208 N1=205 N2=205 N3=207 N4=207 N5=205 N6=208 N7=208
+RESULT sec=numa_maps tag=probe-norepack kind=file pages=134 N0=17 N1=15 N2=19 N3=17 N4=17 N5=16 N6=17 N7=16
+RESULT sec=numa_maps tag=probe-norepack kind=gguf pages=112076 N0=14010 N1=14011 N2=14010 N3=14008 N4=14010 N5=14009 N6=14007 N7=14011
+RESULT sec=numa_maps tag=probe-norepack kind_policy=anon/interleave:0-7
+RESULT sec=numa_maps tag=probe-norepack kind_policy=other/interleave:0-7
+RESULT sec=numa_maps tag=probe-norepack kind_policy=file/interleave:0-7
+RESULT sec=numa_maps tag=probe-norepack kind_policy=gguf/interleave:0-7
+RESULT sec=numa_maps tag=probe-norepack kind_pagesize_kB=gguf/16
+RESULT sec=numa_maps tag=probe-norepack kind_pagesize_kB=anon/16
+RESULT sec=numa_maps tag=probe-norepack kind_pagesize_kB=file/16
+RESULT sec=smaps tag=probe-norepack Rss=1821824
+RESULT sec=smaps tag=probe-norepack Shared_Clean=48
+RESULT sec=smaps tag=probe-norepack Private_Dirty=26288
+RESULT sec=smaps tag=probe-norepack Anonymous=26288
+RESULT sec=smaps tag=probe-norepack AnonHugePages=0
+RESULT sec=smaps tag=probe-norepack FilePmdMapped=0
+RESULT sec=pmu arm=norepack wall_s=5.299255534
+RESULT sec=pmu arm=norepack utime_s=20.210988
+RESULT sec=pmu arm=norepack stime_s=0.232264
+RESULT sec=pmu arm=norepack bus_access=7729247509
+RESULT sec=pmu arm=norepack cpu_cycles=48266846983
+RESULT sec=pmu arm=norepack dtlb_walk=3765248
+RESULT sec=pmu arm=norepack inst_retired=33304746917
+RESULT sec=pmu arm=norepack l2d_cache_refill=462675876
+RESULT sec=pmu arm=norepack l2d_tlb_refill=3769274
+RESULT sec=pmu arm=norepack stall_backend=38231174681
+RESULT sec=probe arm=norepack tokens=33 tg_ts=6.448949874384755 d_numa_miss=0 d_numa_foreign=0 d_numa_interleave=4880 d_pgfault=33870 d_pgmigrate_success=0 
+== E1: ABBA T=4 (replicates M5: repack 5.82 vs no-repack 6.46)
+flags: exp=ab4 arm=repack T=4 rep=1 prefix=[]
+{"tool":"pinfer bench","version":"0.1.0","isa":"dotprod","numerics":"quant","model_filename":"qwen3-1.7b-q8_0.gguf","model_type":"qwen3 2.0B Q8_0","model_size":2159087616,"model_n_params":2031739904,"n_batch":2048,"n_ubatch":512,"n_threads":4,"repack":true,"fuse":"none","mpol":null,"skew_pages":0,"greedy":false,"decode_fast":false,"cpus":[0,1,2,3],"load_ms":845,"type_k":"f16","type_v":"f16","n_prompt":0,"n_gen":64,"n_depth":0,"seed":1,"avg_ns":11261284280,"stddev_ns":123403293,"avg_ts":5.683529628052341,"stddev_ts":0.062281197788484795,"samples_ns":[11174024974,11348543585],"samples_ts":[5.7275690853489944,5.639490170755686]}
+RESULT exp=ab4 arm=repack T=4 rep=1 tg_ts=5.683529628052341 sd_ts=0.062281197788484795 load_ms=845 wall_s=23.763 user_s=90.821 sys_s=0.592 temp0=56200 temp1=62800 thr0=0x0 thr1=0x0 valid=1 d_numa_miss=0 d_numa_foreign=0 d_numa_interleave=143216 d_pgfault=175744 d_pgmigrate_success=0 
+flags: exp=ab4 arm=norepack T=4 rep=1 prefix=[]
+{"tool":"pinfer bench","version":"0.1.0","isa":"dotprod","numerics":"quant","model_filename":"qwen3-1.7b-q8_0.gguf","model_type":"qwen3 2.0B Q8_0","model_size":2159087616,"model_n_params":2031739904,"n_batch":2048,"n_ubatch":512,"n_threads":4,"repack":false,"fuse":"none","mpol":null,"skew_pages":0,"greedy":false,"decode_fast":false,"cpus":[0,1,2,3],"load_ms":22,"type_k":"f16","type_v":"f16","n_prompt":0,"n_gen":64,"n_depth":0,"seed":1,"avg_ns":10165194661,"stddev_ns":98952104,"avg_ts":6.29629186224752,"stddev_ts":0.061290643783988796,"samples_ns":[10095224957,10235164364],"samples_ts":[6.339630892090481,6.252952832404558]}
+RESULT exp=ab4 arm=norepack T=4 rep=1 tg_ts=6.29629186224752 sd_ts=0.061290643783988796 load_ms=22 wall_s=20.698 user_s=81.451 sys_s=0.376 temp0=56750 temp1=66100 thr0=0x0 thr1=0x0 valid=1 d_numa_miss=0 d_numa_foreign=0 d_numa_interleave=9577 d_pgfault=37714 d_pgmigrate_success=0 
+flags: exp=ab4 arm=norepack T=4 rep=2 prefix=[]
+{"tool":"pinfer bench","version":"0.1.0","isa":"dotprod","numerics":"quant","model_filename":"qwen3-1.7b-q8_0.gguf","model_type":"qwen3 2.0B Q8_0","model_size":2159087616,"model_n_params":2031739904,"n_batch":2048,"n_ubatch":512,"n_threads":4,"repack":false,"fuse":"none","mpol":null,"skew_pages":0,"greedy":false,"decode_fast":false,"cpus":[0,1,2,3],"load_ms":23,"type_k":"f16","type_v":"f16","n_prompt":0,"n_gen":64,"n_depth":0,"seed":1,"avg_ns":10148849383,"stddev_ns":109727546,"avg_ts":6.306502191394115,"stddev_ts":0.06818477488859177,"samples_ns":[10071260291,10226438475],"samples_ts":[6.354716108091501,6.258288274696729]}
+RESULT exp=ab4 arm=norepack T=4 rep=2 tg_ts=6.306502191394115 sd_ts=0.06818477488859177 load_ms=23 wall_s=20.650 user_s=81.362 sys_s=0.364 temp0=56750 temp1=67750 thr0=0x0 thr1=0x0 valid=1 d_numa_miss=0 d_numa_foreign=0 d_numa_interleave=9780 d_pgfault=38120 d_pgmigrate_success=0 
+flags: exp=ab4 arm=repack T=4 rep=2 prefix=[]
+{"tool":"pinfer bench","version":"0.1.0","isa":"dotprod","numerics":"quant","model_filename":"qwen3-1.7b-q8_0.gguf","model_type":"qwen3 2.0B Q8_0","model_size":2159087616,"model_n_params":2031739904,"n_batch":2048,"n_ubatch":512,"n_threads":4,"repack":true,"fuse":"none","mpol":null,"skew_pages":0,"greedy":false,"decode_fast":false,"cpus":[0,1,2,3],"load_ms":881,"type_k":"f16","type_v":"f16","n_prompt":0,"n_gen":64,"n_depth":0,"seed":1,"avg_ns":11329402651,"stddev_ns":27517964,"avg_ts":5.649034707083373,"stddev_ts":0.013720929417191887,"samples_ns":[11309944512,11348860790],"samples_ts":[5.658736869318426,5.639332544848319]}
+RESULT exp=ab4 arm=repack T=4 rep=2 tg_ts=5.649034707083373 sd_ts=0.013720929417191887 load_ms=881 wall_s=23.904 user_s=91.316 sys_s=0.621 temp0=57300 temp1=64450 thr0=0x0 thr1=0x0 valid=1 d_numa_miss=0 d_numa_foreign=0 d_numa_interleave=143216 d_pgfault=175745 d_pgmigrate_success=0 
+== E2: numactl --interleave=all (explicit policy, no MPOL_F_MOF)
+flags: exp=numactl4 arm=repack T=4 rep=1 prefix=[numactl --interleave=all]
+{"tool":"pinfer bench","version":"0.1.0","isa":"dotprod","numerics":"quant","model_filename":"qwen3-1.7b-q8_0.gguf","model_type":"qwen3 2.0B Q8_0","model_size":2159087616,"model_n_params":2031739904,"n_batch":2048,"n_ubatch":512,"n_threads":4,"repack":true,"fuse":"none","mpol":null,"skew_pages":0,"greedy":false,"decode_fast":false,"cpus":[0,1,2,3],"load_ms":872,"type_k":"f16","type_v":"f16","n_prompt":0,"n_gen":64,"n_depth":0,"seed":1,"avg_ns":11349060873,"stddev_ns":50576585,"avg_ts":5.639289122262745,"stddev_ts":0.025131241346460772,"samples_ns":[11313297826,11384823919],"samples_ts":[5.65705959343848,5.621518651087009]}
+RESULT exp=numactl4 arm=repack T=4 rep=1 tg_ts=5.639289122262745 sd_ts=0.025131241346460772 load_ms=872 wall_s=23.935 user_s=91.439 sys_s=0.660 temp0=56750 temp1=64450 thr0=0x0 thr1=0x0 valid=1 d_numa_miss=0 d_numa_foreign=0 d_numa_interleave=143250 d_pgfault=175799 d_pgmigrate_success=0 
+flags: exp=numactl4 arm=norepack T=4 rep=1 prefix=[numactl --interleave=all]
+{"tool":"pinfer bench","version":"0.1.0","isa":"dotprod","numerics":"quant","model_filename":"qwen3-1.7b-q8_0.gguf","model_type":"qwen3 2.0B Q8_0","model_size":2159087616,"model_n_params":2031739904,"n_batch":2048,"n_ubatch":512,"n_threads":4,"repack":false,"fuse":"none","mpol":null,"skew_pages":0,"greedy":false,"decode_fast":false,"cpus":[0,1,2,3],"load_ms":22,"type_k":"f16","type_v":"f16","n_prompt":0,"n_gen":64,"n_depth":0,"seed":1,"avg_ns":10144385133,"stddev_ns":116249153,"avg_ts":6.309323005137669,"stddev_ts":0.07230142061055038,"samples_ns":[10062184568,10226585697],"samples_ts":[6.360447829940859,6.258198180334478]}
+RESULT exp=numactl4 arm=norepack T=4 rep=1 tg_ts=6.309323005137669 sd_ts=0.07230142061055038 load_ms=22 wall_s=20.629 user_s=81.300 sys_s=0.336 temp0=56200 temp1=66650 thr0=0x0 thr1=0x0 valid=1 d_numa_miss=0 d_numa_foreign=0 d_numa_interleave=9601 d_pgfault=37757 d_pgmigrate_success=0 
+== E3: gemv partition-stride sweep (rows chosen for node offsets) + membw
+RESULT sec=membw prefix=none T=1 size=512 MiB median_gb_s=13.34 best_gb_s=13.34
+RESULT sec=membw prefix=none T=2 size=512 MiB median_gb_s=12.83 best_gb_s=12.88
+RESULT sec=membw prefix=none T=3 size=512 MiB median_gb_s=12.38 best_gb_s=12.42
+RESULT sec=membw prefix=none T=4 size=512 MiB median_gb_s=12.39 best_gb_s=12.57
+RESULT sec=membw prefix=numactl T=4 size=512 MiB median_gb_s=12.32 best_gb_s=12.40
+{"tool":"pinfer gemv","version":"0.1.0","isa":"dotprod","ty":"Q8_0","rows":6144,"cols":2048,"weight_bytes":13369344,"n_threads":1,"pinned":true,"avg_gb_s":15.275144669344087,"samples_gb_s":[15.243701523340727,15.288785478140719,15.292947006550815]}
+RESULT exp=gemv tag=base T=1 rows=6144 per_groups=1536 nodeoff=0 extra=[] prefix=[] gb_s=15.275144669344087 temp0=55650 temp1=60050 thr0=0x0 thr1=0x0 valid=1 d_numa_miss=0 d_numa_foreign=0 d_numa_interleave=1980 d_pgfault=2155 d_pgmigrate_success=0 
+{"tool":"pinfer gemv","version":"0.1.0","isa":"dotprod","ty":"Q8_0","rows":6144,"cols":2048,"weight_bytes":13369344,"n_threads":2,"pinned":true,"avg_gb_s":13.844176002884915,"samples_gb_s":[13.828020094556742,13.850738172295118,13.853769741802886]}
+RESULT exp=gemv tag=alias T=2 rows=6144 per_groups=768 nodeoff=0/0 extra=[] prefix=[] gb_s=13.844176002884915 temp0=56200 temp1=62250 thr0=0x0 thr1=0x0 valid=1 d_numa_miss=0 d_numa_foreign=0 d_numa_interleave=1979 d_pgfault=2158 d_pgmigrate_success=0 
+{"tool":"pinfer gemv","version":"0.1.0","isa":"dotprod","ty":"Q8_0","rows":6160,"cols":2048,"weight_bytes":13404160,"n_threads":2,"pinned":true,"avg_gb_s":14.218368733192667,"samples_gb_s":[14.221248337387353,14.224159958479158,14.209697903711492]}
+RESULT exp=gemv tag=spread T=2 rows=6160 per_groups=770 nodeoff=0/1 extra=[] prefix=[] gb_s=14.218368733192667 temp0=55650 temp1=62250 thr0=0x0 thr1=0x0 valid=1 d_numa_miss=0 d_numa_foreign=0 d_numa_interleave=1980 d_pgfault=2148 d_pgmigrate_success=0 
+{"tool":"pinfer gemv","version":"0.1.0","isa":"dotprod","ty":"Q8_0","rows":6144,"cols":2048,"weight_bytes":13369344,"n_threads":3,"pinned":true,"avg_gb_s":12.072856019718836,"samples_gb_s":[12.204935888093477,11.978200124100102,12.035432046962931]}
+RESULT exp=gemv tag=alias T=3 rows=6144 per_groups=512 nodeoff=0/0/0 extra=[] prefix=[] gb_s=12.072856019718836 temp0=56750 temp1=62800 thr0=0x0 thr1=0x0 valid=1 d_numa_miss=0 d_numa_foreign=0 d_numa_interleave=1968 d_pgfault=2142 d_pgmigrate_success=0 
+{"tool":"pinfer gemv","version":"0.1.0","isa":"dotprod","ty":"Q8_0","rows":6168,"cols":2048,"weight_bytes":13421568,"n_threads":3,"pinned":true,"avg_gb_s":12.092101943005156,"samples_gb_s":[12.08119321488428,12.092622818094698,12.102489796036494]}
+RESULT exp=gemv tag=spread T=3 rows=6168 per_groups=514 nodeoff=0/1/2 extra=[] prefix=[] gb_s=12.092101943005156 temp0=55100 temp1=62800 thr0=0x0 thr1=0x0 valid=1 d_numa_miss=0 d_numa_foreign=0 d_numa_interleave=1972 d_pgfault=2146 d_pgmigrate_success=0 
+{"tool":"pinfer gemv","version":"0.1.0","isa":"dotprod","ty":"Q8_0","rows":6192,"cols":2048,"weight_bytes":13473792,"n_threads":3,"pinned":true,"avg_gb_s":11.917977528064938,"samples_gb_s":[11.909838764078206,11.920962102051336,11.923131718065273]}
+RESULT exp=gemv tag=spread2 T=3 rows=6192 per_groups=516 nodeoff=0/2/4 extra=[] prefix=[] gb_s=11.917977528064938 temp0=55650 temp1=62250 thr0=0x0 thr1=0x0 valid=1 d_numa_miss=0 d_numa_foreign=0 d_numa_interleave=1980 d_pgfault=2162 d_pgmigrate_success=0 
+{"tool":"pinfer gemv","version":"0.1.0","isa":"dotprod","ty":"Q8_0","rows":6144,"cols":2048,"weight_bytes":13369344,"n_threads":4,"pinned":true,"avg_gb_s":12.367670774026811,"samples_gb_s":[12.360198740698985,12.410110221202382,12.332703360179067]}
+RESULT exp=gemv tag=alias T=4 rows=6144 per_groups=384 nodeoff=0/0/0/0 extra=[] prefix=[] gb_s=12.367670774026811 temp0=55650 temp1=61700 thr0=0x0 thr1=0x0 valid=1 d_numa_miss=0 d_numa_foreign=0 d_numa_interleave=1976 d_pgfault=2142 d_pgmigrate_success=0 
+{"tool":"pinfer gemv","version":"0.1.0","isa":"dotprod","ty":"Q8_0","rows":6176,"cols":2048,"weight_bytes":13438976,"n_threads":4,"pinned":true,"avg_gb_s":12.712672783414675,"samples_gb_s":[12.691843756243724,12.744348342053742,12.701826251946553]}
+RESULT exp=gemv tag=spread T=4 rows=6176 per_groups=386 nodeoff=0/1/2/3 extra=[] prefix=[] gb_s=12.712672783414675 temp0=55650 temp1=61700 thr0=0x0 thr1=0x0 valid=1 d_numa_miss=0 d_numa_foreign=0 d_numa_interleave=1982 d_pgfault=2150 d_pgmigrate_success=0 
+{"tool":"pinfer gemv","version":"0.1.0","isa":"dotprod","ty":"Q8_0","rows":6208,"cols":2048,"weight_bytes":13508608,"n_threads":4,"pinned":true,"avg_gb_s":12.91872721037295,"samples_gb_s":[12.870100040520553,12.917311441393096,12.9687701492052]}
+RESULT exp=gemv tag=spread2 T=4 rows=6208 per_groups=388 nodeoff=0/2/4/6 extra=[] prefix=[] gb_s=12.91872721037295 temp0=55100 temp1=63350 thr0=0x0 thr1=0x0 valid=1 d_numa_miss=0 d_numa_foreign=0 d_numa_interleave=1992 d_pgfault=2169 d_pgmigrate_success=0 
+{"tool":"pinfer gemv","version":"0.1.0","isa":"dotprod","ty":"Q8_0","rows":6272,"cols":2048,"weight_bytes":13647872,"n_threads":4,"pinned":true,"avg_gb_s":12.76132289165016,"samples_gb_s":[12.737565884383407,12.773800733906098,12.772602056660972]}
+RESULT exp=gemv tag=pairs T=4 rows=6272 per_groups=392 nodeoff=0/4/0/4 extra=[] prefix=[] gb_s=12.76132289165016 temp0=56200 temp1=62250 thr0=0x0 thr1=0x0 valid=1 d_numa_miss=0 d_numa_foreign=0 d_numa_interleave=2005 d_pgfault=2177 d_pgmigrate_success=0 
+{"tool":"pinfer gemv","version":"0.1.0","isa":"dotprod","ty":"Q8_0","rows":6144,"cols":2048,"weight_bytes":13369344,"n_threads":4,"pinned":true,"avg_gb_s":12.4159060716418,"samples_gb_s":[12.366719013596649,12.45931378288549,12.421685418443259]}
+RESULT exp=gemv tag=alias-numactl T=4 rows=6144 per_groups=384 nodeoff=0/0/0/0 extra=[] prefix=[numactl --interleave=all] gb_s=12.4159060716418 temp0=55650 temp1=62250 thr0=0x0 thr1=0x0 valid=1 d_numa_miss=0 d_numa_foreign=0 d_numa_interleave=1993 d_pgfault=2182 d_pgmigrate_success=0 
+{"tool":"pinfer gemv","version":"0.1.0","isa":"dotprod","ty":"Q8_0","rows":151936,"cols":2048,"weight_bytes":330612736,"n_threads":4,"pinned":true,"avg_gb_s":11.47467144195108,"samples_gb_s":[11.461516237386721,11.46833312818781,11.4941649602787]}
+RESULT exp=gemv tag=head T=4 rows=151936 per_groups=9496 nodeoff=0/4/0/4 extra=[] prefix=[] gb_s=11.47467144195108 temp0=56200 temp1=61700 thr0=0x0 thr1=0x0 valid=1 d_numa_miss=0 d_numa_foreign=0 d_numa_interleave=40707 d_pgfault=40847 d_pgmigrate_success=0 
+{"tool":"pinfer gemv","version":"0.1.0","isa":"dotprod","ty":"Q8_0","rows":151936,"cols":2048,"weight_bytes":330612736,"n_threads":4,"pinned":true,"avg_gb_s":11.42053172613462,"samples_gb_s":[11.42298232110989,11.423903521339223,11.414709335954747]}
+RESULT exp=gemv tag=head-numactl T=4 rows=151936 per_groups=9496 nodeoff=0/4/0/4 extra=[] prefix=[numactl --interleave=all] gb_s=11.42053172613462 temp0=55650 temp1=61700 thr0=0x0 thr1=0x0 valid=1 d_numa_miss=0 d_numa_foreign=0 d_numa_interleave=40738 d_pgfault=40892 d_pgmigrate_success=0 
+== E4: ABBA T=1 (never measured in M5)
+flags: exp=ab1 arm=repack T=1 rep=1 prefix=[]
+{"tool":"pinfer bench","version":"0.1.0","isa":"dotprod","numerics":"quant","model_filename":"qwen3-1.7b-q8_0.gguf","model_type":"qwen3 2.0B Q8_0","model_size":2159087616,"model_n_params":2031739904,"n_batch":2048,"n_ubatch":512,"n_threads":1,"repack":true,"fuse":"none","mpol":null,"skew_pages":0,"greedy":false,"decode_fast":false,"cpus":[3],"load_ms":884,"type_k":"f16","type_v":"f16","n_prompt":0,"n_gen":64,"n_depth":0,"seed":1,"avg_ns":9109457004,"stddev_ns":2250053,"avg_ts":7.02566595618331,"stddev_ts":0.0017353529914456668,"samples_ns":[9111048032,9107865976],"samples_ts":[7.0244388763200405,7.026893036046581]}
+RESULT exp=ab1 arm=repack T=1 rep=1 tg_ts=7.02566595618331 sd_ts=0.0017353529914456668 load_ms=884 wall_s=19.425 user_s=18.991 sys_s=0.432 temp0=55650 temp1=59500 thr0=0x0 thr1=0x0 valid=1 d_numa_miss=0 d_numa_foreign=0 d_numa_interleave=142995 d_pgfault=175522 d_pgmigrate_success=0 
+flags: exp=ab1 arm=norepack T=1 rep=1 prefix=[]
+{"tool":"pinfer bench","version":"0.1.0","isa":"dotprod","numerics":"quant","model_filename":"qwen3-1.7b-q8_0.gguf","model_type":"qwen3 2.0B Q8_0","model_size":2159087616,"model_n_params":2031739904,"n_batch":2048,"n_ubatch":512,"n_threads":1,"repack":false,"fuse":"none","mpol":null,"skew_pages":0,"greedy":false,"decode_fast":false,"cpus":[3],"load_ms":22,"type_k":"f16","type_v":"f16","n_prompt":0,"n_gen":64,"n_depth":0,"seed":1,"avg_ns":10307771902,"stddev_ns":5748804,"avg_ts":6.2089082456490114,"stddev_ts":0.003462804448018752,"samples_ns":[10311836920,10303706883],"samples_ts":[6.20645967314231,6.211356818155713]}
+RESULT exp=ab1 arm=norepack T=1 rep=1 tg_ts=6.2089082456490114 sd_ts=0.003462804448018752 load_ms=22 wall_s=21.022 user_s=20.866 sys_s=0.124 temp0=56750 temp1=60600 thr0=0x0 thr1=0x0 valid=1 d_numa_miss=0 d_numa_foreign=0 d_numa_interleave=9595 d_pgfault=37890 d_pgmigrate_success=0 
+flags: exp=ab1 arm=norepack T=1 rep=2 prefix=[]
+{"tool":"pinfer bench","version":"0.1.0","isa":"dotprod","numerics":"quant","model_filename":"qwen3-1.7b-q8_0.gguf","model_type":"qwen3 2.0B Q8_0","model_size":2159087616,"model_n_params":2031739904,"n_batch":2048,"n_ubatch":512,"n_threads":1,"repack":false,"fuse":"none","mpol":null,"skew_pages":0,"greedy":false,"decode_fast":false,"cpus":[3],"load_ms":22,"type_k":"f16","type_v":"f16","n_prompt":0,"n_gen":64,"n_depth":0,"seed":1,"avg_ns":10315251189,"stddev_ns":4926793,"avg_ts":6.2044060905938485,"stddev_ts":0.0029633619033747533,"samples_ns":[10311767420,10318734957],"samples_ts":[6.206501503890591,6.202310677297106]}
+RESULT exp=ab1 arm=norepack T=1 rep=2 tg_ts=6.2044060905938485 sd_ts=0.0029633619033747533 load_ms=22 wall_s=21.042 user_s=20.895 sys_s=0.116 temp0=56750 temp1=61700 thr0=0x0 thr1=0x0 valid=1 d_numa_miss=0 d_numa_foreign=0 d_numa_interleave=9452 d_pgfault=37589 d_pgmigrate_success=0 
+flags: exp=ab1 arm=repack T=1 rep=2 prefix=[]
+{"tool":"pinfer bench","version":"0.1.0","isa":"dotprod","numerics":"quant","model_filename":"qwen3-1.7b-q8_0.gguf","model_type":"qwen3 2.0B Q8_0","model_size":2159087616,"model_n_params":2031739904,"n_batch":2048,"n_ubatch":512,"n_threads":1,"repack":true,"fuse":"none","mpol":null,"skew_pages":0,"greedy":false,"decode_fast":false,"cpus":[3],"load_ms":849,"type_k":"f16","type_v":"f16","n_prompt":0,"n_gen":64,"n_depth":0,"seed":1,"avg_ns":9200971495,"stddev_ns":144656867,"avg_ts":6.956646994154461,"stddev_ts":0.10937179390337118,"samples_ns":[9098683643,9303259346],"samples_ts":[7.033984531294029,6.8793094570148945]}
+RESULT exp=ab1 arm=repack T=1 rep=2 tg_ts=6.956646994154461 sd_ts=0.10937179390337118 load_ms=849 wall_s=19.603 user_s=19.176 sys_s=0.396 temp0=56200 temp1=60050 thr0=0x0 thr1=0x0 valid=1 d_numa_miss=0 d_numa_foreign=0 d_numa_interleave=142997 d_pgfault=175521 d_pgmigrate_success=0 
+== E5: code hooks (run only if the flags exist)
+RESULT sec=skip what=hook_layout reason=absent_or_budget elapsed_s=468
+RESULT sec=skip what=hook_mem reason=absent_or_budget elapsed_s=468
+{"tool":"pinfer gemv","version":"0.1.0","isa":"dotprod","ty":"Q8_0","rows":6144,"cols":2048,"weight_bytes":13369344,"n_threads":4,"pinned":true,"avg_gb_s":12.425336117826836,"samples_gb_s":[12.475623722849386,12.428078647560302,12.372305983070817]}
+RESULT exp=gemv tag=skew0 T=4 rows=6144 per_groups=384 nodeoff=0/0/0/0 extra=[--skew-pages 0] prefix=[] gb_s=12.425336117826836 temp0=56200 temp1=62250 thr0=0x0 thr1=0x0 valid=1 d_numa_miss=0 d_numa_foreign=0 d_numa_interleave=1825 d_pgfault=1986 d_pgmigrate_success=0 
+{"tool":"pinfer gemv","version":"0.1.0","isa":"dotprod","ty":"Q8_0","rows":6144,"cols":2048,"weight_bytes":13369344,"n_threads":4,"pinned":true,"avg_gb_s":12.661877746092694,"samples_gb_s":[12.663395576245135,12.655686345609094,12.66655131642386]}
+RESULT exp=gemv tag=skew1 T=4 rows=6144 per_groups=384 nodeoff=0/0/0/0 extra=[--skew-pages 1] prefix=[] gb_s=12.661877746092694 temp0=55100 temp1=63350 thr0=0x0 thr1=0x0 valid=1 d_numa_miss=0 d_numa_foreign=0 d_numa_interleave=1818 d_pgfault=1982 d_pgmigrate_success=0 
+RESULT sec=skip what=hook_repack_backing reason=absent_or_budget elapsed_s=484
+RESULT exp=hook arm=repack-skew1 T=4 tg_ts=5.85430500467466 temp0=55650 temp1=64450 thr1=0x0 d_numa_miss=0 d_numa_foreign=0 d_numa_interleave=144630 d_pgfault=178962 d_pgmigrate_success=0 
+RESULT sec=skip what=hook_mpol reason=numactl_present_or_absent_or_budget elapsed_s=513
+== E6: fresh copy of the model (page cache allocated now, in one burst)
+RESULT sec=nodes tag=copy kind=file pages=132144 valid=132144 resident_before=1.000 N0=16518 N1=16507 N2=16509 N3=16525 N4=16515 N5=16531 N6=16527 N7=16512 next_is_plus1=0.974 same_as_prev=0.000 index_rule=0.128
+flags: exp=copy4 arm=copy-norepack T=4 rep=1 prefix=[]
+{"tool":"pinfer bench","version":"0.1.0","isa":"dotprod","numerics":"quant","model_filename":"m6-copy-5897.gguf","model_type":"qwen3 2.0B Q8_0","model_size":2159087616,"model_n_params":2031739904,"n_batch":2048,"n_ubatch":512,"n_threads":4,"repack":false,"fuse":"none","mpol":null,"skew_pages":0,"greedy":false,"decode_fast":false,"cpus":[0,1,2,3],"load_ms":22,"type_k":"f16","type_v":"f16","n_prompt":0,"n_gen":64,"n_depth":0,"seed":1,"avg_ns":10285502077,"stddev_ns":82016673,"avg_ts":6.2225484277920895,"stddev_ts":0.04961864952239938,"samples_ns":[10227507531,10343496623],"samples_ts":[6.257634111342704,6.187462744241474]}
+RESULT exp=copy4 arm=copy-norepack T=4 rep=1 tg_ts=6.2225484277920895 sd_ts=0.04961864952239938 load_ms=22 wall_s=20.904 user_s=82.484 sys_s=0.300 temp0=55650 temp1=66650 thr0=0x0 thr1=0x0 valid=1 d_numa_miss=0 d_numa_foreign=0 d_numa_interleave=9583 d_pgfault=37716 d_pgmigrate_success=0 
+flags: exp=copy4 arm=norepack T=4 rep=3 prefix=[]
+{"tool":"pinfer bench","version":"0.1.0","isa":"dotprod","numerics":"quant","model_filename":"qwen3-1.7b-q8_0.gguf","model_type":"qwen3 2.0B Q8_0","model_size":2159087616,"model_n_params":2031739904,"n_batch":2048,"n_ubatch":512,"n_threads":4,"repack":false,"fuse":"none","mpol":null,"skew_pages":0,"greedy":false,"decode_fast":false,"cpus":[0,1,2,3],"load_ms":22,"type_k":"f16","type_v":"f16","n_prompt":0,"n_gen":64,"n_depth":0,"seed":1,"avg_ns":10190251031,"stddev_ns":58873737,"avg_ts":6.280617420654281,"stddev_ts":0.036285997279087316,"samples_ns":[10148621012,10231881050],"samples_ts":[6.306275495392398,6.2549593459161645]}
+RESULT exp=copy4 arm=norepack T=4 rep=3 tg_ts=6.280617420654281 sd_ts=0.036285997279087316 load_ms=22 wall_s=20.721 user_s=81.736 sys_s=0.308 temp0=56750 temp1=67750 thr0=0x0 thr1=0x0 valid=1 d_numa_miss=0 d_numa_foreign=0 d_numa_interleave=9579 d_pgfault=37717 d_pgmigrate_success=0 
+== E7: AB at T=3 and T=2 (if time)
+flags: exp=ab3 arm=repack T=3 rep=1 prefix=[]
+{"tool":"pinfer bench","version":"0.1.0","isa":"dotprod","numerics":"quant","model_filename":"qwen3-1.7b-q8_0.gguf","model_type":"qwen3 2.0B Q8_0","model_size":2159087616,"model_n_params":2031739904,"n_batch":2048,"n_ubatch":512,"n_threads":3,"repack":true,"fuse":"none","mpol":null,"skew_pages":0,"greedy":false,"decode_fast":false,"cpus":[1,2,3],"load_ms":848,"type_k":"f16","type_v":"f16","n_prompt":0,"n_gen":64,"n_depth":0,"seed":1,"avg_ns":10530041438,"stddev_ns":51464750,"avg_ts":6.077921418105572,"stddev_ts":0.029705363514138734,"samples_ns":[10493650364,10566432512],"samples_ts":[6.0989262820840064,6.056916554127138]}
+RESULT exp=ab3 arm=repack T=3 rep=1 tg_ts=6.077921418105572 sd_ts=0.029705363514138734 load_ms=848 wall_s=22.262 user_s=64.175 sys_s=0.504 temp0=56750 temp1=65000 thr0=0x0 thr1=0x0 valid=1 d_numa_miss=0 d_numa_foreign=0 d_numa_interleave=143128 d_pgfault=175662 d_pgmigrate_success=0 
+flags: exp=ab3 arm=norepack T=3 rep=1 prefix=[]
+{"tool":"pinfer bench","version":"0.1.0","isa":"dotprod","numerics":"quant","model_filename":"qwen3-1.7b-q8_0.gguf","model_type":"qwen3 2.0B Q8_0","model_size":2159087616,"model_n_params":2031739904,"n_batch":2048,"n_ubatch":512,"n_threads":3,"repack":false,"fuse":"none","mpol":null,"skew_pages":0,"greedy":false,"decode_fast":false,"cpus":[1,2,3],"load_ms":23,"type_k":"f16","type_v":"f16","n_prompt":0,"n_gen":64,"n_depth":0,"seed":1,"avg_ns":9839795606,"stddev_ns":53621295,"avg_ts":6.504296721383665,"stddev_ts":0.035444721515800685,"samples_ns":[9801879624,9877711587],"samples_ts":[6.529359924324654,6.479233518442676]}
+RESULT exp=ab3 arm=norepack T=3 rep=1 tg_ts=6.504296721383665 sd_ts=0.035444721515800685 load_ms=23 wall_s=20.016 user_s=59.485 sys_s=0.180 temp0=56750 temp1=66100 thr0=0x0 thr1=0x0 valid=1 d_numa_miss=0 d_numa_foreign=0 d_numa_interleave=9588 d_pgfault=37730 d_pgmigrate_success=0 
+RESULT sec=skip what=E7_T2 reason=budget elapsed_s=647
+== E8: the M6 decode path (fusion none) against file-mapped weights, T=4
+RESULT sec=skip what=E8 reason=budget elapsed_s=647
+state temp_mC=66650 throttled=0x0
+RESULT sec=end elapsed_s=647
+== done
+off: governor, trip points and fan restored
+policy0 cpus=[0 1 2 3] governor=ondemand cur_khz=2400000
+thermal policy=step_wise temp_mC=66100 active_trips=[1:50000 2:60000 3:67500 4:75000]
+fan cur_state=1/4 rpm=8278
+benchmode: off
+pi-lock: released (pi-infer)

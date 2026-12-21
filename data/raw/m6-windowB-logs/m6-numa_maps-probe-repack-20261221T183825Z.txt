@@ -1,0 +1,38 @@
+00200000 interleave:0-7 file=/home/akksh/pi-infer/m6/pinfer-musl mapped=28 active=0 N0=3 N1=3 N2=5 N3=5 N4=3 N5=3 N6=3 N7=3 kernelpagesize_kB=16
+002c4000 interleave:0-7 file=/home/akksh/pi-infer/m6/pinfer-musl mapped=106 mapmax=2 active=0 N0=14 N1=12 N2=14 N3=12 N4=14 N5=13 N6=14 N7=13 kernelpagesize_kB=16
+004b0000 interleave:0-7 file=/home/akksh/pi-infer/m6/pinfer-musl anon=1 dirty=1 mapped=11 mapmax=2 active=0 N0=2 N1=2 N2=1 N3=1 N4=1 N5=1 N6=1 N7=2 kernelpagesize_kB=16
+004ec000 interleave:0-7 file=/home/akksh/pi-infer/m6/pinfer-musl anon=1 dirty=1 active=0 N7=1 kernelpagesize_kB=16
+0e0e4000 interleave:0-7 heap
+0e0e8000 interleave:0-7 heap anon=53 dirty=53 active=0 N0=6 N1=6 N2=7 N3=7 N4=7 N5=7 N6=7 N7=6 kernelpagesize_kB=16
+7ffdef0a0000 interleave:0-7 anon=132609 dirty=132609 active=0 N0=16577 N1=16576 N2=16576 N3=16576 N4=16576 N5=16576 N6=16576 N7=16576 kernelpagesize_kB=16
+7ffe70ea8000 interleave:0-7 anon=254 dirty=254 active=0 N0=31 N1=32 N2=32 N3=33 N4=32 N5=32 N6=31 N7=31 kernelpagesize_kB=16
+7ffe712bc000 interleave:0-7 anon=2 dirty=2 active=0 N0=1 N7=1 kernelpagesize_kB=16
+7ffe712e0000 interleave:0-7 anon=1 dirty=1 active=0 N0=1 kernelpagesize_kB=16
+7ffe71a60000 interleave:0-7 anon=1 dirty=1 active=0 N0=1 kernelpagesize_kB=16
+7ffe71aa4000 interleave:0-7 anon=2 dirty=2 active=0 N1=1 N2=1 kernelpagesize_kB=16
+7ffe71aec000 interleave:0-7 anon=1 dirty=1 active=0 N3=1 kernelpagesize_kB=16
+7ffe71b2c000 interleave:0-7 anon=2 dirty=2 active=0 N3=1 N4=1 kernelpagesize_kB=16
+7ffe71ba4000 interleave:0-7 anon=2 dirty=2 active=0 N1=1 N2=1 kernelpagesize_kB=16
+7ffe71e64000 interleave:0-7 anon=1 dirty=1 active=0 N1=1 kernelpagesize_kB=16
+7ffe71ec8000 interleave:0-7 anon=1 dirty=1 active=0 N2=1 kernelpagesize_kB=16
+7ffef1b8c000 interleave:0-7 anon=61 dirty=61 active=0 N0=8 N1=7 N2=7 N3=7 N4=7 N5=9 N6=8 N7=8 kernelpagesize_kB=16
+7ffef1d68000 interleave:0-7 anon=350 dirty=350 active=0 N0=43 N1=43 N2=44 N3=44 N4=44 N5=44 N6=44 N7=44 kernelpagesize_kB=16
+7ffef256c000 interleave:0-7
+7ffef2570000 interleave:0-7
+7ffef2574000 interleave:0-7
+7ffef2578000 interleave:0-7
+7ffef257c000 interleave:0-7
+7ffef2580000 interleave:0-7 anon=4 dirty=4 active=0 N1=1 N2=1 N3=1 N4=1 kernelpagesize_kB=16
+7ffef2598000 interleave:0-7 anon=207 dirty=207 active=2 N0=27 N1=23 N2=26 N3=23 N4=27 N5=22 N6=30 N7=29 kernelpagesize_kB=16
+7ffef29dc000 interleave:0-7
+7ffef29e0000 interleave:0-7 anon=1 dirty=1 active=0 N0=1 kernelpagesize_kB=16
+7ffef2be4000 interleave:0-7
+7ffef2be8000 interleave:0-7 anon=1 dirty=1 active=0 N2=1 kernelpagesize_kB=16
+7ffef2dec000 interleave:0-7
+7ffef2df0000 interleave:0-7 anon=2 dirty=2 active=0 N4=1 N5=1 kernelpagesize_kB=16
+7ffef2ffc000 interleave:0-7 anon=9 dirty=9 active=0 N0=2 N1=1 N2=1 N3=1 N4=1 N6=1 N7=2 kernelpagesize_kB=16
+7ffef3024000 interleave:0-7
+7ffef3028000 interleave:0-7 anon=1 dirty=1 active=0 N3=1 kernelpagesize_kB=16
+7ffef3030000 interleave:0-7
+7ffef3038000 interleave:0-7
+7fffc1794000 interleave:0-7 stack anon=5 dirty=5 active=0 N3=1 N4=1 N5=1 N6=1 N7=1 kernelpagesize_kB=16

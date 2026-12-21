@@ -1,0 +1,27 @@
+lock: pi-infer 2026-12-21T18:25:41+00:00 campaign:m6-q8:s01
+r01-pinfer-q8-qwen3-1.7b-q8_0-t3 a1: valid []
+r01-pinfer-q8-qwen3-1.7b-q8_0-t2 a1: valid []
+r01-pinfer-q8-qwen3-1.7b-q8_0-t4 a1: valid []
+r01-pinfer-q8-qwen3-1.7b-q8_0-t1 a1: valid []
+r02-pinfer-q8-qwen3-1.7b-q8_0-t4 a1: valid []
+r02-pinfer-q8-qwen3-1.7b-q8_0-t2 a1: valid []
+r02-pinfer-q8-qwen3-1.7b-q8_0-t1 a1: valid []
+r02-pinfer-q8-qwen3-1.7b-q8_0-t3 a1: valid []
+r03-pinfer-q8-qwen3-1.7b-q8_0-t4 a1: valid []
+r03-pinfer-q8-qwen3-1.7b-q8_0-t3 a1: valid []
+r03-pinfer-q8-qwen3-1.7b-q8_0-t1 a1: valid []
+r03-pinfer-q8-qwen3-1.7b-q8_0-t2 a1: valid []
+r04-pinfer-q8-qwen3-1.7b-q8_0-t3 a1: valid []
+r04-pinfer-q8-qwen3-1.7b-q8_0-t2 a1: valid []
+r04-pinfer-q8-qwen3-1.7b-q8_0-t1 a1: valid []
+r04-pinfer-q8-qwen3-1.7b-q8_0-t4 a1: valid []
+r05-pinfer-q8-qwen3-1.7b-q8_0-t1 a1: valid []
+r05-pinfer-q8-qwen3-1.7b-q8_0-t3 a1: valid []
+r05-pinfer-q8-qwen3-1.7b-q8_0-t4 a1: valid []
+r05-pinfer-q8-qwen3-1.7b-q8_0-t2 a1: valid []
+benchmode off: ok=true off: governor, trip points and fan restored
+policy0 cpus=[0 1 2 3] governor=ondemand cur_khz=2400000
+thermal policy=step_wise temp_mC=58950 active_trips=[1:50000 2:60000 3:67500 4:75000]
+fan cur_state=1/4 rpm=8289
+benchmode: off
+m6-q8 s01: ended (complete); this session 20 valid / 0 invalid; campaign 20/20 valid, complete

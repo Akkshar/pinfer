@@ -1,0 +1,8 @@
+sdot      T=1:    153.5 GOP/s (100.0 % of paper peak, 64.00 ops/cycle/core)
+sdot      T=4:    614.1 GOP/s (99.9 % of paper peak, 64.00 ops/cycle/core)
+sdot_lane T=1:    153.5 GOP/s (99.9 % of paper peak, 63.99 ops/cycle/core)
+sdot_lane T=4:    613.4 GOP/s (99.8 % of paper peak, 63.92 ops/cycle/core)
+fmla_f32  T=1:     38.4 GFLOP/s (100.0 % of paper peak, 16.00 ops/cycle/core)
+fmla_f32  T=4:    154.9 GFLOP/s (100.8 % of paper peak, 16.14 ops/cycle/core)
+fmla_f16  T=1:     76.7 GFLOP/s (99.9 % of paper peak, 31.99 ops/cycle/core)
+fmla_f16  T=4:    306.0 GFLOP/s (99.6 % of paper peak, 31.89 ops/cycle/core)

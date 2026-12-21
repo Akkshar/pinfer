@@ -269,3 +269,38 @@ llama.cpp no FA + f16 KV 0.00150 / 97.60 %, pinfer quant 0.00150 / 97.17 %.
 G1's spread at N = 9: pinfer's f16-KV and f32-KV runs give 0.98× and 1.03×
 llama.cpp's KLD against F16, so 1.05 is about two standard deviations.
 Raw logs: `data/raw/m4/0.6b/{floor,diag}-q8_0/`.
+
+## 7. M6: Q4_0 decode, fusion A/B, profiler (2026-12-22)
+
+Everything in §1–4 applies; these are the M6-specific rules, fixed before the
+data (specs in `campaigns/m6-*.toml`, committed before the runs).
+
+- **Benchmode is a precondition.** `pinfer-benchmode on` must succeed (governor
+  `performance`, fan at 4/4). If the Pi's fan device is missing or a stale
+  benchmode state file exists, the chain refuses to start (`pi/m6-chain.sh`
+  pre-flight): on 2026-12-21 a reboot left `cooling_fan` disabled in the device
+  tree, `on` failed half-way, and no run was taken until the user rebooted the
+  Pi. The failed attempt measured nothing (0 valid runs, kept in
+  `data/raw/m6-windowB-logs/`).
+- **Decode done test.** Qwen3-1.7B Q4_0, tg128, N = 5 interleaved, T = 1–4;
+  pinfer at its best T over llama.cpp (pthread build, same file) at its best T,
+  ratio of medians with a bootstrap 95 % CI (10,000 resamples, seed 20270205);
+  pass at ≥ 0.8. Same-T ratios are reported too. The 0.6B model is reported with
+  the same rule. `pinfer-greedy` feeds back the arg-max so the head fusion
+  applies; the plain `pinfer` engine is llama-bench semantics.
+- **Fusion A/B.** One campaign, T = 2 (pinfer's fastest thread count in
+  Window A), N = 10, every variant `--greedy`: `fuse-none`, each of the five
+  fusions alone, `fuse-all`, and `legacy-m5` (`--fuse none --no-fast`, the M5
+  general pass). A fusion "helps" only if the ratio's CI excludes 1.0 and the
+  gain is ≥ 3 %; parity is |ratio − 1| ≤ 3 % with the CI inside [0.97, 1.03].
+  The library default stays `--fuse none`; nothing that does not help is on by
+  default.
+- **Q8_0 regression.** Each M6 build is compared with M5's *same build* (musl
+  with musl, glibc with glibc) at the same T; a regression is a CI below 1.0
+  and ≥ 3 % down. T = 1 is the done-test gate.
+- **Profiler.** `--features prof` per-op and per-layer `cntvct_el0` timers; the
+  table counts only if the ops cover ≥ 95 % of the token's wall time. Bytes are
+  the weight bytes streamed per product; GB/s is against the campaign's
+  membw read ceiling at the same T.
+- **Window A** (kernels, GEMV, prefetch sweep, profile, ABBA pre-screen) is a
+  pre-screen to choose T and to catch problems; it is not a result.
