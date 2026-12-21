@@ -85,9 +85,10 @@ pub struct EngineArgs {
     /// Do not pin the threads to one CPU each (Linux).
     #[arg(long)]
     pub no_pin: bool,
-    /// Decode fusions: none, all, or a list of norm_quant, qkv, gate_up,
-    /// rope_kv, head. Needs repacked weights (quant numerics).
-    #[arg(long, value_parser = Fusions::parse, default_value = "none")]
+    /// Decode fusions: none, all (the default since M7), or a list of
+    /// norm_quant, qkv, gate_up, rope_kv, head. Needs repacked weights (quant
+    /// numerics). Every combination gives the same log-probabilities.
+    #[arg(long, value_parser = Fusions::parse, default_value = "all")]
     pub fuse: Fusions,
     /// Do not use the decode fast path (single tokens take the general
     /// forward pass, as in M5).

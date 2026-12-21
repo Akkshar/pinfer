@@ -142,8 +142,8 @@ enum EvalCommand {
         /// decode path) instead of in one batch.
         #[arg(long)]
         stepwise: bool,
-        /// Decode fusions: none, all, or a list (see `bench --fuse`).
-        #[arg(long, value_parser = pinfer_model::Fusions::parse, default_value = "none")]
+        /// Decode fusions: none, all (the default), or a list (see `bench --fuse`).
+        #[arg(long, value_parser = pinfer_model::Fusions::parse, default_value = "all")]
         fuse: pinfer_model::Fusions,
         /// Do not use the decode fast path.
         #[arg(long)]

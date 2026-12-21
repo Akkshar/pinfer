@@ -294,7 +294,12 @@ data (specs in `campaigns/m6-*.toml`, committed before the runs).
   general pass). A fusion "helps" only if the ratio's CI excludes 1.0 and the
   gain is ≥ 3 %; parity is |ratio − 1| ≤ 3 % with the CI inside [0.97, 1.03].
   The library default stays `--fuse none`; nothing that does not help is on by
-  default.
+  default. *(Changed 2026-12-22 for M7, a planning-session decision the user
+  may override: the CLI default of `--fuse` is now `all`. All five fusions keep
+  the log-probabilities byte-identical to M5, and together they are the
+  fastest measured configuration, 1.058× [1.055, 1.060] against `none` at
+  T = 2, so the default reproduces the published M6 decode figure. The
+  library default (`Model::repack`) is still no fusion.)*
 - **Q8_0 regression.** Each M6 build is compared with M5's *same build* (musl
   with musl, glibc with glibc) at the same T; a regression is a CI below 1.0
   and ≥ 3 % down. T = 1 is the done-test gate.
