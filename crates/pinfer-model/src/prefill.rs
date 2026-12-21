@@ -12,6 +12,11 @@ use pinfer_gguf::GgmlType;
 use pinfer_kernels::gemm::{self, Blocking, OutMat, PANEL, Panels, Weights};
 use pinfer_kernels::quant::QK;
 
+use pinfer_pool::Pool;
+
+use crate::cache::KvElem;
+use crate::forward::Attn;
+use crate::ops::softmax;
 use crate::packed::Kind;
 use crate::weights::{Mat, Model, Numerics};
 
@@ -203,5 +208,133 @@ impl Model {
         }
         self.fill_panels(x, t, m.cols, buf);
         Some(buf)
+    }
+}
+
+/// Query rows per attention tile: the keys and values of a KV head are
+/// read once per tile, for its `ATTN_ROWS * group` query heads.
+pub(crate) const ATTN_ROWS: usize = 16;
+
+thread_local! {
+    /// The scores of the calling thread's attention tile.
+    static ATTN_SCORES: RefCell<Vec<f32>> = const { RefCell::new(Vec::new()) };
+}
+
+/// The output `[t][q_dim]` of the attention, written by the tiles of all
+/// threads at disjoint (row, head) places.
+#[derive(Clone, Copy)]
+struct AttnOut(*mut f32);
+
+// SAFETY: only used by `attend_tiled`, whose tiles write disjoint places of
+// an output that stays mutably borrowed until all of them have finished.
+unsafe impl Send for AttnOut {}
+// SAFETY: as above.
+unsafe impl Sync for AttnOut {}
+
+/// Causal attention of the `t` query rows of a call (`q`: `[t][q_dim]`,
+/// `out`: `[t][q_dim]`) over the cached keys and values, in tiles of
+/// [`ATTN_ROWS`] query rows by one KV head, on up to `threads` threads.
+///
+/// For every query row and head the operations are those of
+/// [`crate::forward::attend`] in the same order: the same score dots, the
+/// same softmax over the same keys, and the value rows added in key order.
+/// So the output is bit-identical; only the loops are interchanged, so that
+/// each key and value row is read once per tile instead of once per query.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn attend_tiled<E: KvElem>(
+    pool: &Pool,
+    threads: usize,
+    g: &Attn,
+    kc: &[E],
+    vc: &[E],
+    q: &[f32],
+    t: usize,
+    out: &mut [f32],
+) {
+    assert!(
+        q.len() == t * g.q_dim && out.len() == t * g.q_dim,
+        "attend_tiled: bad lengths"
+    );
+    let n_kv = g.n_head / g.group;
+    let items = n_kv * t.div_ceil(ATTN_ROWS);
+    let active = threads.min(items).min(pool.threads()).max(1);
+    let o = AttnOut(out.as_mut_ptr());
+    // Items run row-block-major and are dealt out round-robin, so that every
+    // thread gets early (short) and late (long) query rows.
+    pool.broadcast(active, |i| {
+        ATTN_SCORES.with(|s| {
+            let mut s = s.borrow_mut();
+            for item in (i..items).step_by(active) {
+                let (kvh, rb) = (item % n_kv, item / n_kv);
+                let rows = (rb * ATTN_ROWS, ((rb + 1) * ATTN_ROWS).min(t));
+                // SAFETY: tile (kvh, rows) writes only rows `rows` of the
+                // heads of `kvh`; the items are distinct, and `out` stays
+                // borrowed until `broadcast` returns.
+                unsafe { attn_tile(g, kc, vc, q, kvh, rows, o, &mut s) };
+            }
+        });
+    });
+}
+
+/// One tile of [`attend_tiled`]: query rows `rows.0 .. rows.1`, the query
+/// heads of KV head `kvh`.
+///
+/// # Safety
+/// No other thread may access those places of the output meanwhile.
+#[allow(clippy::too_many_arguments)]
+unsafe fn attn_tile<E: KvElem>(
+    g: &Attn,
+    kc: &[E],
+    vc: &[E],
+    q: &[f32],
+    kvh: usize,
+    rows: (usize, usize),
+    out: AttnOut,
+    scores: &mut Vec<f32>,
+) {
+    let (hd, q_dim, kv_dim, group) = (g.hd, g.q_dim, g.kv_dim, g.group);
+    let (r0, r1) = rows;
+    // Keys of the last row; row `ti` attends to the first `pos0 + ti + 1`.
+    let n = g.pos0 + r1;
+    scores.clear();
+    scores.resize((r1 - r0) * group * n, 0.0);
+    let row = |ti: usize, hh: usize| ((ti - r0) * group + hh) * n;
+    // The rows that attend to key `p`.
+    let first_row = |p: usize| r0.max(p.saturating_sub(g.pos0));
+    for p in 0..n {
+        let at = p * kv_dim + kvh * hd;
+        let k = &kc[at..at + hd];
+        for ti in first_row(p)..r1 {
+            for hh in 0..group {
+                let h = kvh * group + hh;
+                let qh = &q[ti * q_dim + h * hd..ti * q_dim + (h + 1) * hd];
+                scores[row(ti, hh) + p] = E::dot(qh, k) * g.scale;
+            }
+        }
+    }
+    for ti in r0..r1 {
+        for hh in 0..group {
+            let r = row(ti, hh);
+            softmax(&mut scores[r..r + g.pos0 + ti + 1]);
+        }
+    }
+    let head_out = |ti: usize, h: usize| {
+        // SAFETY: head `h` of row `ti` is `hd` values inside the output, at a
+        // place only this tile writes (caller).
+        unsafe { std::slice::from_raw_parts_mut(out.0.add(ti * q_dim + h * hd), hd) }
+    };
+    for ti in r0..r1 {
+        for hh in 0..group {
+            head_out(ti, kvh * group + hh).fill(0.0);
+        }
+    }
+    for p in 0..n {
+        let at = p * kv_dim + kvh * hd;
+        let v = &vc[at..at + hd];
+        for ti in first_row(p)..r1 {
+            for hh in 0..group {
+                E::axpy(head_out(ti, kvh * group + hh), scores[row(ti, hh) + p], v);
+            }
+        }
     }
 }

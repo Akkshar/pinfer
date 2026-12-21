@@ -1121,3 +1121,51 @@ fn prefill_gemm_equals_the_gemv_bit_for_bit() {
         }
     }
 }
+
+/// The tiled prefill attention is `attend` with the loops interchanged: the
+/// same bits for several row blocks, keys before the call, f32 and f16
+/// caches, and any thread count.
+#[test]
+fn tiled_attention_equals_attend_bit_for_bit() {
+    use crate::forward::{Attn, attend};
+    use crate::prefill::attend_tiled;
+    use half::f16;
+    let (n_head, group, hd, pos0, t) = (6, 3, 24, 5, 37);
+    let (q_dim, kv_dim) = (n_head * hd, n_head / group * hd);
+    let n_keys_max = pos0 + t;
+    let mut s = 0x9E37_79B9u32;
+    let mut val = || {
+        s ^= s << 13;
+        s ^= s >> 17;
+        s ^= s << 5;
+        (s % 2001) as f32 / 1000.0 - 1.0
+    };
+    let q: Vec<f32> = (0..t * q_dim).map(|_| val()).collect();
+    let k: Vec<f32> = (0..n_keys_max * kv_dim).map(|_| val()).collect();
+    let v: Vec<f32> = (0..n_keys_max * kv_dim).map(|_| val()).collect();
+    let k16: Vec<u16> = k.iter().map(|&x| f16::from_f32(x).to_bits()).collect();
+    let v16: Vec<u16> = v.iter().map(|&x| f16::from_f32(x).to_bits()).collect();
+    let g = Attn {
+        pos0,
+        n_head,
+        group,
+        hd,
+        q_dim,
+        kv_dim,
+        scale: 0.2,
+        n_keys_max,
+    };
+    let mut want32 = vec![0f32; t * q_dim];
+    attend(&g, &k, &v, &q, 0, &mut want32);
+    let mut want16 = vec![0f32; t * q_dim];
+    attend(&g, &k16, &v16, &q, 0, &mut want16);
+    for threads in [1, 2, 3, 4] {
+        let pool = pinfer_pool::Pool::new(threads, false);
+        let mut got = vec![f32::NAN; t * q_dim];
+        attend_tiled(&pool, threads, &g, &k, &v, &q, t, &mut got);
+        assert_eq!(got, want32, "f32 T={threads}");
+        let mut got = vec![f32::NAN; t * q_dim];
+        attend_tiled(&pool, threads, &g, &k16, &v16, &q, t, &mut got);
+        assert_eq!(got, want16, "f16 T={threads}");
+    }
+}

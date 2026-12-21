@@ -19,6 +19,7 @@ use crate::cache::{KvCache, KvElem, KvLayer};
 use crate::error::{Error, Result};
 use crate::ops::{RopeTable, dot, rmsnorm, rmsnorm_inplace, rope, silu, softmax};
 use crate::packed::{Kind, Packed, ROWS};
+use crate::prefill::attend_tiled;
 use crate::weights::{Mat, Model, Numerics, Rows};
 
 /// Weight rows dequantised at a time; they stay in L2 while every token
@@ -158,19 +159,13 @@ impl Model {
                 n_keys_max,
             };
             let threads = self.attn_threads(t, n_keys_max, self.threads);
-            let q_ref = &q;
+            // Tiled (M7): the same bits as `attend` per query row.
             match cache.layer(li, n_keys_max) {
                 KvLayer::F32(kc, vc) => {
-                    self.pool
-                        .par_chunks_mut(&mut attn, q_dim, threads, |first, part| {
-                            attend(&geom, kc, vc, q_ref, first, part)
-                        })
+                    attend_tiled(&self.pool, threads, &geom, kc, vc, &q, t, &mut attn)
                 }
                 KvLayer::F16(kc, vc) => {
-                    self.pool
-                        .par_chunks_mut(&mut attn, q_dim, threads, |first, part| {
-                            attend(&geom, kc, vc, q_ref, first, part)
-                        })
+                    attend_tiled(&self.pool, threads, &geom, kc, vc, &q, t, &mut attn)
                 }
             }
             let pa = self.panels_for(&ly.wo, &attn, t, &mut pan);
