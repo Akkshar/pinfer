@@ -5,6 +5,7 @@ mod bench;
 mod common;
 mod dump;
 mod eval;
+mod gemm;
 mod gemv;
 mod inspect;
 mod kld;
@@ -100,6 +101,9 @@ enum Command {
     Bench(BenchArgs),
     /// Measure the Q8_0 or Q4_0 matrix-vector kernel on a synthetic repacked matrix.
     Gemv(gemv::Args),
+    /// Measure the prefill GEMM (Q8_0 or Q4_0) on a synthetic repacked
+    /// matrix: GOP/s and the share of the SDOT peak.
+    Gemm(gemm::Args),
     /// Compare against llama.cpp.
     Eval {
         #[command(subcommand)]
@@ -398,6 +402,7 @@ fn main() -> ExitCode {
             },
         ),
         Some(Command::Gemv(a)) => gemv::run(&a),
+        Some(Command::Gemm(a)) => gemm::run(&a),
         Some(Command::Eval {
             what:
                 EvalCommand::Kld {

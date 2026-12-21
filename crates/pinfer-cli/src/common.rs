@@ -148,7 +148,7 @@ fn parse_backing(s: &str) -> Result<Backing, String> {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Grid(pub usize, pub usize);
 
-fn parse_blocking(s: &str) -> Result<Blocking, String> {
+pub(crate) fn parse_blocking(s: &str) -> Result<Blocking, String> {
     let v: Vec<usize> = s
         .split(',')
         .map(|p| p.trim().parse::<usize>())
@@ -166,7 +166,7 @@ fn parse_blocking(s: &str) -> Result<Blocking, String> {
     Ok(b)
 }
 
-fn parse_grid(s: &str) -> Result<Grid, String> {
+pub(crate) fn parse_grid(s: &str) -> Result<Grid, String> {
     let (a, b) = s
         .split_once(['x', 'X'])
         .ok_or_else(|| format!("{s:?}: want TMxTN"))?;

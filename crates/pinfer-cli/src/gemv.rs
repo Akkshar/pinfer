@@ -66,7 +66,7 @@ fn parse_mem(s: &str) -> Result<GemvMem, String> {
     }
 }
 
-fn parse_ty(s: &str) -> Result<GgmlType, String> {
+pub(crate) fn parse_ty(s: &str) -> Result<GgmlType, String> {
     match s {
         "q8_0" => Ok(GgmlType::Q8_0),
         "q4_0" => Ok(GgmlType::Q4_0),

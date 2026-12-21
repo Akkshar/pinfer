@@ -1249,3 +1249,56 @@ fn prefill_is_profiled_per_op() {
     assert_eq!(op("attention").calls, layers);
     assert_eq!(op("head").calls, 1);
 }
+
+/// `pinfer gemm`'s synthetic GEMM computes, bit for bit, what the synthetic
+/// GEMV gives token by token (same matrix), for any blocking and threads.
+#[test]
+fn synthetic_gemm_equals_the_synthetic_gemv() {
+    use crate::{Blocking, GemmCfg, SyntheticGemm, SyntheticGemv};
+    let (rows, cols, tokens) = (44, 192, 11);
+    let x: Vec<f32> = (0..tokens * cols)
+        .map(|i| ((i * 11) % 29) as f32 * 0.13 - 1.8)
+        .collect();
+    for ty in [GgmlType::Q8_0, GgmlType::Q4_0] {
+        let v = SyntheticGemv::new(ty, rows, cols).unwrap();
+        let mut want = vec![0f32; tokens * rows];
+        for (xt, yt) in x.chunks_exact(cols).zip(want.chunks_exact_mut(rows)) {
+            v.run(xt, yt);
+        }
+        let mut g = SyntheticGemm::new(ty, rows, cols, tokens).unwrap();
+        for (threads, blocking, grid) in [
+            (1, Blocking::DEFAULT, None),
+            (
+                3,
+                Blocking {
+                    gm: 3,
+                    pn: 2,
+                    nc: 8,
+                    kc: 2,
+                },
+                None,
+            ),
+            (
+                4,
+                Blocking {
+                    gm: 1,
+                    pn: 2,
+                    nc: 5,
+                    kc: 64,
+                },
+                Some((2, 2)),
+            ),
+        ] {
+            g.set_threads(threads, false);
+            g.quantize(&x);
+            g.set_gemm(GemmCfg {
+                blocking,
+                grid,
+                ..GemmCfg::DEFAULT
+            });
+            let mut out = vec![f32::NAN; tokens * rows];
+            g.run(&mut out);
+            assert_eq!(out, want, "{ty} T={threads} {blocking:?}");
+        }
+    }
+}

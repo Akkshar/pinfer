@@ -17,7 +17,7 @@ use pinfer_pool::Pool;
 use crate::cache::KvElem;
 use crate::forward::Attn;
 use crate::ops::softmax;
-use crate::packed::Kind;
+use crate::packed::{Kind, Packed};
 use crate::weights::{Mat, Model, Numerics};
 
 /// How prefill products use the GEMM.
@@ -92,8 +92,6 @@ impl Model {
     /// Quantise `x` (`[t][cols]`) into `panels`, a panel per task.
     pub(crate) fn fill_panels(&self, x: &[f32], t: usize, cols: usize, panels: &mut Panels) {
         debug_assert_eq!(x.len(), t * cols);
-        panels.reset(t, cols);
-        let (ql, sl) = (panels.panel_q_len(), panels.panel_s_len());
         // Quantising is ~10 operations per value: worth threads much later
         // than a product.
         let threads = if 8 * t * cols < self.par_min_macs {
@@ -101,80 +99,19 @@ impl Model {
         } else {
             self.threads
         };
-        let (q, s) = panels.parts_mut();
-        self.pool
-            .par_zip_chunks_mut(q, ql, s, sl, threads, |first, qp, sp| {
-                for (k, (qq, ss)) in qp
-                    .chunks_exact_mut(ql)
-                    .zip(sp.chunks_exact_mut(sl))
-                    .enumerate()
-                {
-                    let p = first + k;
-                    let lo = p * PANEL * cols;
-                    let hi = ((p + 1) * PANEL * cols).min(x.len());
-                    gemm::quantize_panel(&x[lo..hi], cols, qq, ss);
-                }
-            });
-    }
-
-    /// The grid of cells (over weight groups, over token panels) of a
-    /// product that may use `threads` threads. A grid given by
-    /// [`GemmCfg::grid`] may have more cells than threads; each thread then
-    /// takes every `threads`-th cell.
-    fn gemm_grid(&self, groups: usize, panels: usize, threads: usize) -> (usize, usize) {
-        if threads <= 1 {
-            return (1, 1);
-        }
-        if let Some((tm, tn)) = self.gemm.grid {
-            return (tm.min(groups).max(1), tn.min(panels).max(1));
-        }
-        let tm = threads.min(groups).max(1);
-        (tm, (threads / tm).min(panels).max(1))
+        fill_panels_on(&self.pool, threads, x, t, cols, panels);
     }
 
     /// `out = W · x` for the repacked matrix `m` and the panels `x`
     /// (`out`: `[x.tokens()][m.rows]`).
     pub(crate) fn gemm_mat(&self, m: &Mat, x: &Panels, out: &mut [f32]) {
         let p = &self.packed[m.packed.expect("the GEMM needs repacked weights")];
-        let t = x.tokens();
-        assert_eq!(out.len(), t * m.rows, "gemm_mat: bad output length");
-        assert_eq!(x.blocks() * QK, m.cols, "gemm_mat: panels of another width");
-        let (g0, stride) = (m.group0, m.gstride);
-        let group = move |i: usize| p.group(g0 + i * stride);
-        let w = Weights {
-            kind: gemm_kind(p.kind()),
-            rows: m.rows,
-            blocks: m.cols / QK,
-            group: &group,
-        };
-        let om = OutMat::new(out, t, m.rows, m.rows);
-        let threads = if m.rows * m.cols * t < self.par_min_macs {
+        let threads = if m.rows * m.cols * x.tokens() < self.par_min_macs {
             1
         } else {
             self.threads
         };
-        let (groups, panels) = (w.groups(), x.panels());
-        let (tm, tn) = self.gemm_grid(groups, panels, threads);
-        let blk = self.gemm.blocking;
-        let w = &w;
-        let cells = tm * tn;
-        let active = cells.min(threads).min(self.pool.threads()).max(1);
-        self.pool.broadcast(active, |i| {
-            for cell in (i..cells).step_by(active) {
-                let gr = gemm::split_range(groups, tm, cell / tn);
-                let pr = gemm::split_range(panels, tn, cell % tn);
-                if gr.0 == gr.1 || pr.0 == pr.1 {
-                    continue;
-                }
-                SCRATCH.with(|s| {
-                    // SAFETY: the grid cells are disjoint (group ranges ×
-                    // panel ranges) and each runs on one thread, so no two
-                    // threads write the same output, and `out` stays
-                    // borrowed until `broadcast` returns.
-                    unsafe { gemm::gemm_part(w, x, om, gr, pr, &blk, &mut s.borrow_mut()) }
-                });
-            }
-        });
+        gemm_on(&self.pool, threads, &self.gemm, p, m, x, out);
     }
 
     /// [`Model::matmul`] with the input already quantised into `panels`
@@ -209,6 +146,96 @@ impl Model {
         self.fill_panels(x, t, m.cols, buf);
         Some(buf)
     }
+}
+
+/// Quantise `x` (`[t][cols]`) into `panels` on up to `threads` threads of
+/// `pool`, a panel per task.
+pub(crate) fn fill_panels_on(
+    pool: &Pool,
+    threads: usize,
+    x: &[f32],
+    t: usize,
+    cols: usize,
+    panels: &mut Panels,
+) {
+    debug_assert_eq!(x.len(), t * cols);
+    panels.reset(t, cols);
+    let (ql, sl) = (panels.panel_q_len(), panels.panel_s_len());
+    let (q, s) = panels.parts_mut();
+    pool.par_zip_chunks_mut(q, ql, s, sl, threads, |first, qp, sp| {
+        for (k, (qq, ss)) in qp
+            .chunks_exact_mut(ql)
+            .zip(sp.chunks_exact_mut(sl))
+            .enumerate()
+        {
+            let p = first + k;
+            let lo = p * PANEL * cols;
+            let hi = ((p + 1) * PANEL * cols).min(x.len());
+            gemm::quantize_panel(&x[lo..hi], cols, qq, ss);
+        }
+    });
+}
+
+/// The grid of cells (over weight groups, over token panels) of a product
+/// that may use `threads` threads. A grid given by [`GemmCfg::grid`] may
+/// have more cells than threads; each thread then takes every
+/// `threads`-th cell.
+fn gemm_grid(cfg: &GemmCfg, groups: usize, panels: usize, threads: usize) -> (usize, usize) {
+    if threads <= 1 {
+        return (1, 1);
+    }
+    if let Some((tm, tn)) = cfg.grid {
+        return (tm.min(groups).max(1), tn.min(panels).max(1));
+    }
+    let tm = threads.min(groups).max(1);
+    (tm, (threads / tm).min(panels).max(1))
+}
+
+/// `out = W · x` for the matrix `m` held in `p` and the panels `x`
+/// (`out`: `[x.tokens()][m.rows]`), on up to `threads` threads of `pool`.
+pub(crate) fn gemm_on(
+    pool: &Pool,
+    threads: usize,
+    cfg: &GemmCfg,
+    p: &Packed,
+    m: &Mat,
+    x: &Panels,
+    out: &mut [f32],
+) {
+    let t = x.tokens();
+    assert_eq!(out.len(), t * m.rows, "gemm: bad output length");
+    assert_eq!(x.blocks() * QK, m.cols, "gemm: panels of another width");
+    let (g0, stride) = (m.group0, m.gstride);
+    let group = move |i: usize| p.group(g0 + i * stride);
+    let w = Weights {
+        kind: gemm_kind(p.kind()),
+        rows: m.rows,
+        blocks: m.cols / QK,
+        group: &group,
+    };
+    let om = OutMat::new(out, t, m.rows, m.rows);
+    let (groups, panels) = (w.groups(), x.panels());
+    let (tm, tn) = gemm_grid(cfg, groups, panels, threads);
+    let blk = cfg.blocking;
+    let w = &w;
+    let cells = tm * tn;
+    let active = cells.min(threads).min(pool.threads()).max(1);
+    pool.broadcast(active, |i| {
+        for cell in (i..cells).step_by(active) {
+            let gr = gemm::split_range(groups, tm, cell / tn);
+            let pr = gemm::split_range(panels, tn, cell % tn);
+            if gr.0 == gr.1 || pr.0 == pr.1 {
+                continue;
+            }
+            SCRATCH.with(|s| {
+                // SAFETY: the grid cells are disjoint (group ranges × panel
+                // ranges) and each runs on one thread, so no two threads
+                // write the same output, and `out` stays borrowed until
+                // `broadcast` returns.
+                unsafe { gemm::gemm_part(w, x, om, gr, pr, &blk, &mut s.borrow_mut()) }
+            });
+        }
+    });
 }
 
 /// Query rows per attention tile: the keys and values of a KV head are
