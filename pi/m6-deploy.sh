@@ -14,12 +14,16 @@ SCP=(scp -q -o HostKeyAlias=172.16.99.10)
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 T=aarch64-unknown-linux-musl
 cd "$ROOT"
+stage=target/pi/m6
 
+# PUSH_ONLY=1 copies a staged build (made earlier with STAGE_ONLY=1) to the Pi
+# and nothing else, so the build can be done before the booked window and the
+# Pi touched only inside it.
+if [[ ${PUSH_ONLY:-} != 1 ]]; then
 git diff --quiet HEAD || { echo "working tree is not clean; the binaries must match a commit" >&2; exit 1; }
 echo "building $(git rev-parse HEAD)"
 cargo build --release --locked --target "$T" -p pinfer-cli
 cargo build --release --locked --target "$T" -p pinfer-cli --features prof --target-dir target/prof
-stage=target/pi/m6
 rm -rf "$stage"
 mkdir -p "$stage"
 cp "target/$T/release/pinfer" "$stage/pinfer-musl"
@@ -33,6 +37,8 @@ for crate in pinfer-kernels pinfer-pool pinfer-model; do
     grep -o '"executable":"[^"]*"' | cut -d'"' -f4 | sed 's#\\\\#/#g')
   cp "$exe" "$stage/test-$crate"
 done
+fi
+[[ ${STAGE_ONLY:-} == 1 ]] && { echo "staged in $stage (commit $(cat "$stage/COMMIT")); nothing copied"; exit 0; }
 
 "${SSH[@]}" 'mkdir -p ~/pi-infer/m6'
 "${SCP[@]}" "$stage"/* "$PI:pi-infer/m6/"
