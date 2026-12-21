@@ -74,6 +74,8 @@ args+=(--laptop-utc "$laptop_ms")
 [[ -n $not_before ]] && args+=(--not-before "$not_before")
 log="pi-infer/logs/$label-$(date -u +%Y%m%dT%H%M%SZ).log"
 # Paths are relative to the Pi home directory (ssh starts there).
-remote="cd ~ && nohup setsid ${cmd[*]} ${args[*]} ${extra[*]:-} > $log 2>&1 < /dev/null & echo started pid \$!"
+# `;` not `&&`: with `&&` the `&` backgrounds the whole list in a subshell that
+# keeps ssh's stdout open, so ssh would not return until the runner exits.
+remote="cd ~ || exit 1; nohup setsid ${cmd[*]} ${args[*]} ${extra[*]:-} > $log 2>&1 < /dev/null & echo started pid \$!"
 "${SSH[@]}" "$remote"
 echo "laptop UTC $(date -u -d @"${laptop_ms:0:10}" +%FT%TZ); log: ~/$log"
