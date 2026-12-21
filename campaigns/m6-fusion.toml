@@ -1,7 +1,8 @@
 # M6 fusion A/B (PLAN.md §3.5): Qwen3-1.7B Q4_0 tg128 at one thread count, each fusion alone against
 # none, plus all, plus the M5 general pass (`legacy-m5`), N=10 interleaved. Every variant feeds back
-# the arg-max (`--greedy`), otherwise the head fusion has nothing to skip. The thread count is the
-# one pinfer is fastest at in the Window A measurements (see the M6 notes); T=2 until then.
+# the arg-max (`--greedy`), otherwise the head fusion has nothing to skip. T=2: pinfer's fastest
+# thread count on the Pi in Window A (head GEMV 12.46 GB/s at T=2 vs 11.05 at T=1; decode smoke
+# 11.9 tok/s at T=2 vs 11.0 at T=1, 11.2 at T=3, 10.0 at T=4; data/derived/m6-windowA/windowA.md).
 
 [campaign]
 name = "m6-fusion"
