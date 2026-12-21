@@ -9,6 +9,7 @@ use std::fmt;
 use std::sync::OnceLock;
 
 pub mod attn;
+pub mod q4x4;
 pub mod q8x4;
 pub mod quant;
 
