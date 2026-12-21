@@ -309,3 +309,68 @@ data (specs in `campaigns/m6-*.toml`, committed before the runs).
   membw read ceiling at the same T.
 - **Window A** (kernels, GEMV, prefetch sweep, profile, ABBA pre-screen) is a
   pre-screen to choose T and to catch problems; it is not a result.
+
+## 8. M7: prefill GEMM, tiled attention, per-phase threads (2026-12-22)
+
+Everything in §1–4 and §7 applies; these are the M7-specific rules, fixed
+before the data (specs in `campaigns/m7-*.toml` and `pi/m7-window1.sh`,
+committed before the runs). The validity gates are unchanged (§2: 75 °C,
+throttle bits 0, clock canary and firmware samples ≥ 2.35 GHz, i.e. the
+2.4 GHz clock held; ceilings at the start and end).
+
+- **What changed in the engine.**
+  - *Prefill GEMM.* A product of a repacked Q8_0/Q4_0 matrix with
+    t ≥ `--gemm-min-tokens` (default 2) tokens quantises the tokens once into
+    4-token panels and runs an SDOT-by-element GEMM (micro-tile GM × PN,
+    GM = 1–3 row groups of 4, PN = 1–2 panels; L2 blocking NC groups, K
+    blocking KC blocks; default `--gemm-blocking 2,1,64,64`). Threads take a
+    TM × TN grid over row groups × panels (default all threads over the row
+    groups; `--gemm-grid`). `--gemm-min-tokens 0` is the M6 path (the GEMV
+    once per token). Every output is bit-identical to the GEMV: the GEMM keeps
+    the GEMV's per-block float order (tests on the host, under QEMU A76 and
+    on the Pi, `PINFER_ISA=scalar` included).
+  - *Tiled attention.* Prefill attention runs in tiles of 16 query rows × one
+    KV head (keys and values read once per tile, shared by the GQA heads),
+    with the same operations per query row in the same order as before, so
+    again bit-identical. Decode attention is unchanged.
+  - *Per-phase threads.* `--threads-decode N` sets the decode path's threads
+    apart from `-t` (prefill); unset, both are `-t`. The pool is sized for the
+    larger and wakes only the threads a job uses.
+  - *Pinning order.* Worker i now takes the i-th CPU from the end of the
+    allowed set (T = 2 in the campaign set {2,3} → CPUs 3 and 2), so a job
+    using k of the pool's threads runs on the same CPU set as a k-thread
+    run. The campaign CPU sets are unchanged, so for every T the threads run
+    on the same CPUs as in M6.
+- **Done test.** `m7-prefill`: Qwen3-1.7B Q8_0 and Q4_0 pp512, pinfer against
+  both llama.cpp b13385 builds (OpenMP and pthread) in one interleaved
+  session, T = 1–4, N = 5. Pass: pinfer ≥ 0.6 × llama.cpp at T = 4 for each
+  quant, against the faster llama.cpp build at T = 4 (ratio of medians,
+  bootstrap 95 % CI as in §7). The ratio at each engine's best T is reported
+  beside it. llama.cpp's 1.7B Q8_0 pp512 is lower at T = 4 than at T = 3
+  (42.3 vs 59.6 tok/s in M1); window 1 probes it, and the claim is stated
+  at both T = 4 and the best T whatever the probe finds, so the anomaly
+  cannot flatter pinfer. The 0.6B table (`m7-prefill-06b`, N = 3) has no gate.
+- **GEMM efficiency.** `pinfer gemm` reports GOP/s = 2 · rows · cols ·
+  tokens / time and the share of the SDOT peak, 153.5 GOP/s per core
+  (2 SDOT/cycle × 32 operations × 2.4 GHz). Panel quantisation is timed
+  apart and not in the GOP/s.
+- **Tile sweep (window 1).** The default blocking for the done test is chosen
+  from window 1's `pinfer gemm` sweep on the 1.7B prefill shapes (gate/up
+  6144 × 2048 and down 2048 × 6144 weigh most) and its pp512 smoke, before
+  `m7-prefill` runs; the choice and its data are recorded in the results.
+- **Decode no-regression.** `m7-decode`: 1.7B Q4_0 and Q8_0 tg128, N = 5,
+  T = 1–4, on the M7 binary with the M6 arguments (`--fuse all`), each
+  compared with the same M6 engine (`pinfer` in `m6-decode`, `pinfer-q8` in
+  `m6-q8`) at the same T with §7's rule: a regression is a CI below 1.0 and
+  ≥ 3 % down.
+- **Accuracy.** Prefill outputs are bit-identical by construction, so the
+  M4 gates (§6) are re-run and the KLD logs are byte-compared with M6's.
+- **Layout vs backing (M6 open finding).** `--repack-backing file:DIR` moves
+  the repacked weights into a read-only mapping of a file on ext4 (same
+  bytes, the name removed once mapped); `pinfer gemv --layout packed|stored
+  --mem anon|file:DIR` crosses layout and backing for the GEMV. Window 1
+  runs both; they explain or narrow the T ≥ 3 gap and are not a gate.
+- **Profiler.** The prefill forward pass is timed per op as decode is (§7),
+  one report "token" per forward call, with the new op `quantize_panels`.
+- **Window 1** (A76 unit tests, GEMM sweep, GEMV 2 × 2, backing A/B, pp512
+  smoke, prefill profile, llama.cpp probe) is a pre-screen, not a result.
