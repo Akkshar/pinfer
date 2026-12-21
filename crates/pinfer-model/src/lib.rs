@@ -38,7 +38,7 @@ pub use pinfer_kernels::gemm::Blocking;
 pub use pinfer_pool::{Mempolicy, set_mempolicy};
 pub use prefill::GemmCfg;
 pub use prof::{Op, OpRow, ProfReport};
-pub use synth::SyntheticGemv;
+pub use synth::{GemvLayout, GemvMem, SyntheticGemv};
 pub use weights::{Model, Numerics};
 
 #[cfg(test)]

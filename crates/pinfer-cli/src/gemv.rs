@@ -5,7 +5,7 @@ use std::hint::black_box;
 use std::time::{Duration, Instant};
 
 use pinfer_gguf::GgmlType;
-use pinfer_model::SyntheticGemv;
+use pinfer_model::{GemvLayout, GemvMem, SyntheticGemv};
 use serde_json::json;
 
 use crate::common::{self, BoxError};
@@ -40,6 +40,30 @@ pub struct Args {
     /// Start worker i i*K pages (16 KiB) into its slice, wrapping around.
     #[arg(long, default_value_t = 0)]
     skew_pages: usize,
+    /// Weight layout: packed (repacked four-row groups, the decode path) or
+    /// stored (rows as in GGUF, the --no-repack kernel).
+    #[arg(long, value_parser = parse_layout, default_value = "packed")]
+    layout: GemvLayout,
+    /// Memory backing: anon (anonymous memory) or file:DIR (a read-only
+    /// mapping of a file written to DIR, removed once mapped).
+    #[arg(long, value_parser = parse_mem, default_value = "anon")]
+    mem: GemvMem,
+}
+
+fn parse_layout(s: &str) -> Result<GemvLayout, String> {
+    match s {
+        "packed" => Ok(GemvLayout::Packed),
+        "stored" => Ok(GemvLayout::Stored),
+        other => Err(format!("expected packed or stored, got {other:?}")),
+    }
+}
+
+fn parse_mem(s: &str) -> Result<GemvMem, String> {
+    match s.split_once(':') {
+        None if s == "anon" => Ok(GemvMem::Anon),
+        Some(("file", dir)) if !dir.is_empty() => Ok(GemvMem::File(dir.into())),
+        _ => Err(format!("expected anon or file:DIR, got {s:?}")),
+    }
 }
 
 fn parse_ty(s: &str) -> Result<GgmlType, String> {
@@ -58,7 +82,7 @@ pub fn run(a: &Args) -> Result<(), BoxError> {
         pinfer_model::set_mempolicy(p).map_err(|e| format!("--mpol {p:?}: {e}"))?;
     }
     pinfer_model::set_skew_pages(a.skew_pages);
-    let mut w = SyntheticGemv::new(a.ty, a.rows, a.cols)?;
+    let mut w = SyntheticGemv::with(a.ty, a.rows, a.cols, a.layout, &a.mem)?;
     let x: Vec<f32> = (0..a.cols).map(|i| (i % 17) as f32 * 0.25 - 2.0).collect();
     let mut y = vec![0f32; a.rows];
     let threads = if a.threads.is_empty() {
@@ -94,6 +118,14 @@ pub fn run(a: &Args) -> Result<(), BoxError> {
                 "weight_bytes": w.weight_bytes(),
                 "n_threads": t,
                 "pinned": !a.no_pin,
+                "layout": match a.layout {
+                    GemvLayout::Packed => "packed",
+                    GemvLayout::Stored => "stored",
+                },
+                "mem": match &a.mem {
+                    GemvMem::Anon => "anon",
+                    GemvMem::File(_) => "file",
+                },
                 "avg_gb_s": mean,
                 "samples_gb_s": rates,
             })

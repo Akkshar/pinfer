@@ -34,7 +34,7 @@ pub struct RunOptions {
 const END_TOKENS: [&str; 3] = ["<|im_end|>", "<|endoftext|>", "<|eot_id|>"];
 
 pub fn run(model_path: &Path, o: &RunOptions) -> Result<(), BoxError> {
-    let model = common::load(model_path, o.threads, o.numerics, o.engine)?;
+    let model = common::load(model_path, o.threads, o.numerics, o.engine.clone())?;
     let tok = Tokenizer::from_gguf(model.gguf())?;
     let text = match (&o.prompt, &o.file) {
         (Some(p), None) => p.clone(),

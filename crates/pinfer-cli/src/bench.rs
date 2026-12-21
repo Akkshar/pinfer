@@ -150,7 +150,12 @@ pub fn run(model_path: &Path, o: &BenchOptions) -> Result<(), BoxError> {
         return Err("-r, --batch and --ubatch must be at least 1".into());
     }
     let start = Instant::now();
-    let mut model = common::load(model_path, o.threads.first().copied(), o.numerics, o.engine)?;
+    let mut model = common::load(
+        model_path,
+        o.threads.first().copied(),
+        o.numerics,
+        o.engine.clone(),
+    )?;
     let load_ms = start.elapsed().as_millis() as u64;
     let tok = Tokenizer::from_gguf(model.gguf())?;
     let bos = if tok.add_bos() { tok.bos_id() } else { None };
@@ -279,6 +284,7 @@ pub fn run(model_path: &Path, o: &BenchOptions) -> Result<(), BoxError> {
                         "gemm_blocking": format!("{},{},{},{}", model.gemm().blocking.gm, model.gemm().blocking.pn, model.gemm().blocking.nc, model.gemm().blocking.kc),
                         "gemm_grid": model.gemm().grid.map(|(a, b)| format!("{a}x{b}")),
                         "repack": model.repacked_matrices() > 0,
+                        "repack_backing": if model.file_backed_matrices() > 0 { "file" } else { "anon" },
                         "fuse": model.fusions().to_string(),
                         "mpol": o.engine.mpol.map(|p| format!("{p:?}")),
                         "skew_pages": o.engine.skew_pages,

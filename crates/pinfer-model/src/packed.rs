@@ -1,7 +1,7 @@
 //! Q8_0 and Q4_0 matrices repacked into anonymous memory in the four-row
 //! layouts of [`pinfer_kernels::q8x4`] and [`pinfer_kernels::q4x4`].
 
-use memmap2::MmapMut;
+use memmap2::{Mmap, MmapMut};
 use pinfer_gguf::GgmlType;
 use pinfer_kernels::quant::{Q4_0_BYTES, Q8_0_BYTES};
 use pinfer_kernels::{q4x4, q8x4};
@@ -51,10 +51,64 @@ impl Kind {
     }
 }
 
+/// Where the repacked quants live (the `--repack-backing` hook, M7).
+pub(crate) enum Backing {
+    /// Anonymous memory (the default since M5).
+    Anon(MmapMut),
+    /// A read-only mapping of a file holding the same bytes, whose name is
+    /// removed once mapped: page-cache pages instead of anonymous ones.
+    File(Mmap),
+}
+
+impl Backing {
+    /// A copy of `bytes` in anonymous memory.
+    pub(crate) fn anon_copy(bytes: &[u8]) -> std::io::Result<Backing> {
+        let mut m = MmapMut::map_anon(bytes.len().max(1))?;
+        m[..bytes.len()].copy_from_slice(bytes);
+        Ok(Backing::Anon(m))
+    }
+
+    /// A copy of `bytes` in a new file in `dir`, mapped read-only; the
+    /// file's name is removed once mapped. `bytes` must not be empty.
+    pub(crate) fn file_copy(
+        bytes: &[u8],
+        dir: &std::path::Path,
+        tag: &str,
+    ) -> std::io::Result<Backing> {
+        use std::io::Write;
+        let path = dir.join(format!("pinfer-{tag}-{}.bin", std::process::id()));
+        let mut f = std::fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .create_new(true)
+            .open(&path)?;
+        let mapped = (|| {
+            f.write_all(bytes)?;
+            f.flush()?;
+            // SAFETY: the file was created here (create_new) and its name is
+            // removed below, so nothing else can change it while mapped.
+            unsafe { Mmap::map(&f) }
+        })();
+        std::fs::remove_file(&path)?;
+        Ok(Backing::File(mapped?))
+    }
+}
+
+impl std::ops::Deref for Backing {
+    type Target = [u8];
+
+    fn deref(&self) -> &[u8] {
+        match self {
+            Backing::Anon(m) => m,
+            Backing::File(m) => m,
+        }
+    }
+}
+
 pub(crate) struct Packed {
     kind: Kind,
     /// Page-aligned, so also aligned for vector loads.
-    quants: MmapMut,
+    quants: Backing,
     scales: Vec<u8>,
     /// 32-element blocks per row.
     blocks: usize,
@@ -135,7 +189,7 @@ impl Packed {
         }
         Ok(Packed {
             kind,
-            quants,
+            quants: Backing::Anon(quants),
             scales,
             blocks,
         })
@@ -143,6 +197,24 @@ impl Packed {
 
     pub(crate) fn kind(&self) -> Kind {
         self.kind
+    }
+
+    /// Move the quants into a file in `dir` and map that instead (the bytes
+    /// do not change). The file is removed again once mapped.
+    pub(crate) fn move_to_file(
+        &mut self,
+        dir: &std::path::Path,
+        tag: usize,
+    ) -> std::io::Result<()> {
+        if !self.quants.is_empty() {
+            self.quants = Backing::file_copy(&self.quants, dir, &format!("packed-{tag}"))?;
+        }
+        Ok(())
+    }
+
+    /// Whether the quants are file-backed.
+    pub(crate) fn file_backed(&self) -> bool {
+        matches!(self.quants, Backing::File(_))
     }
 
     /// Quants and scales of group `g` (rows `4g .. 4g + 4`).

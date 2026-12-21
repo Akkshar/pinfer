@@ -76,7 +76,7 @@ pub fn default_threads() -> usize {
 }
 
 /// How the engine holds the weights and places its threads.
-#[derive(clap::Args, Clone, Copy, Debug, Default)]
+#[derive(clap::Args, Clone, Debug, Default)]
 pub struct EngineArgs {
     /// Keep Q8_0 weights as stored in the file instead of repacking them into
     /// the kernel's four-row layout (quant numerics only).
@@ -121,6 +121,27 @@ pub struct EngineArgs {
     /// results do not change.
     #[arg(long, value_name = "N")]
     pub gemm_min_tokens: Option<usize>,
+    /// Backing of the repacked weights: `anon` (anonymous memory, the
+    /// default) or `file:DIR` (written to a file in DIR, mapped read-only,
+    /// the name removed at once). Same bytes and results; separates the
+    /// repacked layout from its memory backing (M6 open finding).
+    #[arg(long, value_parser = parse_backing, value_name = "anon|file:DIR")]
+    pub repack_backing: Option<Backing>,
+}
+
+/// `--repack-backing`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Backing {
+    Anon,
+    File(std::path::PathBuf),
+}
+
+fn parse_backing(s: &str) -> Result<Backing, String> {
+    match s.split_once(':') {
+        None if s == "anon" => Ok(Backing::Anon),
+        Some(("file", dir)) if !dir.is_empty() => Ok(Backing::File(dir.into())),
+        _ => Err(format!("expected anon or file:DIR, got {s:?}")),
+    }
 }
 
 /// `--gemm-grid`: thread cells over weight groups and token panels.
@@ -190,6 +211,13 @@ pub fn load(
     model.set_numerics(numerics.into());
     if model.numerics() == Numerics::Quant && !engine.no_repack {
         model.repack_with(engine.fuse)?;
+        if let Some(Backing::File(dir)) = &engine.repack_backing {
+            model
+                .move_packed_to_files(dir)
+                .map_err(|e| format!("--repack-backing file:{}: {e}", dir.display()))?;
+        }
+    } else if matches!(engine.repack_backing, Some(Backing::File(_))) {
+        return Err("--repack-backing file:DIR needs repacked weights".into());
     }
     model.set_decode_fast(!engine.no_fast);
     model.set_pinning(!engine.no_pin);

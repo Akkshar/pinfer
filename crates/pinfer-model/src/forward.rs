@@ -374,7 +374,7 @@ fn quantize_inputs(x: &[f32], t: usize, cols: usize) -> (Vec<f32>, Vec<i8>) {
 /// [`Model::matmul`] for Q8_0/Q4_0 weights in quantised numerics: each input
 /// row is quantised to Q8_0 once, then every weight row is dotted with it
 /// block by block (ggml's `vec_dot_q8_0_q8_0` / `vec_dot_q4_0_q8_0`).
-fn matmul_q(
+pub(crate) fn matmul_q(
     m: &Mat,
     bytes: &[u8],
     x: &[f32],

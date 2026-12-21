@@ -1,19 +1,47 @@
 //! A synthetic repacked matrix, to measure the Q8_0 or Q4_0 kernel's
 //! throughput on its own, through the same code and thread pool as the forward pass.
+//!
+//! The layout (repacked or as stored) and the memory backing (anonymous or
+//! a file mapping) can be chosen separately (M7, the `gemv --layout/--mem`
+//! hook), to tell the layout's effect from the backing's.
 
 use pinfer_gguf::GgmlType;
 use pinfer_kernels::quant::QK;
 use pinfer_pool::Pool;
 
 use crate::error::{Error, Result};
-use crate::forward::matmul_packed;
-use crate::packed::{Kind, Packed};
+use crate::forward::{matmul_packed, matmul_q};
+use crate::packed::{Backing, Kind, Packed};
 use crate::weights::Mat;
+
+/// Weight layout of a [`SyntheticGemv`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GemvLayout {
+    /// Repacked four-row groups (the decode path since M5).
+    Packed,
+    /// Rows as stored in GGUF, through the `--no-repack` kernel.
+    Stored,
+}
+
+/// Memory backing of a [`SyntheticGemv`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum GemvMem {
+    /// Anonymous memory.
+    Anon,
+    /// A read-only mapping of a file in this directory (removed once
+    /// mapped).
+    File(std::path::PathBuf),
+}
+
+enum SynthWeights {
+    Packed(Packed),
+    Stored(Backing),
+}
 
 /// `rows × cols` random Q8_0 weights, repacked, and the threads to multiply
 /// them with.
 pub struct SyntheticGemv {
-    packed: Packed,
+    weights: SynthWeights,
     mat: Mat,
     pool: Pool,
 }
@@ -22,6 +50,17 @@ impl SyntheticGemv {
     /// `ty` must be Q8_0 or Q4_0, `cols` a positive multiple of 32 and
     /// `rows` positive.
     pub fn new(ty: GgmlType, rows: usize, cols: usize) -> Result<SyntheticGemv> {
+        SyntheticGemv::with(ty, rows, cols, GemvLayout::Packed, &GemvMem::Anon)
+    }
+
+    /// [`SyntheticGemv::new`] with the given layout and memory backing.
+    pub fn with(
+        ty: GgmlType,
+        rows: usize,
+        cols: usize,
+        layout: GemvLayout,
+        mem: &GemvMem,
+    ) -> Result<SyntheticGemv> {
         let Some(kind) = Kind::of(ty) else {
             return Err(Error::BadConfig(format!(
                 "a synthetic matrix is Q8_0 or Q4_0, not {ty}"
@@ -46,8 +85,24 @@ impl SyntheticGemv {
                 q.copy_from_slice(&state.to_le_bytes()[..2]);
             }
         }
+        let weights = match (layout, mem) {
+            (GemvLayout::Packed, mem) => {
+                let mut p = Packed::new(ty, &stored, rows, row_bytes)?;
+                if let GemvMem::File(dir) = mem {
+                    p.move_to_file(dir, 0)?;
+                }
+                SynthWeights::Packed(p)
+            }
+            (GemvLayout::Stored, GemvMem::Anon) => {
+                SynthWeights::Stored(Backing::anon_copy(&stored)?)
+            }
+            (GemvLayout::Stored, GemvMem::File(dir)) => {
+                SynthWeights::Stored(Backing::file_copy(&stored, dir, "stored")?)
+            }
+        };
+        drop(stored);
         Ok(SyntheticGemv {
-            packed: Packed::new(ty, &stored, rows, row_bytes)?,
+            weights,
             mat: Mat {
                 start: 0,
                 end: 0,
@@ -55,7 +110,7 @@ impl SyntheticGemv {
                 rows,
                 cols,
                 row_bytes,
-                packed: Some(0),
+                packed: matches!(layout, GemvLayout::Packed).then_some(0),
                 group0: 0,
                 gstride: 1,
             },
@@ -78,14 +133,10 @@ impl SyntheticGemv {
     /// `y = W x`, with `x` quantised to Q8_0 as in the forward pass.
     pub fn run(&self, x: &[f32], y: &mut [f32]) {
         assert_eq!((x.len(), y.len()), (self.mat.cols, self.mat.rows));
-        matmul_packed(
-            &self.packed,
-            &self.mat,
-            x,
-            1,
-            y,
-            &self.pool,
-            self.pool.threads(),
-        );
+        let threads = self.pool.threads();
+        match &self.weights {
+            SynthWeights::Packed(p) => matmul_packed(p, &self.mat, x, 1, y, &self.pool, threads),
+            SynthWeights::Stored(b) => matmul_q(&self.mat, b, x, 1, y, &self.pool, threads),
+        }
     }
 }

@@ -1169,3 +1169,59 @@ fn tiled_attention_equals_attend_bit_for_bit() {
         assert_eq!(got, want16, "f16 T={threads}");
     }
 }
+
+/// `--repack-backing file:DIR`: the repacked weights move to a file mapping
+/// with the same bytes, so prefill and decode give the same bits.
+#[test]
+fn file_backed_repacked_weights_give_the_same_bits() {
+    let t = Tiny {
+        n_embd: 96,
+        n_ff: 160,
+        head_dim: 24,
+        ..Tiny::qwen3()
+    };
+    let prompt: Vec<u32> = (0..19).map(|i| (i * 5 + 1) % 50).collect();
+    let dir = std::env::temp_dir().join(format!("pinfer-backing-test-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    for ty in [GgmlType::Q8_0, GgmlType::Q4_0] {
+        let mut m = quant_model(&t, 29, ty);
+        m.repack_with(Fusions::ALL).unwrap();
+        let want = prefill_and_steps(&m, &prompt);
+        assert_eq!(m.file_backed_matrices(), 0);
+        m.move_packed_to_files(&dir).unwrap();
+        assert_eq!(m.file_backed_matrices(), m.repacked_matrices());
+        assert_eq!(prefill_and_steps(&m, &prompt), want, "{ty}");
+    }
+    let left = std::fs::read_dir(&dir).unwrap().count();
+    std::fs::remove_dir(&dir).unwrap();
+    assert_eq!(left, 0, "the backing files are removed once mapped");
+}
+
+/// `gemv --layout/--mem`: the backing does not change the bits, and the
+/// repacked and stored layouts agree (both keep the GEMV's block order).
+#[test]
+fn synthetic_gemv_layouts_and_backings_agree() {
+    use crate::{GemvLayout, GemvMem, SyntheticGemv};
+    let dir = std::env::temp_dir().join(format!("pinfer-gemv-test-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let (rows, cols) = (52, 160);
+    let x: Vec<f32> = (0..cols).map(|i| (i % 13) as f32 * 0.3 - 1.7).collect();
+    for ty in [GgmlType::Q8_0, GgmlType::Q4_0] {
+        let mut ys = Vec::new();
+        for layout in [GemvLayout::Packed, GemvLayout::Stored] {
+            for mem in [GemvMem::Anon, GemvMem::File(dir.clone())] {
+                let mut w = SyntheticGemv::with(ty, rows, cols, layout, &mem).unwrap();
+                w.set_threads(3, false);
+                let mut y = vec![0f32; rows];
+                w.run(&x, &mut y);
+                ys.push((layout, mem, y));
+            }
+        }
+        for (layout, mem, y) in &ys[1..] {
+            assert_eq!(y, &ys[0].2, "{ty} {layout:?} {mem:?}");
+        }
+    }
+    let left = std::fs::read_dir(&dir).unwrap().count();
+    std::fs::remove_dir(&dir).unwrap();
+    assert_eq!(left, 0);
+}

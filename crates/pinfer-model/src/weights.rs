@@ -307,6 +307,23 @@ impl Model {
         self.packed.len()
     }
 
+    /// Move the repacked weights from anonymous memory into files in `dir`
+    /// and map those read-only instead (the `--repack-backing` hook, M7).
+    /// The bytes, and so the results, do not change; only the backing
+    /// does (page-cache pages instead of anonymous ones). Each file is
+    /// removed as soon as it is mapped.
+    pub fn move_packed_to_files(&mut self, dir: &std::path::Path) -> Result<()> {
+        for (i, p) in self.packed.iter_mut().enumerate() {
+            p.move_to_file(dir, i)?;
+        }
+        Ok(())
+    }
+
+    /// Repacked matrices whose weights are file-backed.
+    pub fn file_backed_matrices(&self) -> usize {
+        self.packed.iter().filter(|p| p.file_backed()).count()
+    }
+
     /// Select the arithmetic of the forward pass. Default
     /// [`Numerics::Reference`]. A cache made by [`Model::new_cache`] before
     /// the change keeps its storage type.
