@@ -450,7 +450,7 @@ impl Acts {
         let mean = (ss / x.len() as f64) as f32;
         let r = 1.0f32 / (mean + eps).sqrt();
         let mut blk = [0f32; QK];
-        for (b, (xb, wb)) in x.chunks_exact(QK).zip(w.chunks_exact(QK)).enumerate() {
+        for (b, (xb, wb)) in x.as_chunks::<QK>().0.iter().zip(w.as_chunks::<QK>().0).enumerate() {
             for ((o, &v), &g) in blk.iter_mut().zip(xb).zip(wb) {
                 *o = g * (v * r);
             }

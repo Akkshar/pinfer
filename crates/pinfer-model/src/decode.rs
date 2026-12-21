@@ -305,7 +305,7 @@ impl Model {
         self.pool
             .par_zip_chunks_mut(&mut h.q, QK, &mut h.d, 1, threads, |first, qpart, dpart| {
                 let mut act = [0f32; QK];
-                for (n, (qb, db)) in qpart.chunks_exact_mut(QK).zip(dpart).enumerate() {
+                for (n, (qb, db)) in qpart.as_chunks_mut::<QK>().0.iter_mut().zip(dpart).enumerate() {
                     for j in 0..per_unit {
                         let gg = (first + n) * per_unit + j;
                         let (wg, sg) = p.group(g.group0 + gg * g.gstride);

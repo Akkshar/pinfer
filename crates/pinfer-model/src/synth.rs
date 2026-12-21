@@ -39,7 +39,7 @@ impl SyntheticGemv {
         for block in stored.chunks_exact_mut(block_bytes) {
             // fp16 0x211F is about 0.01, a typical weight scale.
             block[..2].copy_from_slice(&0x211Fu16.to_le_bytes());
-            for q in block[2..].chunks_exact_mut(2) {
+            for q in block[2..].as_chunks_mut::<2>().0 {
                 state ^= state << 13;
                 state ^= state >> 7;
                 state ^= state << 17;
