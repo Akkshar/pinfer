@@ -3,15 +3,20 @@
 # M6's campaigns one after another, each under the pi-lock. Only bash runs
 # while it waits, so no binary under ~/pi-infer is held busy for another session.
 #
-#   m6-chain.sh <wait_s> <deadline_epoch_s> <laptop_ms_at_launch> <pi_ms_at_launch> <spec:git:blob>...
+#   m6-chain.sh <wait_s> <latest_start_epoch_s> <budget_min> <laptop_ms_at_launch> <pi_ms_at_launch> <spec:git:blob>...
+#
+# After the sleep it checks ~/pi-lock every 15 minutes (pi-lock status, which
+# reads nothing else) and starts when the lock is free; if it is still held at
+# <latest_start>, it gives up and logs it (the fallback window applies). Stages
+# that do not fit in <budget_min> minutes from the real start are skipped.
 #
 # Order: the done test first (m6-decode, with its ceilings), then the fusion
 # A/B, the 0.6B table, the Q8_0 check, and the NUMA experiments last. A stage
-# is skipped if its estimated time does not fit before the deadline.
+# is skipped if its estimated time does not fit in the budget.
 set -u
 cd ~
-WAIT_S=$1 DEADLINE=$2 LAPTOP_MS=$3 PI_MS0=$4
-shift 4
+WAIT_S=$1 LATEST=$2 BUDGET_MIN=$3 LAPTOP_MS=$4 PI_MS0=$5
+shift 5
 declare -A GIT BLOB
 for r in "$@"; do
   IFS=: read -r n g b <<<"$r"
@@ -20,14 +25,20 @@ done
 L=pi-infer/logs/m6-chain.log
 ts() { date -u +%FT%TZ; }
 stamp() { date -u +%Y%m%dT%H%M%SZ; }
-echo "$(ts) chain start, pid $$, sleeping ${WAIT_S}s, deadline $(date -u -d "@$DEADLINE" +%FT%TZ)" >>$L
+echo "$(ts) chain start, pid $$, sleeping ${WAIT_S}s, latest start $(date -u -d "@$LATEST" +%FT%TZ), budget ${BUDGET_MIN} min" >>$L
 sleep "$WAIT_S"
 
-# pi-lock refuses at once when held; give the holder 30 minutes.
-for _ in $(seq 60); do
-  pi-infer/bin/pi-lock status >/dev/null && break
-  sleep 30
+# pi-lock refuses at once when held; look again every 15 minutes.
+until pi-infer/bin/pi-lock status >/dev/null; do
+  if (($(date +%s) + 900 > LATEST)); then
+    echo "$(ts) GIVE UP: the lock is still held at the latest start; nothing was run" >>$L
+    exit 0
+  fi
+  echo "$(ts) lock held, waiting 15 min" >>$L
+  sleep 900
 done
+DEADLINE=$(($(date +%s) + BUDGET_MIN * 60))
+echo "$(ts) lock free, starting; stages must end by $(date -u -d "@$DEADLINE" +%FT%TZ)" >>$L
 
 # stage <spec name> <estimated minutes>
 campaign() {
