@@ -3,7 +3,7 @@
 use std::path::Path;
 
 use clap::ValueEnum;
-use pinfer_model::{KvType, Model, Numerics};
+use pinfer_model::{Fusions, KvType, Model, Numerics};
 
 pub type BoxError = Box<dyn std::error::Error>;
 
@@ -85,6 +85,14 @@ pub struct EngineArgs {
     /// Do not pin the threads to one CPU each (Linux).
     #[arg(long)]
     pub no_pin: bool,
+    /// Decode fusions: none, all, or a list of norm_quant, qkv, gate_up,
+    /// rope_kv, head. Needs repacked weights (quant numerics).
+    #[arg(long, value_parser = Fusions::parse, default_value = "none")]
+    pub fuse: Fusions,
+    /// Do not use the decode fast path (single tokens take the general
+    /// forward pass, as in M5).
+    #[arg(long)]
+    pub no_fast: bool,
 }
 
 /// Open a model with the given thread count (default: all cores), numerics
@@ -98,8 +106,9 @@ pub fn load(
     let mut model = Model::open(path)?;
     model.set_numerics(numerics.into());
     if model.numerics() == Numerics::Quant && !engine.no_repack {
-        model.repack()?;
+        model.repack_with(engine.fuse)?;
     }
+    model.set_decode_fast(!engine.no_fast);
     model.set_pinning(!engine.no_pin);
     model.set_threads(threads.unwrap_or_else(default_threads));
     Ok(model)

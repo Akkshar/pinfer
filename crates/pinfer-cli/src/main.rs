@@ -264,6 +264,14 @@ struct BenchArgs {
     /// Skip the warm-up run.
     #[arg(long)]
     no_warmup: bool,
+    /// tg: each step feeds back the best next token (arg-max of the head)
+    /// instead of a random one, so that the head fusion has work to skip.
+    #[arg(long)]
+    greedy: bool,
+    /// Print the per-op profile of the tg steps as JSON (needs a build with
+    /// `--features prof`).
+    #[arg(long)]
+    prof: bool,
 }
 
 fn main() -> ExitCode {
@@ -375,6 +383,8 @@ fn main() -> ExitCode {
                 seed: a.seed,
                 output: a.output,
                 no_warmup: a.no_warmup,
+                greedy: a.greedy,
+                prof: a.prof,
             },
         ),
         Some(Command::Gemv(a)) => gemv::run(&a),

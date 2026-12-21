@@ -45,6 +45,10 @@ pub struct BenchOptions {
     pub seed: u64,
     pub output: Output,
     pub no_warmup: bool,
+    /// Each step feeds back the best next token (so the head matters).
+    pub greedy: bool,
+    /// Print the per-op profile of the decode steps (needs the `prof` build).
+    pub prof: bool,
 }
 
 struct Test {
@@ -75,6 +79,7 @@ struct Runner<'a> {
     batch: usize,
     ubatch: usize,
     rng: TokenRng,
+    greedy: bool,
 }
 
 impl Runner<'_> {
@@ -111,8 +116,13 @@ impl Runner<'_> {
     fn generate(&mut self, cache: &mut KvCache, n: usize) -> Result<(), BoxError> {
         let mut t = self.token(true);
         for _ in 0..n {
-            self.model.forward(cache, &[t], LogitsAt::Last, None)?;
-            t = self.rng.below(self.vocab);
+            if self.greedy {
+                let top = self.model.forward_topk(cache, &[t], 1)?;
+                t = top.first().ok_or("no finite logit")?.0;
+            } else {
+                self.model.forward(cache, &[t], LogitsAt::Last, None)?;
+                t = self.rng.below(self.vocab);
+            }
         }
         Ok(())
     }
@@ -192,6 +202,7 @@ pub fn run(model_path: &Path, o: &BenchOptions) -> Result<(), BoxError> {
                 batch: o.batch,
                 ubatch: o.ubatch,
                 rng: TokenRng::new(o.seed),
+                greedy: o.greedy,
             };
             let capacity = t.n_depth + t.n_prompt + t.n_gen;
             if !o.no_warmup {
@@ -205,6 +216,7 @@ pub fn run(model_path: &Path, o: &BenchOptions) -> Result<(), BoxError> {
                 }
             }
             let mut samples_ns = Vec::with_capacity(o.reps);
+            model.prof_reset();
             for _ in 0..o.reps {
                 let mut cache = match &depth_state {
                     _ if t.n_depth == 0 => model.new_cache(capacity),
@@ -224,6 +236,9 @@ pub fn run(model_path: &Path, o: &BenchOptions) -> Result<(), BoxError> {
                     r.generate(&mut cache, t.n_gen)?;
                 }
                 samples_ns.push(t0.elapsed().as_nanos() as f64);
+            }
+            if o.prof {
+                print_prof(&model, &t.name(), threads)?;
             }
             let n_tok = (t.n_prompt + t.n_gen) as f64;
             let samples_ts: Vec<f64> = samples_ns.iter().map(|ns| 1e9 * n_tok / ns).collect();
@@ -252,6 +267,9 @@ pub fn run(model_path: &Path, o: &BenchOptions) -> Result<(), BoxError> {
                         "n_ubatch": o.ubatch,
                         "n_threads": threads,
                         "repack": model.repacked_matrices() > 0,
+                        "fuse": model.fusions().to_string(),
+                        "greedy": o.greedy,
+                        "decode_fast": model.decode_fast(),
                         "cpus": model.pinned_cpus(),
                         "load_ms": load_ms,
                         "type_k": kv,
@@ -271,6 +289,45 @@ pub fn run(model_path: &Path, o: &BenchOptions) -> Result<(), BoxError> {
             }
         }
     }
+    Ok(())
+}
+
+/// One JSON line with the per-op, per-layer timers of the decode steps run
+/// since the last reset.
+fn print_prof(model: &Model, test: &str, threads: usize) -> Result<(), BoxError> {
+    let r = model
+        .prof_report()
+        .ok_or("--prof needs a build with the `prof` feature (cargo build --features prof)")?;
+    let ops: Vec<_> = r
+        .ops
+        .iter()
+        .filter(|o| o.calls > 0)
+        .map(|o| {
+            json!({
+                "name": o.name,
+                "ticks": o.ticks,
+                "calls": o.calls,
+                "bytes": o.bytes,
+                "ops": o.ops,
+                "layer_ticks": o.layer_ticks,
+            })
+        })
+        .collect();
+    println!(
+        "{}",
+        json!({
+            "tool": "pinfer prof",
+            "version": env!("CARGO_PKG_VERSION"),
+            "test": test,
+            "n_threads": threads,
+            "fuse": model.fusions().to_string(),
+            "hz": r.hz,
+            "tokens": r.tokens,
+            "wall_ticks": r.wall_ticks,
+            "coverage": r.coverage(),
+            "ops": ops,
+        })
+    );
     Ok(())
 }
 
