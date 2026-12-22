@@ -20,6 +20,7 @@ use serde_json::json;
 
 use crate::common::{self, BoxError, EngineArgs, NumericsArg};
 use crate::kld::{Header, KldAcc, encode_record, read_records, record_len, write_records};
+use crate::ppl::llama_tokens;
 
 pub struct KldOptions {
     pub base: PathBuf,
@@ -73,13 +74,7 @@ pub fn kld(model_path: &Path, o: &KldOptions) -> Result<(), BoxError> {
     }
 
     if let Some(text) = &o.check_tokens {
-        // llama-perplexity: common_tokenize(text, add_special = true,
-        // parse_special = false).
-        let mut ids: Vec<u32> = Vec::new();
-        if add_bos {
-            ids.extend(bos);
-        }
-        ids.extend(tok.encode_with(&fs::read_to_string(text)?, false)?);
+        let ids = llama_tokens(&tok, &fs::read_to_string(text)?)?;
         let n = h.tokens.len();
         if ids.len() < n {
             return Err(format!(

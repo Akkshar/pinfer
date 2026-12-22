@@ -9,6 +9,7 @@ mod gemm;
 mod gemv;
 mod inspect;
 mod kld;
+mod ppl;
 mod run;
 mod tokenize;
 
@@ -152,6 +153,35 @@ enum EvalCommand {
         /// Do not use the decode fast path.
         #[arg(long)]
         no_fast: bool,
+    },
+    /// Perplexity of a text file with llama-perplexity's chunking and
+    /// scoring. Each chunk's NLL is written as it finishes; running the same
+    /// command again resumes.
+    Ppl {
+        /// The GGUF file.
+        file: PathBuf,
+        /// The text file.
+        #[arg(long, value_name = "TEXT_FILE")]
+        text: PathBuf,
+        /// Per-chunk results (tab-separated); resumed if it exists.
+        #[arg(long, value_name = "FILE")]
+        out: PathBuf,
+        /// Tokens per chunk.
+        #[arg(long, short = 'c', value_name = "N", default_value_t = 512)]
+        ctx: usize,
+        /// Stop after the first N chunks (default: the whole text).
+        #[arg(long, value_name = "N")]
+        chunks: Option<usize>,
+        /// Worker threads (default: all cores). Results do not depend on it.
+        #[arg(long, short = 't', value_name = "N")]
+        threads: Option<usize>,
+        #[arg(long, value_enum, default_value_t = NumericsArg::Quant)]
+        numerics: NumericsArg,
+        /// KV cache element type (default: f16 for quant, f32 for ref).
+        #[arg(long, value_enum)]
+        kv: Option<common::KvArg>,
+        #[command(flatten)]
+        engine: EngineArgs,
     },
 }
 
@@ -433,6 +463,32 @@ fn main() -> ExitCode {
                 stepwise,
                 fuse,
                 no_fast,
+            },
+        ),
+        Some(Command::Eval {
+            what:
+                EvalCommand::Ppl {
+                    file,
+                    text,
+                    out,
+                    ctx,
+                    chunks,
+                    threads,
+                    numerics,
+                    kv,
+                    engine,
+                },
+        }) => ppl::ppl(
+            &file,
+            &ppl::PplOptions {
+                text,
+                out,
+                ctx,
+                chunks,
+                threads,
+                numerics,
+                kv,
+                engine,
             },
         ),
     };
