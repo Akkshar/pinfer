@@ -40,6 +40,15 @@ def stats(path: Path) -> dict:
     return out
 
 
+def direct_ppl(path: Path) -> list[float]:
+    """PPL ± of a plain llama-perplexity run. The base side of a KLD run reads low, because
+    the base file clamps log-probabilities to 16 below the maximum logit."""
+    m = re.search(r"Final estimate: PPL = ([0-9.]+) \+/- ([0-9.]+)", path.read_text(encoding="utf-8", errors="replace"))
+    if m is None:
+        raise SystemExit(f"{path}: no final PPL")
+    return [float(g) for g in m.groups()]
+
+
 def evaluate(root: Path, size: str, q: str) -> dict:
     d = root / size
     r = {
@@ -49,6 +58,7 @@ def evaluate(root: Path, size: str, q: str) -> dict:
         "pinfer_vs_llama": stats(d / f"pinfer-{q}-vs-llama-{q}.log"),
         "floor": stats(d / f"floor-{q}" / "llama-nofa-vs-llama-fa.log"),
         "cross_check": stats(d / f"llama-{q}-vs-pinfer-{q}.log"),
+        "ppl_f16": direct_ppl(d / "llama-base-f16.log"),
     }
     g1 = r["pinfer_vs_f16"]["kld"][0] / r["llama_vs_f16"]["kld"][0]
     g2 = r["pinfer_vs_llama"]["kld"][0] / r["floor"]["kld"][0]
@@ -113,8 +123,14 @@ def main() -> None:
             f"| {r['model']} | {fmt(r['pinfer_vs_llama']['kld'])} | {fmt(r['cross_check']['kld'])} "
             f"| {'yes' if g['cross_check_pass'] else '**no**'} | {'yes' if g['tokens_equal'] else '**no**'} "
             f"| {fmt(r['llama_vs_f16']['ppl'], 4)} | {fmt(r['pinfer_vs_f16']['ppl'], 4)} "
-            f"| {fmt(r['llama_vs_f16']['ppl_base'], 4)} |"
+            f"| {fmt(r['ppl_f16'], 4)} |"
         )
+    lines += [
+        "",
+        "PPL F16 comes from the F16 model's own run (`llama-base-f16.log`). Until M8 this column showed the base side of the",
+        "KLD runs, whose log-probabilities the file format clamps to 16 below the maximum logit, so it read low",
+        "(22.7069 and 17.3712). No gate uses it.",
+    ]
     verdict = "all four pass" if all(r["pass"] for r in rows) else "NOT all pass"
     lines += ["", f"**Verdict: {verdict}.**", ""]
     (root / "gates.md").write_text("\n".join(lines), encoding="utf-8", newline="\n")

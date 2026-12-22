@@ -19,9 +19,13 @@ log-probabilities must agree with pinfer's own KLD within the summed ±) and pin
 
 | model | KLD pinfer vs llama (pinfer reads) | KLD llama vs pinfer (llama reads) | agree | tokens equal | PPL llama | PPL pinfer | PPL F16 |
 |---|---:|---:|---|---|---:|---:|---:|
-| qwen3-0.6b-q8_0 | 0.001465 ± 0.000040 | 0.001464 ± 0.000040 | yes | yes | 22.9621 ± 1.6278 | 22.9912 ± 1.6300 | 22.7069 ± 1.5808 |
-| qwen3-0.6b-q4_0 | 0.001572 ± 0.000040 | 0.001575 ± 0.000040 | yes | yes | 26.2625 ± 1.8276 | 26.2526 ± 1.8255 | 22.7069 ± 1.5808 |
-| qwen3-1.7b-q8_0 | 0.001875 ± 0.000075 | 0.001877 ± 0.000075 | yes | yes | 17.8549 ± 1.3609 | 17.8378 ± 1.3608 | 17.3712 ± 1.2846 |
-| qwen3-1.7b-q4_0 | 0.002560 ± 0.000145 | 0.002549 ± 0.000130 | yes | yes | 22.2747 ± 1.7914 | 22.3763 ± 1.8051 | 17.3712 ± 1.2846 |
+| qwen3-0.6b-q8_0 | 0.001465 ± 0.000040 | 0.001464 ± 0.000040 | yes | yes | 22.9621 ± 1.6278 | 22.9912 ± 1.6300 | 23.0279 ± 1.6350 |
+| qwen3-0.6b-q4_0 | 0.001572 ± 0.000040 | 0.001575 ± 0.000040 | yes | yes | 26.2625 ± 1.8276 | 26.2526 ± 1.8255 | 23.0279 ± 1.6350 |
+| qwen3-1.7b-q8_0 | 0.001875 ± 0.000075 | 0.001877 ± 0.000075 | yes | yes | 17.8549 ± 1.3609 | 17.8378 ± 1.3608 | 17.8376 ± 1.3652 |
+| qwen3-1.7b-q4_0 | 0.002560 ± 0.000145 | 0.002549 ± 0.000130 | yes | yes | 22.2747 ± 1.7914 | 22.3763 ± 1.8051 | 17.8376 ± 1.3652 |
+
+PPL F16 comes from the F16 model's own run (`llama-base-f16.log`). Until M8 this column showed the base side of the
+KLD runs, whose log-probabilities the file format clamps to 16 below the maximum logit, so it read low
+(22.7069 and 17.3712). No gate uses it.
 
 **Verdict: all four pass.**

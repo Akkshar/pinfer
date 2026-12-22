@@ -297,6 +297,24 @@ perplexity result existed, and it doesn't change after that.
   when the engines are equal, and it fails harmless differences of 0.1 %. It
   also rewards a noisy measurement, which an equivalence test doesn't.
 
+**How it is measured (M8).**
+
+- *pinfer:* `pinfer eval ppl`. It writes each chunk's NLL sum at full
+  precision as the chunk finishes, and resumes a stopped run.
+- *llama.cpp:* `llama-perplexity --ppl-output-type 1`, which prints the running
+  mean NLL to 6 decimals. The default output prints the running PPL to 4
+  decimals, too coarse to recover single chunks. Undoing the running mean leaves
+  an error of about 0.0002 nats in the last chunks; the errors telescope, so
+  the mean over the file is good to 5e-7.
+- *Never from a KLD run's base side.* The base file clamps log-probabilities to
+  16 below the maximum logit, so a PPL computed from it reads low (17.37 against
+  the true 17.84 for 1.7B F16 at N = 9). M4's `gates.md` had this error in its
+  "PPL F16" column; M8 corrected it. No gate used that column.
+- *KLD at N = 40:* the base is the x86 llama.cpp build's F16 run
+  (`data/raw/m8/base-f16/`); every quantised run is on the Pi.
+- *Scripts:* `pi/m8-block.sh` runs one quant type;
+  `harness/analysis/m8_quality.py` computes the table.
+
 ## 7. M6: Q4_0 decode, fusion A/B, profiler (2026-12-22)
 
 Everything in §1–4 applies; these are the M6-specific rules, fixed before the
