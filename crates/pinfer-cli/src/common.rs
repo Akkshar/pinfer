@@ -109,7 +109,7 @@ pub struct EngineArgs {
     pub threads_decode: Option<usize>,
     /// Prefill GEMM micro-tile and cache blocking: GM groups of 4 rows (1-3)
     /// by PN panels of 4 tokens (1-2), NC tokens per L2 chunk, KC blocks of
-    /// 32 per K chunk. Default 2,1,64,64. The results do not change.
+    /// 32 per K chunk. Default 1,2,64,64. The results do not change.
     #[arg(long, value_parser = parse_blocking, value_name = "GM,PN,NC,KC")]
     pub gemm_blocking: Option<Blocking>,
     /// Prefill GEMM threads as TMxTN (over weight groups x token panels).

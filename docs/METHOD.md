@@ -323,7 +323,7 @@ throttle bits 0, clock canary and firmware samples ≥ 2.35 GHz, i.e. the
     t ≥ `--gemm-min-tokens` (default 2) tokens quantises the tokens once into
     4-token panels and runs an SDOT-by-element GEMM (micro-tile GM × PN,
     GM = 1–3 row groups of 4, PN = 1–2 panels; L2 blocking NC groups, K
-    blocking KC blocks; default `--gemm-blocking 2,1,64,64`). Threads take a
+    blocking KC blocks; default `--gemm-blocking 1,2,64,64`, chosen from window 1, see below). Threads take a
     TM × TN grid over row groups × panels (default all threads over the row
     groups; `--gemm-grid`). `--gemm-min-tokens 0` is the M6 path (the GEMV
     once per token). Every output is bit-identical to the GEMV: the GEMM keeps
@@ -358,6 +358,14 @@ throttle bits 0, clock canary and firmware samples ≥ 2.35 GHz, i.e. the
   from window 1's `pinfer gemm` sweep on the 1.7B prefill shapes (gate/up
   6144 × 2048 and down 2048 × 6144 weigh most) and its pp512 smoke, before
   `m7-prefill` runs; the choice and its data are recorded in the results.
+  *Chosen 2026-12-22 from window 1 (`data/raw/m7-window1/`,
+  `results/m7/window1.md`), before any done-test run: `1,2,64,64` (one row
+  group × two panels) had the least GEMM time for one 1.7B layer at T = 1 and
+  T = 4 for both quants (0.8–2.8 % less than the old default `2,1,64,64` at
+  T = 4) and the fastest pp512 smoke at T = 4 (Q8_0 70.3 vs 67.6 tok/s, Q4_0
+  67.6 vs 67.1). The larger NC/KC settings swept on the gate/up and down
+  shapes were within 2 % and were not measured on every layer shape, so the
+  default keeps 64,64.*
 - **Decode no-regression.** `m7-decode`: 1.7B Q4_0 and Q8_0 tg128, N = 5,
   T = 1–4, on the M7 binary with the M6 arguments (`--fuse all`), each
   compared with the same M6 engine (`pinfer` in `m6-decode`, `pinfer-q8` in

@@ -378,10 +378,13 @@ pub struct Blocking {
 }
 
 impl Blocking {
-    /// The default until the M7 tile sweep picks one on the Pi.
+    /// The tile and blocking M7's window-1 sweep chose on the Pi: one row
+    /// group by two panels (4 rows x 8 tokens), the least GEMM time for a
+    /// Qwen3-1.7B layer at T = 1 and T = 4 for Q8_0 and Q4_0, and the fastest
+    /// pp512 at T = 4 (`results/m7/window1.md`).
     pub const DEFAULT: Blocking = Blocking {
-        gm: 2,
-        pn: 1,
+        gm: 1,
+        pn: 2,
         nc: 64,
         kc: 64,
     };
