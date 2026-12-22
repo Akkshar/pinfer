@@ -92,6 +92,11 @@ def test_an_unclaimed_number_and_unearned_words_fail(repo):
 # ---- report.py on made-up campaigns ----
 
 
+def passes(cut=False):
+    return [{"tool": "membw", "measure": {"exit_code": 0, "stopped": False}},
+            {"tool": "peakops", "measure": {"exit_code": None if cut else 0, "stopped": cut}}]
+
+
 def campaign(root: Path, name: str, speeds: dict, n=10, kind="results", bad=0, boots=("b1",), read=13.0, cut=False):
     raw = root / "data" / "raw" / name
     (raw / "ceilings").mkdir(parents=True)
@@ -108,7 +113,7 @@ def campaign(root: Path, name: str, speeds: dict, n=10, kind="results", bad=0, b
         runs.append(runs[0] | {"run_id": f"bad{i}", "verdict": {"valid": False, "reasons": ["temp_max:75.5"], "flags": []}})
     (raw / "runs.jsonl").write_text("".join(json.dumps(r) + "\n" for r in runs))
     (raw / "manifest.json").write_text(json.dumps({
-        "campaign": name, "kind": kind, "complete": True, "sessions": [{"session": f"s{i:02}", "boot_id": b, "kernel": "k", "ceilings_start": [1], "ceilings_end": [1] * (not cut)}
+        "campaign": name, "kind": kind, "complete": True, "sessions": [{"session": f"s{i:02}", "boot_id": b, "kernel": "k", "ceilings_start": passes(), "ceilings_end": passes(cut)}
                                                               for i, b in enumerate(boots, 1)]}))
     ceil = [{"tool": "membw", "kernel": "read", "threads": t, "size_bytes": 512 << 20, "gbps_median": read} for t in (1, 2, 3, 4)]
     ceil += [{"tool": "peakops", "kernel": "sdot", "threads": t, "gops_median": 153.5 * t} for t in (1, 2, 3, 4)]

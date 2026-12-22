@@ -481,8 +481,10 @@ ratio does not depend on which tables are printed before it.
   no block starts.
 - **Sessions.** At most 170 minutes, resumed by run id (§3). The runner's
   `--stop-by` ends a session earlier so that it leaves the Pi on time, end
-  ceilings included; it changes how many runs a session holds, never which. No
-  session starts with under 15 minutes left. The sha256 of every engine binary
+  ceilings included; it changes how many runs a session holds, never which. The
+  runner plans to be done 4 minutes before the stop time and is ended by a signal
+  at it; ceilings cut off that way count as missing. No session starts with under
+  15 minutes left. The sha256 of every engine binary
   is recorded per session, and a session with other binaries is refused. A
   block is begun only if the slot can hold all of it, so that its sessions belong
   to one boot; if they do not, the report says so. More than 10 % invalid

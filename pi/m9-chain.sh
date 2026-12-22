@@ -21,6 +21,8 @@ cd ~ || exit 1
 START_S=$1 LATEST_S=$2 STOP_S=$3 LAPTOP_MS=$4 PI_MS0=$5
 shift 5
 STAGES=${STAGES:-"pilot a b extras"}
+# The runner plans to be done this long before the stop-by time, at which it is killed.
+MARGIN_S=240
 KERNEL=6.12.105-lab+
 FAN=${FAN:-/sys/class/thermal/cooling_device0/cur_state}
 LOCK_POLL_S=${LOCK_POLL_S:-300}
@@ -41,20 +43,21 @@ want() { [[ " $STAGES " == *" $1 "* ]]; }
 left() { echo $(((STOP_S - $(now)) / 60)); }
 
 # One chain at a time: two would take turns on one campaign.
+# (The sleeps close fd 9: an orphaned one must not hold the lock.)
 exec 9>"$M9/chain.lock"
 if command -v flock >/dev/null && ! flock -n 9; then
   say "GIVE UP: another chain is running or waiting"
   exit 1
 fi
 say "chain start, pid $$; start $(date -u -d "@$START_S" +%FT%TZ), latest $(date -u -d "@$LATEST_S" +%FT%TZ), stop by $(date -u -d "@$STOP_S" +%FT%TZ); stages: $STAGES"
-while (($(now) < START_S)); do sleep $((START_S - $(now))); done
+while (($(now) < START_S)); do sleep $((START_S - $(now))) 9>&-; done
 until pi-infer/bin/pi-lock status >/dev/null; do
   if (($(now) + LOCK_POLL_S > LATEST_S)); then
     say "GIVE UP: the lock is still held at the latest start; nothing was run"
     exit 0
   fi
   say "lock held, waiting"
-  sleep "$LOCK_POLL_S"
+  sleep "$LOCK_POLL_S" 9>&-
 done
 
 # Pre-flight, read-only. A preset sticky throttle bit would hide a new one from
@@ -84,7 +87,7 @@ campaign() {
   log=pi-infer/logs/$n-$(date -u +%Y%m%dT%H%M%SZ).log
   t0=$(now)
   timeout "$((STOP_S - $(now)))" $M9/pinfer-lab campaign run "pi-infer/campaigns/$n.toml" --spec-git "${GIT[$n]}" \
-    --spec-blob-sha256 "${BLOB[$n]}" --laptop-utc "$(laptop_ms)" --stop-by "$((STOP_S * 1000))" \
+    --spec-blob-sha256 "${BLOB[$n]}" --laptop-utc "$(laptop_ms)" --stop-by "$(((STOP_S - MARGIN_S) * 1000))" \
     --lock-wait-min 30 >"$log" 2>&1
   rc=$?
   SUMMARY=$(grep -E "$n s[0-9]+: " "$log" | tail -1)
@@ -96,10 +99,15 @@ campaign() {
   return $rc
 }
 # Count records of a campaign whose reasons match an extended regex.
-reasons() { grep -oE '"reasons":\[[^]]*\]' "pi-infer/runs/$1/runs.jsonl" 2>/dev/null | grep -cE "$2"; }
+reasons() { grep -aoE '"reasons":\[[^]]*\]' "pi-infer/runs/$1/runs.jsonl" 2>/dev/null | grep -cE "$2"; }
 HEAT='throttled_now|sticky_new|temp_max|start_temp|clock_dip|canary_p'
 
 if want pilot; then
+  # The runner resumes by run id, so a second pilot would run nothing and pass.
+  if [ -s pi-infer/runs/pilot-m9/runs.jsonl ]; then
+    say "GIVE UP: pilot-m9 already has runs; a new heat check needs a new name, or queue without the pilot stage"
+    exit 1
+  fi
   campaign pilot-m9 || { say "STOP: the pilot failed"; exit 1; }
   h=$(reasons pilot-m9 "$HEAT")
   if ((h > 0)) || [[ $SUMMARY != *", complete" ]] || ! grep -qE 'campaign ([0-9]+)/\1 valid' <<<"$SUMMARY"; then
@@ -119,14 +127,16 @@ block() {
   fi
   while (($(left) >= 20)); do
     campaign "$n" || { say "STOP: $n failed"; exit 1; }
-    attempts=$(grep -c '"warmup":false' "pi-infer/runs/$n/runs.jsonl")
-    invalid=$(grep '"warmup":false' "pi-infer/runs/$n/runs.jsonl" | grep -c '"valid":false')
+    attempts=$(grep -ac '"warmup":false' "pi-infer/runs/$n/runs.jsonl")
+    invalid=$(grep -a '"warmup":false' "pi-infer/runs/$n/runs.jsonl" | grep -ac '"valid":false')
     say "$n so far: $invalid invalid of $attempts attempts"
     if ((invalid * 10 > attempts)); then
       say "STOP: more than 10 % of the attempts are invalid"
       exit 1
     fi
     [[ $SUMMARY == *", complete" ]] && return 0
+    # Out of time rather than stuck: the later stages have their own checks.
+    [[ $SUMMARY == *"(stop_by)"* ]] && return 0
     if ! [[ $SUMMARY =~ this\ session\ ([0-9]+)\ valid ]] || ((BASH_REMATCH[1] == 0)); then
       say "STOP: the session added no valid run"
       exit 1
@@ -144,7 +154,9 @@ if want extras; then
     if (($(left) >= ${s#*:})); then
       log=pi-infer/logs/m9-extras-${s%:*}-$(date -u +%Y%m%dT%H%M%SZ).log
       STAGES=${s%:*} timeout "$(($(left) * 60))" pi-infer/bin/pi-lock run pi-infer "M9 ${s%:*}" -- $M9/m9-extras.sh >"$log" 2>&1
-      say "extras ${s%:*} rc=$? log=$log"
+      rc=$?
+      say "extras ${s%:*} rc=$rc log=$log"
+      ((rc >= 124)) && { say "STOP: extras ${s%:*} was ended by a signal"; exit 1; }
     else
       say "SKIP extras ${s%:*}: $(left) min left, needs ${s#*:}"
     fi

@@ -198,6 +198,12 @@ def comparisons(d: Data):
     return out
 
 
+def ceilings_ok(records) -> bool:
+    """Both tools ran to their end: a pass cut off by the stop time does not count."""
+    ok = {r["tool"] for r in records or [] if r["measure"].get("exit_code") == 0 and not r["measure"].get("stopped")}
+    return ok == {"membw", "peakops"}
+
+
 def validity(d: Data) -> dict:
     real = [r for r in d.runs if not r.get("warmup") and not (r.get("measure") or {}).get("stopped")]
     bad = [r for r in real if not r["verdict"]["valid"]]
@@ -217,7 +223,7 @@ def validity(d: Data) -> dict:
     no_ceil = [
         f"{m['campaign']} {s['session']} ({' and '.join(gone)})"
         for m in d.manifests for s in m.get("sessions", [])
-        if (gone := [p for p in ("start", "end") if not s.get(f"ceilings_{p}")])
+        if (gone := [p for p in ("start", "end") if not ceilings_ok(s.get(f"ceilings_{p}"))])
     ]
     return {
         "attempts": len(real), "bad": bad, "invalid": invalid, "share": share, "no_ceil": no_ceil,

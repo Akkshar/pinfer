@@ -21,7 +21,7 @@ scenario() {
   printf '#!/bin/sh\n[ -e "$HOME/hot" ] && echo throttled=0xe0000 || echo throttled=%s\n' "$thr" >"$H/bin/vcgencmd"
   printf '#!/bin/sh\necho benchmode: off\n' >"$H/bin/sudo"
   printf '#!/bin/sh\necho 6.12.105-lab+\n' >"$H/bin/uname"
-  printf '#!/bin/sh\necho "extras:$STAGES" >>"$HOME/order"\n' >"$H/pi-infer/m9/m9-extras.sh"
+  printf '#!/bin/sh\necho "extras:$STAGES" >>"$HOME/order"\nexit ${EXTRAS_RC:-0}\n' >"$H/pi-infer/m9/m9-extras.sh"
   # The fake runner: a block completes in its second session unless told otherwise.
   cat >"$H/pi-infer/m9/pinfer-lab" <<'R'
 #!/usr/bin/env bash
@@ -42,6 +42,7 @@ case $n in
     [[ -n ${BAD_RESULTS:-} ]] && rec '"busy_cpus:0.9"' false
     [[ -n ${SIGNAL:-} ]] && { echo "$n s01: ended (signal); this session 9 valid / 0 invalid; campaign 9/240 valid"; exit 0; }
     [[ -n ${STICKY:-} ]] && touch "$HOME/hot"
+    [[ -n ${NO_TIME:-} ]] && { echo "$n s02: ended (stop_by); this session 0 valid / 0 invalid; campaign 200/240 valid"; exit 0; }
     if ((k == 1)); then echo "$n s01: ended (block_cap); this session 120 valid / 0 invalid; campaign 120/240 valid"
     else echo "$n s02: ended (complete); this session 120 valid / 0 invalid; campaign 240/240 valid, complete"; fi ;;
   *) echo "$n s01: ended (complete); this session 12 valid / 0 invalid; campaign 12/12 valid, complete" ;;
@@ -90,6 +91,9 @@ go resume-b 0x0 60 "results-v1b results-v1b" "chain end" STAGES=b BEGUN=results-
 go failed 0x0 400 "pilot-m9 results-v1a" "STOP: results-v1a failed" FAIL_A=1
 go killed 0x0 400 "pilot-m9 results-v1a" "ended by a signal" SIGNAL=1
 go throttled-midway 0x0 400 "pilot-m9 results-v1a" "STOP: throttled=0xe0000 before results-v1a" STICKY=1
+go extras-killed 0x0 400 "extras:prof" "extras prof was ended by a signal" STAGES="extras d2048" EXTRAS_RC=143
+go second-pilot 0x0 400 "" "already has runs" BEGUN=pilot-m9
+go out-of-time 0x0 60 "results-v1a extras:prof extras:load" "chain end" STAGES="a extras" BEGUN=results-v1a NO_TIME=1
 go held 0x0 400 "" "GIVE UP: the lock is still held"
 wait
 cat "$T"/out/*
