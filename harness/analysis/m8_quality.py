@@ -113,16 +113,28 @@ def match(pairs: list[str], max_diff: float) -> int:
     return int(worst > max_diff)
 
 
+def kld_chunks(log: Path) -> int:
+    """Completed chunks of a KLD run. A run that was cut off has a table header too, so count its rows
+    (llama.cpp prints one per chunk); pinfer's own runs state the count in their JSON."""
+    js = log.with_suffix(".json")
+    if js.exists():
+        j = json.loads(js.read_text(encoding="utf-8"))
+        return j["chunks"] if j["summary"]["count"] == j["chunks"] * SCORED else 0
+    ids = [int(m) for m in re.findall(r"^ +(\d+) +[\d.]+ ±", log.read_text(encoding="utf-8", errors="replace"), re.M)]
+    return len(ids) if ids == list(range(1, len(ids) + 1)) else 0
+
+
 def kld_gates(d: Path, q: str) -> dict:
-    r = {
-        "llama_vs_f16": stats(d / f"llama-{q}-vs-f16.log"),
-        "pinfer_vs_f16": stats(d / f"pinfer-{q}-vs-f16.log"),
-        "pinfer_vs_llama": stats(d / f"pinfer-{q}-vs-llama-{q}.log"),
-        "floor": stats(d / "llama-nofa-vs-llama-fa.log"),
+    logs = {
+        "llama_vs_f16": d / f"llama-{q}-vs-f16.log",
+        "pinfer_vs_f16": d / f"pinfer-{q}-vs-f16.log",
+        "pinfer_vs_llama": d / f"pinfer-{q}-vs-llama-{q}.log",
+        "floor": d / "llama-nofa-vs-llama-fa.log",
     }
-    chunks = json.loads((d / f"pinfer-{q}-vs-f16.json").read_text(encoding="utf-8"))["chunks"]
-    if chunks != CHUNKS_KLD:
-        raise SystemExit(f"{d}: {chunks} chunks, {CHUNKS_KLD} expected")
+    chunks = {k: kld_chunks(f) for k, f in logs.items()}
+    if set(chunks.values()) != {CHUNKS_KLD}:
+        raise SystemExit(f"{d}: chunks {chunks}, {CHUNKS_KLD} expected in each")
+    r = {k: stats(f) for k, f in logs.items()} | {"chunks": chunks}
     tok = r["pinfer_vs_f16"].get("tokens")
     r["G1_ratio"] = r["pinfer_vs_f16"]["kld"][0] / r["llama_vs_f16"]["kld"][0]
     r["G2_ratio"] = r["pinfer_vs_llama"]["kld"][0] / r["floor"]["kld"][0]
@@ -170,6 +182,7 @@ def table(raw: Path, out: Path) -> int:
         row = {
             "model": f"qwen3-1.7b-{q}",
             "ppl_llama": lf,
+            "ppl_chunks": {"llama": len(la), "pinfer": len(pb)},
             "ppl_pinfer": pf,
             "ppl": equivalence(pb - la),
             "kld": kld_gates(d, q),
@@ -221,6 +234,13 @@ def table(raw: Path, out: Path) -> int:
             f"| {fmt(k['pinfer_vs_llama']['kld'])} | {fmt(k['floor']['kld'])} | {k['G2_ratio']:.3f} "
             f"| {fmt(k['pinfer_vs_llama']['top'], 3)} % | {fmt(k['floor']['top'], 3)} % | {k['G3_drop_pp']:+.3f} "
             f"| {yes(k['G1_pass'] and k['G2_pass'] and k['G3_pass'] and k['tokens_equal'])} |"
+        )
+    md += ["", "Completed chunks, counted in each run's output:", ""]
+    for r in rows:
+        c, p = r["kld"]["chunks"], r["ppl_chunks"]
+        md.append(
+            f"- {r['model']}: KLD llama.cpp vs F16 {c['llama_vs_f16']}, pinfer vs F16 {c['pinfer_vs_f16']}, pinfer vs "
+            f"llama.cpp {c['pinfer_vs_llama']}, floor {c['floor']}; perplexity llama.cpp {p['llama']}, pinfer {p['pinfer']}."
         )
     md += ["", "## Pi state during the runs (recorded, not a gate for quality)", ""]
     for r in rows:

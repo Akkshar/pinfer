@@ -74,6 +74,7 @@ def test_the_whole_interval_must_be_inside(shift, sd, passes, has_one):
     assert e == m8.equivalence(d - d.mean() + shift)
 
 
+ROWS = "chunk   PPL   KL Divergence   Same top p\n" + "".join(f"  {i:2}      12.6730 ±    3.2055\n" for i in range(1, 41))
 STATS = """tokens: the first 20480 of 299078 equal the base file's
 Mean PPL(Q)                   : 15.0 ± 0.5
 Mean PPL(base)                : 14.9 ± 0.5
@@ -95,8 +96,9 @@ def campaign(root, shift=0.0, g1=1.0):
             (f"pinfer-{q}-vs-llama-{q}", 0.002, 98.0),
             ("llama-nofa-vs-llama-fa", 0.002, 98.0),
         ]:
-            (d / f"{name}.log").write_text(STATS.format(kld=kld, top=top), encoding="utf-8")
-        (d / f"pinfer-{q}-vs-f16.json").write_text('{"chunks": 40}')
+            (d / f"{name}.log").write_text(ROWS + STATS.format(kld=kld, top=top), encoding="utf-8")
+            if name.startswith("pinfer"):
+                (d / f"{name}.json").write_text('{"chunks": 40, "summary": {"count": 10200}}')
         (d / "health-1.txt").write_text("# epoch temp throttled clock\n1 61.0 0x0 2400000000\n2 63.5 0x0 2400000000\n")
 
 
@@ -128,3 +130,17 @@ def test_health_counts_active_soft_limit_and_says_so(tmp_path):
     assert "hard throttling in 0; lowest clock 2.366 GHz" in text
     assert "paused 2 times to cool down, 3 min in all" in text
     assert "none of their timings may be used as speed figures" in text
+
+
+def test_cut_off_kld_run_is_refused(tmp_path):
+    campaign(tmp_path / "ok")
+    assert m8.main(["table", str(tmp_path / "ok"), "--out", str(tmp_path / "out")]) == 0
+    text = (tmp_path / "out/quality.md").read_text(encoding="utf-8")
+    assert "pinfer vs llama.cpp 40, floor 40; perplexity llama.cpp 584, pinfer 584" in text
+    for name in ("llama-q4_0-vs-f16.log", "llama-nofa-vs-llama-fa.log"):
+        f = tmp_path / "ok/q4_0" / name
+        full = f.read_text(encoding="utf-8")
+        f.write_text(full.replace("  40      12.6730", "  xx      12.6730"), encoding="utf-8")
+        with pytest.raises(SystemExit, match="expected in each"):
+            m8.main(["table", str(tmp_path / "ok"), "--out", str(tmp_path / "out")])
+        f.write_text(full, encoding="utf-8")
