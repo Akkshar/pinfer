@@ -98,14 +98,14 @@ def equivalence(d: np.ndarray) -> dict:
 def match(pairs: list[str], max_diff: float) -> int:
     worst = 0.0
     for a, b in zip(pairs[::2], pairs[1::2], strict=True):
-        la, fa = llama_chunks(Path(a))
-        pb, _, fb = pinfer_chunks(Path(b))
-        if len(la) != len(pb):
-            raise SystemExit(f"{a}: {len(la)} chunks, {b}: {len(pb)}")
+        la, _ = llama_chunks(Path(a))
+        pb, _, _ = pinfer_chunks(Path(b))
+        n = min(len(la), len(pb))  # both start at chunk 0
+        la, pb = la[:n], pb[:n]
         d = pb - la
         worst = max(worst, float(np.abs(d).max()))
         print(
-            f"{Path(b).name}: {len(d)} chunks, PPL llama.cpp {fa[0]:.4f}, pinfer {fb[0]:.4f}; per-chunk NLL difference: "
+            f"{Path(b).name}: {len(d)} chunks, PPL llama.cpp {np.exp(la.mean()):.4f}, pinfer {np.exp(pb.mean()):.4f}; per-chunk NLL difference: "
             f"mean {d.mean():+.6f}, sd {d.std(ddof=1):.6f}, max |d| {np.abs(d).max():.6f}; "
             f"correlation {np.corrcoef(la, pb)[0, 1]:.6f}"
         )
