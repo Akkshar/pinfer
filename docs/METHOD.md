@@ -171,10 +171,11 @@ roofline should use whichever is higher.
 
 The table script reads the anchor from the done-test line above.
 
-## 6. Accuracy gates against llama.cpp (v2, 2026-12-20)
+## 6. Accuracy gates against llama.cpp (v3, 2026-12-22)
 
 PLAN.md §4.6 left these thresholds to the first M4 measurement. This section
-fixes them. A later change gets a v3 heading.
+fixes them. §6.1–6.3 are v2 (2026-12-20), unchanged; §6.4 is v3 (2026-12-22).
+A later change gets a v4 heading.
 
 ### 6.1 Measurement
 
@@ -238,7 +239,7 @@ f16-KV run gives 1.029. M8's N = 40 shrinks a single token's share of the
 mean about 4.4×. Raw log:
 `data/raw/m4/1.7b/floor-q8_0/pinfer-quant-f32kv-vs-f16.log`.
 
-The PPL comparison (paired bootstrap) belongs to M8.
+The PPL comparison is §6.4.
 
 ### 6.3 Why PLAN.md's provisional bars were replaced
 
@@ -269,6 +270,32 @@ llama.cpp no FA + f16 KV 0.00150 / 97.60 %, pinfer quant 0.00150 / 97.17 %.
 G1's spread at N = 9: pinfer's f16-KV and f32-KV runs give 0.98× and 1.03×
 llama.cpp's KLD against F16, so 1.05 is about two standard deviations.
 Raw logs: `data/raw/m4/0.6b/{floor,diag}-q8_0/`.
+
+### 6.4 v3 (2026-12-22): perplexity equivalence within ±0.5 %
+
+The user chose this rule on 2026-12-22. It was committed before any full-file
+perplexity result existed, and it doesn't change after that.
+
+- **Text.** All of wikitext-2-raw `wiki.test.raw`, tokenised once: 299,078
+  tokens, cut into 584 chunks of 512 with the remainder dropped. In each chunk
+  positions 256–510 are scored, each against the token that follows (255 per
+  chunk, 148,920 in all). Both engines read the same quantised GGUF.
+- **Statistic.** The PPL ratio pinfer / llama.cpp = exp(mean over chunks of
+  NLL_pinfer − NLL_llama.cpp), where NLL is a chunk's mean negative
+  log-likelihood.
+- **Interval.** Paired bootstrap over chunks: 10,000 resamples of the per-chunk
+  differences, percentile method, 95 %, numpy seed 20261225 (§4's convention).
+- **Pass.** The whole CI lies within [0.995, 1.005], for Qwen3-1.7B Q8_0 and for
+  Qwen3-1.7B Q4_0, each on its own. A point estimate inside the margin isn't
+  enough.
+- **Also reported.** Whether each CI contains 1, whatever the verdict. If one
+  doesn't, the table says so.
+- **Why not "the CI contains 0" (PLAN.md §4.6's first rule).** M4's 9 chunks
+  give a per-chunk SD of the paired difference of 0.0062 (Q8_0) and 0.0100
+  (Q4_0), so a 95 % CI of about ±0.05 % and ±0.08 % PPL over 584 chunks. At
+  that precision the old rule fails one of the two tests about 10 % of the time
+  when the engines are equal, and it fails harmless differences of 0.1 %. It
+  also rewards a noisy measurement, which an equivalence test doesn't.
 
 ## 7. M6: Q4_0 decode, fusion A/B, profiler (2026-12-22)
 
