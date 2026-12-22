@@ -26,10 +26,10 @@ if [[ ${PUSH_ONLY:-} != 1 ]]; then
   cargo build --release --locked --target "$T" -p pinfer-cli
   rm -rf "$stage" && mkdir -p "$stage"
   cp "target/$T/release/pinfer" "$stage/pinfer-musl"
-  cp pi/m8-block.sh pi/m8-chain.sh "$stage/"
+  cp pi/m8-block.sh pi/m8-chain.sh pi/m8-pace.sh "$stage/"
   git rev-parse HEAD >"$stage/COMMIT"
   {
-    (cd "$stage" && sha256sum pinfer-musl m8-block.sh m8-chain.sh | sed 's# [ *]#  m8/#')
+    (cd "$stage" && sha256sum pinfer-musl m8-block.sh m8-chain.sh m8-pace.sh | sed 's# [ *]#  m8/#')
     echo "$KLD_SHA  m8/data/1.7b-f16.kld"
     echo "$WIKI_SHA  m8/data/wiki.test.raw"
     python - <<'PY'

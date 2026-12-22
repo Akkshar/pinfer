@@ -153,6 +153,12 @@ def health(path: Path) -> dict:
     }
 
 
+def pauses(paths: list[Path]) -> dict:
+    """Pauses made by pi/m8-pace.sh to keep the chip cool, over all starts of a block."""
+    secs = [float(m) for p in paths for m in re.findall(r" resume pid .* after ([0-9.]+) s$", p.read_text(), re.M)]
+    return {"count": len(secs), "seconds": round(sum(secs), 1)}
+
+
 def table(raw: Path, out: Path) -> int:
     rows = []
     for q in QUANTS:
@@ -168,6 +174,7 @@ def table(raw: Path, out: Path) -> int:
             "ppl": equivalence(pb - la),
             "kld": kld_gates(d, q),
             "health": [{"file": h.name, **health(h)} for h in sorted(d.glob("health-*.txt"))],
+            "paused": pauses(sorted(d.glob("pace-*.log"))),
         }
         k = row["kld"]
         row["pass"] = row["ppl"]["pass"] and k["G1_pass"] and k["G2_pass"] and k["G3_pass"] and k["tokens_equal"]
@@ -223,6 +230,11 @@ def table(raw: Path, out: Path) -> int:
                 f"({h['samples_above_75c']} above the 75 °C gate), throttle bits {h['throttled_bits']}; soft temperature "
                 f"limit active in {h['soft_limit_samples']} samples, under-voltage or hard throttling in "
                 f"{h['hard_limit_samples']}; lowest clock {h['min_clock_ghz']:.3f} GHz."
+            )
+        if r["paused"]["count"]:
+            md.append(
+                f"- {r['model']}: the engine was paused {r['paused']['count']} times to cool down, "
+                f"{r['paused']['seconds'] / 60:.0f} min in all (`pi/m8-pace.sh`)."
             )
     if any(h["samples_above_75c"] or int(h["throttled_bits"], 16) for r in rows for h in r["health"]):
         md += [

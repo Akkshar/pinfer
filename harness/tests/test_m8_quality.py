@@ -117,8 +117,14 @@ def test_health_counts_active_soft_limit_and_says_so(tmp_path):
     rows = "1 74.0 0x0 2400000000\n2 81.8 0x80008 2366000000\n3 80.0 0x80000 2400000000\n"
     for h in (tmp_path / "hot").glob("*/health-1.txt"):
         h.write_text("# epoch temp throttled clock\n" + rows)
+        (h.parent / "pace-1.log").write_text(
+            "t pace start: pause at 78000, continue at 68000\nt pause pid 9 at 78.1 C\n"
+            "t resume pid 9 at 67.9 C after 100.500 s\nt pause pid 9 at 78.0 C\n"
+            "t resume pid 9 at 68.0 C after 80.000 s\nt pace end: 2 pauses, 180 s paused of 900 s\n"
+        )
     assert m8.main(["table", str(tmp_path / "hot"), "--out", str(tmp_path / "out")]) == 0
     text = (tmp_path / "out/quality.md").read_text(encoding="utf-8")
     assert "(2 above the 75 °C gate), throttle bits 0x80008; soft temperature limit active in 1 samples" in text
     assert "hard throttling in 0; lowest clock 2.366 GHz" in text
+    assert "paused 2 times to cool down, 3 min in all" in text
     assert "none of their timings may be used as speed figures" in text

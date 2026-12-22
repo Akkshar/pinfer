@@ -8,9 +8,10 @@
 #   check      sha256 of every input and binary against m8/SHA256SUMS
 #   threads    llama.cpp gives the same per-chunk NLL at T=3 and T=4 (4 chunks)
 #   kld        5 runs at N = 40
-#   ppl        the whole of wikitext-2, pinfer then llama.cpp
+#   ppl        the whole of wikitext-2, llama.cpp (only if the measured pace says it fits) then pinfer
 # pinfer's perplexity resumes chunk by chunk; the others start again.
-# Every step is cut off at the deadline. Results: ~/pi-infer/runs/m8-quality/<quant>/.
+# Every step is cut off at the deadline. m8-pace.sh pauses the engine when the chip is hot and
+# ends the block if its stop rule is met; if the pacer dies, the block stops. Results: ~/pi-infer/runs/m8-quality/<quant>/.
 set -uo pipefail
 q=${1:?quant} deadline=${2:?deadline}
 case $q in q8_0) LT=3 ;; q4_0) LT=4 ;; *) echo "bad quant $q" >&2; exit 2 ;; esac # llama.cpp's fastest T
@@ -26,8 +27,17 @@ mkdir -p "$out"
 export OMP_PROC_BIND=close OMP_PLACES=cores
 say() { echo "$(date -u +%FT%TZ) $*" | tee -a "$out/block.log"; }
 
-sampler=
+sampler= pacer= child= stepf=$out/.step
 cleanup() {
+  trap '' INT TERM HUP
+  # The pacer first: its own trap continues a paused engine, which can then act on SIGTERM.
+  [[ -n $pacer ]] && { kill "$pacer" 2>/dev/null; wait "$pacer" 2>/dev/null; }
+  if [[ -n $child ]] && kill -0 -- "-$child" 2>/dev/null; then # timeout leads its own group
+    kill -TERM -- "-$child" 2>/dev/null; kill -CONT -- "-$child" 2>/dev/null
+    for _ in {1..75}; do kill -0 -- "-$child" 2>/dev/null || break; sleep 0.2; done
+    kill -KILL -- "-$child" 2>/dev/null
+  fi
+  rm -f "$stepf"
   [[ -n $sampler ]] && kill "$sampler" 2>/dev/null
   sudo -n /usr/local/sbin/pinfer-benchmode off >>"$out/block.log" 2>&1
   say "block end"
@@ -38,7 +48,7 @@ say "block $q start, deadline $(date -u -d "@$deadline" +%FT%TZ), pinfer $(cat m
 sudo -n /usr/local/sbin/pinfer-benchmode on >>"$out/block.log" 2>&1 || { say "benchmode failed"; exit 1; }
 (
   echo "# epoch_s temp_c throttled arm_clock_hz"
-  while :; do
+  while kill -0 $$ 2>/dev/null; do # $$ is the block
     t=$(vcgencmd measure_temp) c=$(vcgencmd measure_clock arm) h=$(vcgencmd get_throttled)
     t=${t#temp=}
     echo "$(date +%s) ${t%\'C} ${h#throttled=} ${c#*=}"
@@ -46,17 +56,26 @@ sudo -n /usr/local/sbin/pinfer-benchmode on >>"$out/block.log" 2>&1 || { say "be
   done
 ) >"$out/health-$(date -u +%Y%m%dT%H%M%SZ).txt" &
 sampler=$!
+rm -f "$stepf"
+"$B/m8/m8-pace.sh" $$ "$stepf" "$out/pace-$(date -u +%Y%m%dT%H%M%SZ).log" "$L" "$P" &
+pacer=$!
 
 # step <name> <done pattern> <file it must be in> <command...>: skip if done, stop the block if it fails.
 step() {
-  local n=$1 pat=$2 f=$3 left t0 rc
+  local n=$1 pat=$2 f=$3 left t0 rc who
   shift 3
   grep -qs -- "$pat" "$f" && { say "$n: already done"; return; }
   left=$((deadline - $(date +%s)))
   ((left > 60)) || { say "$n: no time left"; exit 3; }
   t0=$(date +%s)
-  timeout "$left" "$@"
+  timeout "$left" "$@" </dev/null &
+  child=$!
+  echo "$child" >"$stepf"
+  wait -n -p who "$child" "$pacer"
   rc=$?
+  [[ ${who:-} == "$child" ]] || { say "$n: the pacer ended (rc=$rc), stopping"; exit 4; }
+  child=
+  rm -f "$stepf"
   say "$n: rc=$rc, $(($(date +%s) - t0)) s"
   ((rc == 0)) && grep -qs -- "$pat" "$f" || { say "$n: FAILED"; exit 1; }
 }
@@ -92,7 +111,19 @@ pf kld-pinfer-llama "$STAT" "$out/pinfer-$q-vs-llama-$q.log" eval kld "$m" --bas
   --json "$out/pinfer-$q-vs-llama-$q.json"
 llama kld-floor "$STAT" "$out/llama-nofa-vs-llama-fa.log" -fa off -t $LT --kl-divergence-base "$own" --kl-divergence
 
+# llama.cpp's perplexity cannot resume, so start it only if it fits: the 40-chunk F16 comparison
+# above, pauses included, scaled to 584 chunks, plus 5 %.
+fits() {
+  local s
+  s=$(sed -n 's/.* kld-llama-f16: rc=0, \([0-9]*\) s$/\1/p' "$out/block.log" | tail -1)
+  [[ -n $s ]] || return 1
+  s=$((s * 584 * 105 / 4000))
+  say "ppl-llama: estimate $s s, $((deadline - $(date +%s))) s left"
+  ((s < deadline - $(date +%s)))
+}
+ppl_llama() { llama ppl-llama "$FIN" "$out/ppl-llama.log" -f "$wiki" -fa on -t $LT --ppl-output-type 1; }
+if grep -qs -- "$FIN" "$out/ppl-llama.log" || fits; then ppl_llama; fi
 pf ppl-pinfer "$FIN" "$out/ppl-pinfer.log" eval ppl "$m" --text "$wiki" --out "$out/ppl-pinfer.tsv" -t 4
-llama ppl-llama "$FIN" "$out/ppl-llama.log" -f "$wiki" -fa on -t $LT --ppl-output-type 1
+grep -qs -- "$FIN" "$out/ppl-llama.log" || { say "block $q INCOMPLETE: ppl-llama is left for another window"; exit 5; }
 rm -f "$own" # 3.1 GB, made by this script; the logs keep its statistics
 say "block $q COMPLETE"
