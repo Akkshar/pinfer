@@ -5,9 +5,11 @@
 1. The generated files are exactly what report.py computes from data/raw.
 2. Each [[claim]] in claims.toml: the fact it names, recomputed from data/raw,
    is within `tol` of `value`; `text` holds that value and stands in every file
-   of `files`; `words`, if given, is the claim wording the CI allows.
+   of `files`, once; `tol` is at most half the last printed digit; `words`, if given, is the claim wording the CI allows.
 3. The hand-written text of the files in [report].prose holds no measured
-   number (a number with ×, %, tok/s, GB/s, GOP/s, MB or °C) that is not in a claim.
+   number (one with a unit, ×, % or "times") and no comparison word (faster, twice,
+   ...) that is not in a claim. That the sentence around a claim describes the
+   right model and test is left to the reader.
 """
 
 from __future__ import annotations
@@ -20,7 +22,11 @@ from pathlib import Path
 
 import report
 
-MEASURED = re.compile(r"\d[\d,.]*\s*(?:×(?! Cortex)|x\b|%|tok/s|GB/s|GOP/s|MB\b|GB\b|°C)")
+MEASURED = re.compile(
+    r"\d[\d,.]*[\s-]*(?:×(?! Cortex)|x\b|%|percent|per cent|times\b|tok|GB|GiB|GOP|MB|MiB|ms\b|µs|seconds|°C|degrees)"
+    r"|\b(?:twice|half as|double|triple|faster|slower|beats|outperforms)\b",
+    re.IGNORECASE,
+)
 
 
 def flat(s: str) -> str:
@@ -50,13 +56,17 @@ def check(root: Path = report.ROOT) -> list[str]:
             continue
         if not abs(got - c["value"]) <= c["tol"]:
             errors.append(f"{who}: {c['fact']} is {got:.4f}, the claim says {c['value']} ± {c['tol']}")
+        half = 0.5 * 10.0 ** -len(str(c["value"]).partition(".")[2])
+        if c["tol"] > half * 1.0001:
+            errors.append(f"{who}: tol {c['tol']} is more than half the last printed digit ({half:g})")
         if not re.search(rf"(?<![\d.]){re.escape(str(c['value']))}(?![\d]|\.\d)", c["text"]):
             errors.append(f"{who}: its text does not hold the value {c['value']}")
         if "words" in c and facts.get(c["fact"].replace("ratio/", "words/", 1)) != c["words"]:
             errors.append(f"{who}: the CI does not allow the words {c['words']!r}")
         for f in c["files"]:
-            if flat(c["text"]) not in prose(root, f):
-                errors.append(f"{who}: text not found in {f}: {c['text']!r}")
+            n = prose(root, f).count(flat(c["text"]))
+            if n != 1:
+                errors.append(f"{who}: text {'not found' if n == 0 else f'found {n} times'} in {f}: {c['text']!r}")
     for f in cfg["report"].get("prose", []):
         left = prose(root, f)
         for c in sorted(claims, key=lambda c: -len(c["text"])):

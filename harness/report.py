@@ -67,14 +67,26 @@ def head_weights(model: str) -> int:
 
 
 @dataclass
+class Ceilings:
+    """One campaign's ceilings: medians over its session starts and ends."""
+
+    levels: dict[int, dict[int, float]]  # read, GB/s, by T and size
+    sdot: dict[int, float]  # GOP/s by T
+
+    @property
+    def membw(self) -> dict[int, float]:
+        """Read at the largest size, by T."""
+        return {t: by[max(by)] for t, by in self.levels.items()}
+
+
+@dataclass
 class Data:
     cfg: dict
     manifests: list[dict]
     runs: list[dict]
     cells: dict
-    membw: dict[int, float]  # read at the largest size, by T
-    levels: dict[int, dict[int, float]]  # read by T and size
-    sdot: dict[int, float]  # by T
+    source: dict  # cell -> its campaign
+    ceil: dict[str, Ceilings]  # by campaign: blocks may run on different days and boots
     drift: list[str]
     profs: list[tuple[str, dict]] = field(default_factory=list)
     loads: list[dict] = field(default_factory=list)
@@ -95,9 +107,22 @@ def read_prof_log(path: Path) -> list[tuple[str, dict]]:
     return out
 
 
+def read_ceilings(records: list[dict]) -> Ceilings:
+    mb, pk = ceilings_summary(records)
+    levels = defaultdict(dict)
+    for (kern, t, size), v in mb.items():
+        if kern == "read":
+            levels[t][size] = float(np.median(v))
+    sdot = {t: float(np.median([r["gops_median"] for r in v])) for (kern, t), v in pk.items() if kern == "sdot"}
+    for t in THREADS:  # a spec may measure sdot at T=1 and 4 only
+        if t not in sdot and 1 in sdot:
+            sdot[t] = t * sdot[1]
+    return Ceilings(dict(levels), sdot)
+
+
 def gather(root: Path = ROOT) -> Data:
     cfg = tomllib.loads((root / "claims.toml").read_text(encoding="utf-8"))["report"]
-    manifests, runs, ceil, allcells, drift = [], [], [], {}, []
+    manifests, runs, ceil, allcells, source, drift = [], [], {}, {}, {}, []
     for name in cfg["campaigns"]:
         man, rs, ce = load(root / "data" / "raw" / name)
         if man.get("kind") != "results":
@@ -107,20 +132,11 @@ def gather(root: Path = ROOT) -> Data:
             raise ValueError(f"{name}: cells also in another campaign: {sorted(dup)[:3]}")
         manifests.append(man)
         runs += rs
-        ceil += ce
+        ceil[name] = read_ceilings(ce)
         allcells |= cs
+        source |= dict.fromkeys(cs, name)
         drift += [f"{name} {d}" for d in ceiling_drift(ce)]
-    mb, pk = ceilings_summary(ceil)
-    levels = defaultdict(dict)
-    for (kern, t, size), v in mb.items():
-        if kern == "read":
-            levels[t][size] = float(np.median(v))
-    membw = {t: by[max(by)] for t, by in levels.items()}
-    sdot = {t: float(np.median([r["gops_median"] for r in v])) for (kern, t), v in pk.items() if kern == "sdot"}
-    for t in THREADS:  # a spec may measure sdot at T=1 and 4 only
-        if t not in sdot and 1 in sdot:
-            sdot[t] = t * sdot[1]
-    d = Data(cfg, manifests, runs, allcells, membw, dict(levels), sdot, drift)
+    d = Data(cfg, manifests, runs, allcells, source, ceil, drift)
     for p in cfg.get("prof_logs", []):
         d.profs += read_prof_log(root / p)
     for p in cfg.get("load_logs", []):
@@ -154,13 +170,15 @@ def ratio(d: Data, a: tuple[str, int], b: tuple[str, int], model: str, test: str
 
 
 def ceiling_pct(d: Data, engine: str, model: str, test: str, t: int) -> float | None:
-    """Decode: streamed weight bytes against membw read at T. Prefill: matrix ops against the SDOT peak at T."""
+    """Decode: streamed weight bytes against membw read at T. Prefill: matrix ops against the SDOT peak at T.
+    Both ceilings are those of the cell's own campaign."""
     v = ts(d, engine, model, test, t)
     if not v:
         return None
+    c = d.ceil[d.source[(engine, model, test, t)]]
     if test.startswith("tg"):
-        return 100 * med(v) * STREAMED[model] / 1e9 / d.membw[t] if t in d.membw else None
-    return 100 * med(v) * 2 * layer_weights(model) / 1e9 / d.sdot[t] if t in d.sdot else None
+        return 100 * med(v) * STREAMED[model] / 1e9 / c.membw[t] if t in c.membw else None
+    return 100 * med(v) * 2 * layer_weights(model) / 1e9 / c.sdot[t] if t in c.sdot else None
 
 
 def comparisons(d: Data):
@@ -183,7 +201,6 @@ def comparisons(d: Data):
 def validity(d: Data) -> dict:
     real = [r for r in d.runs if not r.get("warmup") and not (r.get("measure") or {}).get("stopped")]
     bad = [r for r in real if not r["verdict"]["valid"]]
-    sessions = [s for m in d.manifests for s in m.get("sessions", [])]
     want = [(e, m, t, n) for e in (PINFER, *LLAMA) for m in MODELS for t in TESTS for n in THREADS]
     short = [c for c in want if len(ts(d, *c)) < N_REQUIRED]
     temps = [r["thermal"]["temp_c_max"] for r in real if (r.get("thermal") or {}).get("temp_c_max") is not None]
@@ -191,12 +208,22 @@ def validity(d: Data) -> dict:
     for r in real:
         for f in r["verdict"].get("flags", []):
             flags[f] += 1
-    invalid = len(bad) / len(real) if real else 0.0
+    # The worst campaign's share, so that a clean block cannot hide a bad one.
+    share = {}
+    for m in d.manifests:
+        mine = [r for r in real if r.get("campaign", m["campaign"]) == m["campaign"]]
+        share[m["campaign"]] = sum(not r["verdict"]["valid"] for r in mine) / len(mine) if mine else 0.0
+    invalid = max(share.values(), default=0.0)
+    no_ceil = [
+        f"{m['campaign']} {s['session']} ({' and '.join(gone)})"
+        for m in d.manifests for s in m.get("sessions", [])
+        if (gone := [p for p in ("start", "end") if not s.get(f"ceilings_{p}")])
+    ]
     return {
-        "attempts": len(real), "bad": bad, "invalid": invalid, "sessions": sessions,
-        "boots": {s.get("boot_id") for s in sessions}, "kernels": {s.get("kernel") for s in sessions},
+        "attempts": len(real), "bad": bad, "invalid": invalid, "share": share, "no_ceil": no_ceil,
+        "kernels": {s.get("kernel") for m in d.manifests for s in m.get("sessions", [])},
         "short": short, "want": len(want), "max_temp": max(temps, default=None), "flags": dict(flags),
-        "complete": not short and invalid <= INVALID_LIMIT and all(m.get("complete") for m in d.manifests),
+        "complete": not short and not no_ceil and invalid <= INVALID_LIMIT and all(m.get("complete") for m in d.manifests),
     }
 
 
@@ -215,10 +242,8 @@ def facts(d: Data) -> dict[str, float | str]:
         for at, r in by.items():
             k = f"{m}/{test}/{'best' if at == 'best' else f'T{at}'}"
             f |= {f"ratio/{k}": r["ratio"], f"ratio_lo/{k}": r["lo"], f"ratio_hi/{k}": r["hi"], f"words/{k}": r["words"]}
-    for t, v in d.membw.items():
-        f[f"membw_read/T{t}"] = v
-    for t, v in d.sdot.items():
-        f[f"sdot/T{t}"] = v
+    for c, x in d.ceil.items():
+        f |= {f"membw_read/{c}/T{t}": v for t, v in x.membw.items()} | {f"sdot/{c}/T{t}": v for t, v in x.sdot.items()}
     v = validity(d)
     f |= {"attempts": v["attempts"], "invalid_pct": 100 * v["invalid"], "max_temp_c": v["max_temp"]}
     return f
@@ -247,11 +272,11 @@ def n_range(d: Data) -> str:
 
 def banner(d: Data) -> str:
     v = validity(d)
-    names = ", ".join(f"`{m['campaign']}`" for m in d.manifests)
+    names = ", ".join(f"`{m['campaign']}` ({'complete' if m.get('complete') else 'not complete'})" for m in d.manifests)
     if v["complete"]:
-        return f"Results campaign {names}, N = {n_range(d)} valid runs per cell, {v['invalid']:.1%} of attempts invalid."
+        return f"Results campaign v1: {names}, N = {n_range(d)} valid runs per cell, at most {v['invalid']:.1%} of a block's attempts invalid."
     return (
-        f"**Not the final results.** From {names}, N = {n_range(d)} valid runs per cell; "
+        f"**Part of the planned matrix only.** From {names}, N = {n_range(d)} valid runs per cell; "
         f"{v['want'] - len(v['short'])} of the {v['want']} cells of the planned matrix have N ≥ {N_REQUIRED}."
     )
 
@@ -291,19 +316,21 @@ def results_md(d: Data) -> str:
     L += ["## Validity", ""]
     for m in d.manifests:
         ss = m.get("sessions", [])
+        boots = len({s.get("boot_id") for s in ss})
         L.append(
             f"- `{m['campaign']}`: spec commit `{(m.get('spec_git') or 'none')[:12]}`, {len(ss)} session(s), "
-            f"{m.get('valid_runs', '?')} of {m.get('planned_runs', '?')} planned runs valid."
+            f"{m.get('valid_runs', '?')} of {m.get('planned_runs', '?')} planned runs valid, "
+            f"{v['share'][m['campaign']]:.1%} of attempts invalid (limit {INVALID_LIMIT:.0%}), "
+            + ("one boot." if boots == 1 else f"**{boots} boots: the sessions span a reboot**.")
         )
     L += [
-        f"- Attempts {v['attempts']}, invalid {len(v['bad'])} ({v['invalid']:.1%}; limit {INVALID_LIMIT:.0%}).",
-        f"- Kernel {', '.join(sorted(map(str, v['kernels'])))}; {len(v['boots'])} boot(s)"
-        + ("." if len(v["boots"]) == 1 else ": **the sessions span a reboot**."),
+        f"- Attempts {v['attempts']}, invalid {len(v['bad'])}. Kernel {', '.join(sorted(map(str, v['kernels'])))}.",
         f"- Hottest run {v['max_temp']:.1f} °C (gate 75 °C)." if v["max_temp"] is not None else "- No temperature data.",
         f"- Flags: {', '.join(f'{k} ({n})' for k, n in sorted(v['flags'].items())) or 'none'}.",
         f"- Cells with N ≥ {N_REQUIRED}: {v['want'] - len(v['short'])} of {v['want']}.",
     ]
-    L += [f"- **Ceiling drift over 3 %:** {x}" for x in d.drift] or ["- Ceilings: no drift over 3 % within a session."]
+    L += [f"- **Ceilings missing:** {x}; its drift is unknown." for x in v["no_ceil"]]
+    L += [f"- **Ceiling drift over 3 %:** {x}" for x in d.drift] or ["- Ceilings: no drift over 3 % in the sessions that have both."]
     reasons = defaultdict(int)
     for r in v["bad"]:
         for x in r["verdict"]["reasons"]:
@@ -361,7 +388,7 @@ def points(d: Data) -> list[dict]:
         for e, t in (by["best"]["a"], by["best"]["b"]):
             per_byte = 2 * 32 / (34 if m.endswith("q8_0") else 18)
             pp = test.startswith("pp")
-            # Decode reads every weight once per token. Prefill's GEMM (NC = 64 rows' groups) reads them
+            # Decode reads every weight once per token. Prefill's GEMM (NC = 64 tokens) reads them
             # about once per 64 tokens in pinfer; llama.cpp's number is not known and is drawn at the same x.
             w = layer_weights(m) + (0 if pp else head_weights(m))
             out.append({"x": per_byte * (64 if pp else 1), "y": med(ts(d, e, m, test, t)) * 2 * w / 1e9,
@@ -370,6 +397,7 @@ def points(d: Data) -> list[dict]:
 
 
 def svg(d: Data) -> str:
+    ceil = d.ceil[d.manifests[0]["campaign"]]  # the lines are the first campaign's; the table has them all
     W, H, x0, y0, x1, y1 = 760, 470, 70, 30, 560, 410
     lx, ly = (math.log10(0.5), math.log10(1000)), (0.0, 3.0)
     X = lambda v: x0 + (math.log10(v) - lx[0]) / (lx[1] - lx[0]) * (x1 - x0)  # noqa: E731
@@ -382,29 +410,32 @@ def svg(d: Data) -> str:
         S.append(f'<line x1="{x0}" x2="{x1}" y1="{Y(v):.1f}" y2="{Y(v):.1f}" stroke="#ddd"/>'
                  f'<text x="{x0 - 6}" y="{Y(v) + 4:.1f}" text-anchor="end">{v}</text>'
                  f'<line y1="{y0}" y2="{y1}" x1="{X(v):.1f}" x2="{X(v):.1f}" stroke="#ddd"/>'
-                 f'<text x="{X(v):.1f}" y="{y1 + 16}" text-anchor="middle">{v}</text>')
+                 f'<text x="{X(v):.1f}" y="{y1 + 16}" text-anchor="{"end" if v == 1000 else "middle"}">{v}</text>')
     S.append(f'<text x="{(x0 + x1) / 2}" y="{y1 + 34}" text-anchor="middle">matrix operations per weight byte read</text>'
              f'<text transform="translate(20 {(y0 + y1) / 2}) rotate(-90)" text-anchor="middle">GOP/s</text>')
     for t, colour in ((1, "#999"), (4, "#333")):
-        if t not in d.sdot:
+        if t not in ceil.sdot:
             continue
-        for size, bw in sorted(d.levels.get(t, {}).items()):
-            dram = size == max(d.levels[t])
-            knee = d.sdot[t] / bw
+        for size, bw in sorted(ceil.levels.get(t, {}).items()):
+            dram = size == max(ceil.levels[t])
+            knee = ceil.sdot[t] / bw
             a = 10 ** lx[0]
             S.append(f'<polyline fill="none" stroke="{colour}" stroke-width="{2 if dram else 0.8}"'
                      f'{"" if dram else " stroke-dasharray=" + chr(34) + "3 3" + chr(34)} points="{X(a):.1f},{Y(a * bw):.1f} '
-                     f'{X(max(knee, a)):.1f},{Y(min(d.sdot[t], max(knee, a) * bw)):.1f} {x1},{Y(d.sdot[t]):.1f}">'
+                     f'{X(max(knee, a)):.1f},{Y(min(ceil.sdot[t], max(knee, a) * bw)):.1f} {x1},{Y(ceil.sdot[t]):.1f}">'
                      f"<title>T={t}, read at {fmt_size(size)}: {bw:.1f} GB/s</title></polyline>")
-        S.append(f'<text x="{x1 + 6}" y="{Y(d.sdot[t]) + 4:.1f}">T={t}: SDOT {d.sdot[t]:.0f} GOP/s</text>')
-    for i, p in enumerate(points(d)):
+        S.append(f'<text x="{x1 + 6}" y="{Y(ceil.sdot[t]) + 4:.1f}">T={t}: SDOT {ceil.sdot[t]:.0f} GOP/s</text>')
+    pts = points(d)
+    top = Y(ceil.sdot[1]) + 20  # below the T=1 label; up to 24 rows
+    step = min(13, (H - 8 - top) / max(len(pts), 1))
+    for i, p in enumerate(pts):
         cx, cy = X(p["x"]), Y(p["y"])
         c = "#c0392b" if p["engine"] == PINFER else "#2874a6"
         fill = "#fff" if p["guess"] else c
         S.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="4.5" fill="{fill}" stroke="{c}" stroke-width="1.5">'
                  f"<title>{p['label']}, {p['engine']} T={p['t']}: {p['y']:.0f} GOP/s</title></circle>")
-        S.append(f'<circle cx="{x1 + 12}" cy="{y0 + 90 + 15 * i}" r="3.5" fill="{fill}" stroke="{c}" stroke-width="1.5"/>'
-                 f'<text x="{x1 + 20}" y="{y0 + 94 + 15 * i}" font-size="9">{p["label"].removeprefix("Qwen3-")}, T={p["t"]}: {p["y"]:.0f}</text>')
+        S.append(f'<circle cx="{x1 + 12}" cy="{top + step * i - 3:.1f}" r="3.5" fill="{fill}" stroke="{c}" stroke-width="1.5"/>'
+                 f'<text x="{x1 + 20}" y="{top + step * i:.1f}" font-size="9">{p["label"].removeprefix("Qwen3-")}, T={p["t"]}: {p["y"]:.0f}</text>')
     S.append(f'<circle cx="{x0 + 14}" cy="{y0 + 12}" r="4.5" fill="#c0392b"/><text x="{x0 + 24}" y="{y0 + 16}">pinfer</text>'
              f'<circle cx="{x0 + 74}" cy="{y0 + 12}" r="4.5" fill="#2874a6"/><text x="{x0 + 84}" y="{y0 + 16}">llama.cpp '
              "(hollow: x not known)</text></svg>")
@@ -432,9 +463,9 @@ def roofline_md(d: Data) -> str:
          "`peakops` SDOT at the same T. Attention and everything else that is not a weight matrix is not counted as work, "
          "so 100 % is out of reach.",
          "- Prefill's x position is derived from pinfer's blocking (a weight is read about once per 64 tokens), not measured.", "",
-         "## Ceilings", "", "| T | read, GB/s | SDOT, GOP/s |", "|---|---|---|"]
-    L += [f"| {t} | {d.membw[t]:.2f} | {d.sdot[t]:.1f} |" for t in THREADS if t in d.membw and t in d.sdot]
-    L += ["", "Median of all session start and end measurements.", "", "## Share of the ceiling", "",
+         "## Ceilings", "", "| Campaign | T | read, GB/s | SDOT, GOP/s |", "|---|---|---|---|"]
+    L += [f"| {n} | {t} | {c.membw[t]:.2f} | {c.sdot[t]:.1f} |" for n, c in d.ceil.items() for t in THREADS if t in c.membw and t in c.sdot]
+    L += ["", "Medians of each campaign's session start and end measurements. The figure's lines are the first campaign's.", "", "## Share of the ceiling", "",
           "| Model | Test | T | pinfer | llama.cpp (OpenMP) | llama.cpp (pthread) |", "|---|---|---|---|---|---|"]
     for m in MODELS:
         for test in TESTS:
@@ -449,9 +480,9 @@ def roofline_md(d: Data) -> str:
               "64 tokens, so its GB/s are too low by that factor.", ""]
         if d.cfg.get("prof_note"):
             L += [d.cfg["prof_note"], ""]
-        peak = d.sdot.get(1)
+        c = d.ceil[d.manifests[0]["campaign"]]
         for m, rec in d.profs:
-            L += op_lines(m, rec, d.membw, peak)
+            L += op_lines(m, rec, c.membw, c.sdot.get(1))
     return "\n".join(L).rstrip() + "\n"
 
 

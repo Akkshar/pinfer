@@ -1,6 +1,7 @@
 # M9 pilot for tg128@d2048: the hottest cells (1.7B, T=3 and 4) once each, for
-# their wall time and temperature, before results-v1-d2048 is frozen. Never
-# reported as a result.
+# their wall time and temperature, before blocks C and D
+# (results-v1c-d2048, results-v1d-d2048) are frozen. A heat failure here postpones
+# C and D only; it never stops blocks A and B. Never reported as a result.
 
 [campaign]
 name = "pilot-m9-d2048"

@@ -13,7 +13,7 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs::{self, OpenOptions};
-use std::io::{self, BufRead, BufReader, Write};
+use std::io::{self, BufRead, BufReader, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::Ordering;
@@ -156,9 +156,24 @@ fn write_json_atomic(p: &Path, v: &Value) -> io::Result<()> {
     fs::rename(tmp, p)
 }
 
+/// Append one record. A last line cut short by a power loss is closed first, so
+/// that it spoils only itself and not this record.
 pub fn append_jsonl(p: &Path, v: &Value) -> io::Result<()> {
-    let mut f = OpenOptions::new().create(true).append(true).open(p)?;
-    let mut line = serde_json::to_vec(v)?;
+    let mut f = OpenOptions::new()
+        .create(true)
+        .read(true)
+        .append(true)
+        .open(p)?;
+    let mut line = Vec::new();
+    if f.metadata()?.len() > 0 {
+        let mut last = [0u8];
+        f.seek(SeekFrom::End(-1))?;
+        f.read_exact(&mut last)?;
+        if last[0] != b'\n' {
+            line.push(b'\n');
+        }
+    }
+    serde_json::to_writer(&mut line, v)?;
     line.push(b'\n');
     f.write_all(&line)?;
     f.sync_data()
@@ -566,9 +581,32 @@ pub fn run_campaign(a: &RunArgs) -> Result<String, String> {
         }
     }
 
-    let lock = lock::acquire_wait(&format!("campaign:{}:{session}", c.name), a.lock_wait)
+    // Never wait past the point where a session is no longer worth starting, and
+    // look again once the lock is ours: it may have come late.
+    let left = || Some((a.stop_by_laptop_ms? - clock.laptop(timefmt::now_unix_ms())?) as f64 / 1e3);
+    let wait = lock_wait(a.lock_wait, left())?;
+    let lock = lock::acquire_wait(&format!("campaign:{}:{session}", c.name), wait)
         .map_err(|e| e.to_string())?;
     eprintln!("lock: {}", lock.line());
+    lock_wait(Duration::ZERO, left())?;
+
+    // The binaries of a campaign must not change between its sessions.
+    let mut engine_files = BTreeMap::new();
+    for e in &spec.engines {
+        engine_files.insert(
+            e.name.clone(),
+            engine_hashes(Path::new(&expand_home(&e.bin, &home))).map_err(|e| e.to_string())?,
+        );
+    }
+    let engine_files = json!(engine_files);
+    if manifest["sessions"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .any(|s| s["engine_files"].is_object() && s["engine_files"] != engine_files)
+    {
+        return Err("refusing: an engine binary differs from an earlier session's".into());
+    }
 
     // Model integrity, under the lock (it reads every model once).
     let mut model_check = BTreeMap::new();
@@ -669,6 +707,7 @@ pub fn run_campaign(a: &RunArgs) -> Result<String, String> {
             "stop_by_laptop_ms": a.stop_by_laptop_ms,
         },
         "models": model_check,
+        "engine_files": engine_files,
         "benchmode": benchmode_v,
         "firmware": firmware_check,
         "env_snapshot_file": format!("env/{session}.txt"),
@@ -746,6 +785,52 @@ pub fn run_campaign(a: &RunArgs) -> Result<String, String> {
     }
 }
 
+/// A session with less time than this before `--stop-by` is not started: model
+/// hashes, two ceiling passes and the warm-up alone take about ten minutes.
+const MIN_SESSION_S: f64 = 900.0;
+
+/// How long to wait for the lock, given the time left to `--stop-by`; an error
+/// when too little is left for a session at all.
+fn lock_wait(asked: Duration, left_s: Option<f64>) -> Result<Duration, String> {
+    match left_s {
+        Some(s) if s < MIN_SESSION_S => Err(format!(
+            "refusing: {s:.0} s left before --stop-by, a session needs {MIN_SESSION_S:.0} s"
+        )),
+        Some(s) => Ok(asked.min(Duration::from_secs_f64(s - MIN_SESSION_S))),
+        None => Ok(asked),
+    }
+}
+
+/// sha256 of an engine binary, of the binary a `<name>-bench` wrapper runs, and
+/// of the shared libraries beside it, by file name.
+fn engine_hashes(bin: &Path) -> io::Result<BTreeMap<String, String>> {
+    let mut files = vec![bin.to_path_buf()];
+    let name = |p: &Path| {
+        p.file_name()
+            .unwrap_or_default()
+            .to_string_lossy()
+            .into_owned()
+    };
+    if let Some(inner) = name(bin).strip_suffix("-bench") {
+        let inner = bin.with_file_name(inner);
+        if inner.is_file() {
+            files.push(inner);
+        }
+    }
+    if let Some(dir) = bin.parent() {
+        for e in fs::read_dir(dir)? {
+            let p = e?.path();
+            if p.is_file() && name(&p).contains(".so") {
+                files.push(p);
+            }
+        }
+    }
+    files
+        .iter()
+        .map(|p| Ok((name(p), sha256_file(p)?)))
+        .collect()
+}
+
 /// Session length limit in seconds and the stop reason it gives: the spec's
 /// block cap, or the time left to `--stop-by` when that is shorter.
 fn session_cap(max_block_minutes: u64, left_s: Option<f64>) -> (f64, &'static str) {
@@ -793,6 +878,8 @@ fn session_body(
             && done.attempts.get(&s.run_id).copied().unwrap_or(0) < c.max_attempts
     };
 
+    // Until a combo has run, assume the slowest seen so far, warm-ups included.
+    let mut slowest = 0f64;
     // Session warm-up: full runs of the first pending combo, discarded.
     if let Some(first) = slots.iter().find(|s| pending(&done, s)) {
         for k in 1..=c.session_warmups {
@@ -800,7 +887,9 @@ fn session_body(
                 break;
             }
             let id = format!("{}-warmup{k}", ctx.session);
+            let t0 = Instant::now();
             let rec = run_one(ctx, None, first.combo, &id, 1).map_err(io)?;
+            slowest = slowest.max(t0.elapsed().as_secs_f64());
             append_jsonl(runs_path, &rec).map_err(io)?;
         }
     }
@@ -827,10 +916,15 @@ fn session_body(
                     reason = "max_runs";
                     break 'rounds;
                 }
-                let guess = est
-                    .get(&s.combo)
-                    .copied()
-                    .unwrap_or_else(|| est.values().copied().fold(0.0, f64::max));
+                // A sticky throttle bit hides the next event from gate 2, so a
+                // result campaign does not go on under one.
+                if c.kind == "results"
+                    && ctx.sensors.throttled().unwrap_or(0) & gates::STICKY_BITS != 0
+                {
+                    reason = "sticky_throttle";
+                    break 'rounds;
+                }
+                let guess = est.get(&s.combo).copied().unwrap_or(slowest);
                 if t_session.elapsed().as_secs_f64() + guess + reserve_s > cap_s {
                     reason = cap_reason;
                     break 'rounds;
@@ -839,7 +933,9 @@ fn session_body(
                 let t0 = Instant::now();
                 let rec = run_one(ctx, Some(s), s.combo, &s.run_id, attempt).map_err(io)?;
                 append_jsonl(runs_path, &rec).map_err(io)?;
-                est.insert(s.combo, t0.elapsed().as_secs_f64());
+                let took = t0.elapsed().as_secs_f64();
+                est.insert(s.combo, took);
+                slowest = slowest.max(took);
                 runs += 1;
                 let valid = rec["verdict"]["valid"].as_bool() == Some(true);
                 if rec["measure"]["stopped"].as_bool() != Some(true) {
@@ -877,6 +973,42 @@ mod tests {
         assert_eq!(session_cap(170, Some(99_999.0)), (10_200.0, "block_cap"));
         assert_eq!(session_cap(170, Some(3_600.0)), (3_600.0, "stop_by"));
         assert_eq!(session_cap(170, Some(-5.0)), (0.0, "stop_by"));
+    }
+
+    #[test]
+    fn no_session_starts_too_close_to_the_stop_time() {
+        let m = Duration::from_secs(1800);
+        assert_eq!(lock_wait(m, None), Ok(m));
+        assert_eq!(lock_wait(m, Some(10_000.0)), Ok(m));
+        assert_eq!(lock_wait(m, Some(1000.0)), Ok(Duration::from_secs(100)));
+        assert!(lock_wait(m, Some(899.0)).is_err());
+        assert!(lock_wait(Duration::ZERO, Some(-5.0)).is_err());
+    }
+
+    #[test]
+    fn engine_hashes_cover_the_wrapped_binary_and_libraries() {
+        let dir = std::env::temp_dir().join(format!("pinfer-eng-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        for f in ["x-bench", "x", "libggml.so", "notes"] {
+            fs::write(dir.join(f), f).unwrap();
+        }
+        let h = engine_hashes(&dir.join("x-bench")).unwrap();
+        fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(h.keys().collect::<Vec<_>>(), ["libggml.so", "x", "x-bench"]);
+    }
+
+    #[test]
+    fn a_torn_line_spoils_only_itself() {
+        let p = std::env::temp_dir().join(format!("pinfer-torn-{}.jsonl", std::process::id()));
+        let rec = |id: &str| json!({"run_id": id, "verdict": {"valid": true}});
+        fs::write(&p, format!("{}\n{{\"run_id\": \"b\", \"verd", rec("a"))).unwrap();
+        append_jsonl(&p, &rec("c")).unwrap();
+        append_jsonl(&p, &rec("d")).unwrap();
+        let d = load_done(&p);
+        fs::remove_file(&p).unwrap();
+        let mut ids: Vec<_> = d.valid.into_iter().collect();
+        ids.sort();
+        assert_eq!(ids, ["a", "c", "d"]);
     }
 
     #[test]

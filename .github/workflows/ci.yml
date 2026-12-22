@@ -139,6 +139,10 @@ jobs:
         run: uv run --no-project --python 3.12 --with numpy==2.5.5 --with pytest==9.2.0 pytest -q tests/test_claims.py
       - name: The campaign chain's decisions, on a fake Pi
         run: bash pi/m9-chain-test.sh
+      - name: The campaign runner with a stand-in engine (kill, resume, cut-off run, gate)
+        run: |
+          cargo build --locked -p pinfer-lab
+          bash pi/m9-runner-test.sh
 
   # PLAN.md §5.2: 10 minutes per target. Long runs are local (WSL, nightly).
   fuzz-weekly:

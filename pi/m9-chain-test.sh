@@ -17,11 +17,12 @@ scenario() {
   cp "$here/pi-lock" "$H/pi-infer/bin/"
   echo deadbeef >"$H/pi-infer/m9/COMMIT"
   touch "$H/fan"
-  printf '#!/bin/sh\necho throttled=%s\n' "$thr" >"$H/bin/vcgencmd"
+  # The word becomes 0xe0000 once a stand-in run has set $HOME/hot.
+  printf '#!/bin/sh\n[ -e "$HOME/hot" ] && echo throttled=0xe0000 || echo throttled=%s\n' "$thr" >"$H/bin/vcgencmd"
   printf '#!/bin/sh\necho benchmode: off\n' >"$H/bin/sudo"
   printf '#!/bin/sh\necho 6.12.105-lab+\n' >"$H/bin/uname"
   printf '#!/bin/sh\necho "extras:$STAGES" >>"$HOME/order"\n' >"$H/pi-infer/m9/m9-extras.sh"
-  # The fake runner: results-v1 completes in its second session unless told otherwise.
+  # The fake runner: a block completes in its second session unless told otherwise.
   cat >"$H/pi-infer/m9/pinfer-lab" <<'R'
 #!/usr/bin/env bash
 n=$(basename "$3" .toml)
@@ -35,21 +36,31 @@ case $n in
     [[ -n ${PILOT_REASON:-} ]] && rec "\"$PILOT_REASON\"" false
     rec "" true
     echo "$n s01: ended (complete); this session 12 valid / 0 invalid; campaign 12/12 valid, complete" ;;
-  results-v1)
+  results-v1*)
+    [[ -n ${FAIL_A:-} ]] && { echo "$n s01: error (disk full); this session 3 valid / 0 invalid; campaign 3/240 valid"; exit 1; }
     for _ in 1 2 3 4 5; do rec "" true; done
     [[ -n ${BAD_RESULTS:-} ]] && rec '"busy_cpus:0.9"' false
-    if ((k == 1)); then echo "$n s01: ended (block_cap); this session 240 valid / 0 invalid; campaign 240/480 valid"
-    else echo "$n s02: ended (complete); this session 240 valid / 0 invalid; campaign 480/480 valid, complete"; fi ;;
+    [[ -n ${SIGNAL:-} ]] && { echo "$n s01: ended (signal); this session 9 valid / 0 invalid; campaign 9/240 valid"; exit 0; }
+    [[ -n ${STICKY:-} ]] && touch "$HOME/hot"
+    if ((k == 1)); then echo "$n s01: ended (block_cap); this session 120 valid / 0 invalid; campaign 120/240 valid"
+    else echo "$n s02: ended (complete); this session 120 valid / 0 invalid; campaign 240/240 valid, complete"; fi ;;
   *) echo "$n s01: ended (complete); this session 12 valid / 0 invalid; campaign 12/12 valid, complete" ;;
 esac
 R
   chmod +x "$H"/bin/* "$H"/pi-infer/{bin,m9}/*
   : >"$H/order"
+  local v
+  for v in "$@"; do
+    [[ $v == BEGUN=* ]] && { mkdir -p "$H/pi-infer/runs/${v#*=}"; echo '{"verdict":{"reasons":[],"valid":true},"warmup":false}' >"$H/pi-infer/runs/${v#*=}/runs.jsonl"; }
+  done
   local s ms
+  local up
   s=$(date +%s) ms=$(date +%s%3N)
+  read -r up _ </proc/uptime
+  up=$((${up%.*} * 1000 + 10#${up#*.} * 10))
   env HOME="$H" PATH="$H/bin:$PATH" FAN="$H/fan" LOCK_POLL_S=1 "$@" bash "$H/pi-infer/m9/m9-chain.sh" \
-    "$s" "$((s + 2))" "$((s + mins * 60))" "$ms" "$ms" \
-    pilot-m9:g-pilot-m9:b results-v1:g-results-v1:b pilot-m9-d2048:g-pilot-m9-d2048:b || true
+    "$s" "$((s + 2))" "$((s + mins * 60))" "$ms" "$up" \
+    pilot-m9:g-pilot-m9:b results-v1a:g-results-v1a:b results-v1b:g-results-v1b:b pilot-m9-d2048:g-pilot-m9-d2048:b || true
   local got
   got=$(paste -sd' ' "$H/order")
   if [[ $got == "$want" ]] && grep -qF -- "$text" "$H/pi-infer/logs/m9-chain.log"; then
@@ -59,18 +70,27 @@ R
   fi
 }
 
-all="pilot-m9 results-v1 results-v1 pilot-m9-d2048 extras:prof extras:load"
+all="pilot-m9 results-v1a results-v1a results-v1b results-v1b extras:prof extras:load"
 mkdir -p "$T/held" "$T/out"
 echo "project-b now test" >"$T/held/pi-lock"
 # Each scenario has its own HOME, so they run at the same time.
-scenario clean 0x0 400 "$all" "chain end" >"$T/out/1" &
-scenario sticky 0xe0000 400 "" "GIVE UP: throttled=0xe0000" >"$T/out/2" &
-scenario hot-pilot 0x0 400 "pilot-m9" "results-v1 was not started" PILOT_REASON=temp_max:75.2 >"$T/out/3" &
-scenario busy-pilot 0x0 400 "$all" "chain end" PILOT_REASON=busy_cpus:0.7 >"$T/out/4" &
-scenario too-many-invalid 0x0 400 "pilot-m9 results-v1" "more than 10 %" BAD_RESULTS=1 >"$T/out/5" &
-scenario short-slot 0x0 15 "pilot-m9" "SKIP extras load" >"$T/out/6" &
-scenario later-slot 0x0 400 "results-v1 results-v1" "chain end" STAGES=results >"$T/out/7" &
-scenario held 0x0 400 "" "GIVE UP: the lock is still held" >"$T/out/8" &
+n=0
+go() { n=$((n + 1)); scenario "$@" >"$T/out/$n" & }
+go clean 0x0 400 "$all" "chain end"
+go with-d2048 0x0 400 "pilot-m9 results-v1a results-v1a results-v1b results-v1b extras:prof extras:load pilot-m9-d2048" "postpones blocks C and D only" STAGES="d2048 extras b a pilot"
+go sticky 0xe0000 400 "" "GIVE UP: throttled=0xe0000"
+go hot-pilot 0x0 400 "pilot-m9" "no block was started" PILOT_REASON=temp_max:75.2
+go busy-pilot 0x0 400 "$all" "chain end" PILOT_REASON=busy_cpus:0.7
+go too-many-invalid 0x0 400 "pilot-m9 results-v1a" "more than 10 %" BAD_RESULTS=1
+go late-start 0x0 200 "pilot-m9 results-v1b results-v1b extras:prof extras:load" "SKIP results-v1a"
+go no-time-for-b 0x0 100 "pilot-m9 extras:prof extras:load" "SKIP results-v1b"
+go short-slot 0x0 15 "pilot-m9" "SKIP extras load"
+go night-b 0x0 170 "results-v1b results-v1b" "chain end" STAGES=b
+go resume-b 0x0 60 "results-v1b results-v1b" "chain end" STAGES=b BEGUN=results-v1b
+go failed 0x0 400 "pilot-m9 results-v1a" "STOP: results-v1a failed" FAIL_A=1
+go killed 0x0 400 "pilot-m9 results-v1a" "ended by a signal" SIGNAL=1
+go throttled-midway 0x0 400 "pilot-m9 results-v1a" "STOP: throttled=0xe0000 before results-v1a" STICKY=1
+go held 0x0 400 "" "GIVE UP: the lock is still held"
 wait
 cat "$T"/out/*
-(($(grep -c '^ok ' <(cat "$T"/out/*)) == 8)) || { echo "FAILED"; exit 1; }
+(($(grep -c '^ok ' <(cat "$T"/out/*)) == n)) || { echo "FAILED"; exit 1; }

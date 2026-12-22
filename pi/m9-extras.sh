@@ -28,6 +28,7 @@ cool() {
 }
 want() { [[ " $STAGES " == *" $1 "* ]]; }
 trap 'sudo -n /usr/local/sbin/pinfer-benchmode off' EXIT
+trap 'exit 143' INT TERM HUP
 sudo -n /usr/local/sbin/pinfer-benchmode on
 uname -r
 cat COMMIT

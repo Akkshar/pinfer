@@ -92,7 +92,7 @@ pub struct Verdict {
 }
 
 const NOW_BITS: u32 = 0x0000_000f;
-const STICKY_BITS: u32 = 0x000f_0000;
+pub const STICKY_BITS: u32 = 0x000f_0000;
 
 /// Apply every gate to the evidence of one run.
 pub fn evaluate(g: &Gates, e: &Evidence) -> Verdict {

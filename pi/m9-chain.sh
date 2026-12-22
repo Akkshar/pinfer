@@ -2,23 +2,25 @@
 # On the Pi, started by pi/m9-queue.sh: wait for the booked slot, then run M9's
 # campaigns one after another, each under the pi-lock (METHOD.md §9).
 #
-#   m9-chain.sh <start_s> <latest_s> <stop_by_s> <laptop_ms_at_launch> <pi_ms_at_launch> <spec:git:blob>...
+#   m9-chain.sh <start_s> <latest_s> <stop_by_s> <laptop_ms_at_launch> <pi_uptime_ms_at_launch> <spec:git:blob>...
 #
 # All times are laptop UTC (the Pi clock is wrong); the last two numbers before
-# the specs give the offset. Order:
-#   1. pilot-m9: the hottest results-v1 cells at the campaign's own gates. Any
-#      heat, throttle or clock reason in it, or an incomplete pilot, ends the
-#      chain: nothing else runs, and the data is left for the user.
-#   2. results-v1, in sessions of at most 170 min, until it is complete or the
-#      stop-by time comes. Each session resumes the campaign by run id. More than
-#      10 % invalid attempts after a session ends the chain (PLAN.md R3).
-#   3. If time is left: pilot-m9-d2048, then the profile and load-time extras.
-# STAGES picks stages, e.g. STAGES="results" in a later slot of the same boot.
+# the specs tie it to the Pi's uptime, which no clock step can move. Order:
+#   pilot   pilot-m9: the hottest block A cells at the campaign's own gates. Any
+#           heat, throttle or clock reason in it, or an incomplete pilot, ends the
+#           chain: nothing else runs, and the data is left for the user.
+#   a, b    results-v1a (1.7B), results-v1b (0.6B): sessions of at most 170 min,
+#           resumed by run id, until complete or out of time. More than 10 %
+#           invalid attempts after a session ends the chain (PLAN.md R3).
+#   extras  the per-op profile and the load times
+#   d2048   pilot-m9-d2048, for blocks C and D only
+# STAGES picks stages; the order is fixed. It needs the laptop only at launch, so
+# STAGES=b can be queued for a night slot. A reboot of the Pi ends a waiting chain.
 set -u
 cd ~ || exit 1
 START_S=$1 LATEST_S=$2 STOP_S=$3 LAPTOP_MS=$4 PI_MS0=$5
 shift 5
-STAGES=${STAGES:-"pilot results d2048 extras"}
+STAGES=${STAGES:-"pilot a b extras"}
 KERNEL=6.12.105-lab+
 FAN=${FAN:-/sys/class/thermal/cooling_device0/cur_state}
 LOCK_POLL_S=${LOCK_POLL_S:-300}
@@ -29,7 +31,8 @@ for r in "$@"; do
   IFS=: read -r n g b <<<"$r"
   GIT[$n]=$g BLOB[$n]=$b
 done
-laptop_ms() { echo $((LAPTOP_MS + $(date +%s%3N) - PI_MS0)); }
+up_ms() { local u _; read -r u _ </proc/uptime; echo $((${u%.*} * 1000 + 10#${u#*.} * 10)); }
+laptop_ms() { echo $((LAPTOP_MS + $(up_ms) - PI_MS0)); }
 now() { echo $(($(laptop_ms) / 1000)); }
 ts() { date -u -d "@$(now)" +%FT%TZ; }
 say() { echo "$(ts) $*" >>"$L"; }
@@ -37,6 +40,12 @@ want() { [[ " $STAGES " == *" $1 "* ]]; }
 # Minutes left before the stop-by time.
 left() { echo $(((STOP_S - $(now)) / 60)); }
 
+# One chain at a time: two would take turns on one campaign.
+exec 9>"$M9/chain.lock"
+if command -v flock >/dev/null && ! flock -n 9; then
+  say "GIVE UP: another chain is running or waiting"
+  exit 1
+fi
 say "chain start, pid $$; start $(date -u -d "@$START_S" +%FT%TZ), latest $(date -u -d "@$LATEST_S" +%FT%TZ), stop by $(date -u -d "@$STOP_S" +%FT%TZ); stages: $STAGES"
 while (($(now) < START_S)); do sleep $((START_S - $(now))); done
 until pi-infer/bin/pi-lock status >/dev/null; do
@@ -55,7 +64,8 @@ bad=()
 [ -e "$FAN" ] || bad+=("no fan device")
 sudo -n /usr/local/sbin/pinfer-benchmode status 2>&1 | grep -q '^benchmode: off' || bad+=("benchmode is not off")
 [ "$(uname -r)" = "$KERNEL" ] || bad+=("kernel $(uname -r), want $KERNEL")
-thr=$(vcgencmd get_throttled 2>&1 | cut -d= -f2)
+throttled() { vcgencmd get_throttled 2>&1 | cut -d= -f2; }
+thr=$(throttled)
 [ "$thr" = 0x0 ] || bad+=("throttled=$thr, want 0x0")
 if ((${#bad[@]})); then
   say "GIVE UP: $(IFS=';'; echo "${bad[*]}"); nothing was run"
@@ -63,17 +73,26 @@ if ((${#bad[@]})); then
 fi
 say "pre-flight ok, starting; commit $(cat $M9/COMMIT), boot $(cat /proc/sys/kernel/random/boot_id 2>/dev/null)"
 
-# campaign <spec>: one session. Sets SUMMARY to the runner's last line.
+# campaign <spec>: one session. Sets SUMMARY to the runner's last line. It does
+# not start under a throttle bit. If the runner is still there at the stop-by
+# time it gets a SIGTERM: it then turns benchmode off and frees the lock. A
+# session ended by any signal ends the chain, so whoever kills it has the Pi.
 campaign() {
-  local n=$1 log t0 rc
+  local n=$1 log t0 rc thr
+  thr=$(throttled)
+  [ "$thr" = 0x0 ] || { say "STOP: throttled=$thr before $n, want 0x0; a reboot is needed first"; exit 1; }
   log=pi-infer/logs/$n-$(date -u +%Y%m%dT%H%M%SZ).log
   t0=$(now)
-  $M9/pinfer-lab campaign run "pi-infer/campaigns/$n.toml" --spec-git "${GIT[$n]}" \
+  timeout "$((STOP_S - $(now)))" $M9/pinfer-lab campaign run "pi-infer/campaigns/$n.toml" --spec-git "${GIT[$n]}" \
     --spec-blob-sha256 "${BLOB[$n]}" --laptop-utc "$(laptop_ms)" --stop-by "$((STOP_S * 1000))" \
     --lock-wait-min 30 >"$log" 2>&1
   rc=$?
   SUMMARY=$(grep -E "$n s[0-9]+: " "$log" | tail -1)
   say "$n rc=$rc $(($(now) - t0))s log=$log: ${SUMMARY:-no summary}"
+  if [[ $SUMMARY == *"(signal)"* ]] || ((rc >= 124)); then
+    say "STOP: $n was ended by a signal"
+    exit 1
+  fi
   return $rc
 }
 # Count records of a campaign whose reasons match an extended regex.
@@ -84,46 +103,62 @@ if want pilot; then
   campaign pilot-m9 || { say "STOP: the pilot failed"; exit 1; }
   h=$(reasons pilot-m9 "$HEAT")
   if ((h > 0)) || [[ $SUMMARY != *", complete" ]] || ! grep -qE 'campaign ([0-9]+)/\1 valid' <<<"$SUMMARY"; then
-    say "STOP: pilot not clean ($h runs with a heat, throttle or clock reason); results-v1 was not started"
+    say "STOP: pilot not clean ($h runs with a heat, throttle or clock reason); no block was started"
     exit 1
   fi
 fi
 
-if want results; then
+# block <spec> <minutes a first session needs>: sessions until it is complete or
+# the time is up. A block already begun resumes with any 20 minutes.
+block() {
+  local n=$1 need=$2 attempts invalid
+  [ -s "pi-infer/runs/$n/runs.jsonl" ] && need=20
+  if (($(left) < need)); then
+    say "SKIP $n: $(left) min left, needs $need"
+    return 0
+  fi
   while (($(left) >= 20)); do
-    campaign results-v1 || { say "STOP: results-v1 failed"; exit 1; }
-    attempts=$(grep -c '"warmup":false' pi-infer/runs/results-v1/runs.jsonl)
-    invalid=$(grep '"warmup":false' pi-infer/runs/results-v1/runs.jsonl | grep -c '"valid":false')
-    say "results-v1 so far: $invalid invalid of $attempts attempts"
+    campaign "$n" || { say "STOP: $n failed"; exit 1; }
+    attempts=$(grep -c '"warmup":false' "pi-infer/runs/$n/runs.jsonl")
+    invalid=$(grep '"warmup":false' "pi-infer/runs/$n/runs.jsonl" | grep -c '"valid":false')
+    say "$n so far: $invalid invalid of $attempts attempts"
     if ((invalid * 10 > attempts)); then
       say "STOP: more than 10 % of the attempts are invalid"
       exit 1
     fi
+    [[ $SUMMARY == *", complete" ]] && return 0
     if ! [[ $SUMMARY =~ this\ session\ ([0-9]+)\ valid ]] || ((BASH_REMATCH[1] == 0)); then
       say "STOP: the session added no valid run"
-      break
+      exit 1
     fi
-    [[ $SUMMARY == *", complete" ]] && break
   done
-fi
+}
 
-if want d2048; then
-  if (($(left) >= 25)); then
-    campaign pilot-m9-d2048 || say "pilot-m9-d2048 failed; carrying on"
-  else
-    say "SKIP pilot-m9-d2048: $(left) min left, needs 25"
-  fi
-fi
+# A block is begun only if it can be finished in this slot: A needs about 4.8 h,
+# B 2.3 h (METHOD.md §9). So a late start that is too short for A still gives B.
+want a && block results-v1a "${NEED_A:-285}"
+want b && block results-v1b "${NEED_B:-150}"
 
 if want extras; then
-  for s in prof:20 load:25; do
+  for s in prof:25 load:30; do
     if (($(left) >= ${s#*:})); then
       log=pi-infer/logs/m9-extras-${s%:*}-$(date -u +%Y%m%dT%H%M%SZ).log
-      STAGES=${s%:*} pi-infer/bin/pi-lock run pi-infer "M9 ${s%:*}" -- $M9/m9-extras.sh >"$log" 2>&1
+      STAGES=${s%:*} timeout "$(($(left) * 60))" pi-infer/bin/pi-lock run pi-infer "M9 ${s%:*}" -- $M9/m9-extras.sh >"$log" 2>&1
       say "extras ${s%:*} rc=$? log=$log"
     else
       say "SKIP extras ${s%:*}: $(left) min left, needs ${s#*:}"
     fi
   done
+fi
+
+# Last: it may overheat the board and leave a sticky throttle bit, and nothing
+# more could then run before a reboot. It never affects blocks A and B.
+if want d2048; then
+  if (($(left) >= 25)); then
+    campaign pilot-m9-d2048 || say "pilot-m9-d2048 failed"
+    say "pilot-m9-d2048: $(reasons pilot-m9-d2048 "$HEAT") runs with a heat, throttle or clock reason; throttled=$(throttled). A failure postpones blocks C and D only"
+  else
+    say "SKIP pilot-m9-d2048: $(left) min left, needs 25"
+  fi
 fi
 say "chain end"

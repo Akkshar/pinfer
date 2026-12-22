@@ -1,9 +1,9 @@
 # What the README says, and the raw data it must agree with (harness/claims.py,
 # the `claims` CI job). A claim whose fact moves out of `tol` fails the job.
 #
-# Until results-v1 has run, the tables come from M7's milestone campaign: N=5,
+# Until results-v1a has run, the tables come from M7's milestone campaign: N=5,
 # 1.7B pp512 only. For the results campaign, set campaigns to
-# ["results-v1", "results-v1-d2048"] and prof_logs/load_logs to the M9 extras.
+# the complete blocks (results-v1a, results-v1b, ...) and prof_logs/load_logs to the M9 extras.
 
 [report]
 campaigns = ["m7-prefill"]

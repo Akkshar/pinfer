@@ -444,39 +444,63 @@ throttle bits 0, clock canary and firmware samples ≥ 2.35 GHz, i.e. the
 ## 9. M9: results campaign v1 (2026-12-23)
 
 Written before any M9 data. §1–4 apply unchanged: the same gates (75 °C,
-throttle bits, 2.35 GHz), CPU sets, claim words and bootstrap.
+throttle bits, 2.35 GHz), CPU sets, claim words and bootstrap, except that the
+bootstrap's seed is 20270305 with a checksum of the two cells compared, so that a
+ratio does not depend on which tables are printed before it.
 
 - **Matrix.** Three engine builds (pinfer, llama.cpp b13385 OpenMP and
-  pthread) × Qwen3-0.6B/1.7B × Q8_0/Q4_0 × T = 1–4, N = 10.
-  - `campaigns/results-v1.toml`: pp512 + tg128, frozen with this section.
-  - `campaigns/results-v1-d2048.toml`: tg128@d2048, a draft. It is frozen, with
-    the matrix the user chooses, after `pilot-m9-d2048` has shown the time and
-    temperature of those runs. PLAN.md's D4 needs both.
+  pthread) × Qwen3-0.6B/1.7B × Q8_0/Q4_0 × T = 1–4, N = 10. It needs about 15 h,
+  so it is split into four blocks, most important first. Each block is a campaign
+  of its own, interleaved, with its own ceilings:
+
+  | Block | Spec | Cells | Runs | Estimate |
+  |---|---|---|---|---|
+  | A | `results-v1a.toml` | 1.7B, pp512 + tg128 | 240 | 4.8 h |
+  | B | `results-v1b.toml` | 0.6B, pp512 + tg128 | 240 | 2.3 h |
+  | C | `results-v1c-d2048.toml` | 1.7B, tg128@d2048 | 240 | over 6 h |
+  | D | `results-v1d-d2048.toml` | 0.6B, tg128@d2048 | 240 | over 3 h |
+
+  A and B are frozen with this section. C and D are drafts until
+  `pilot-m9-d2048` has shown the time and temperature of such runs. PLAN.md's D4
+  is met only when all four are complete. No cell and no N is dropped to save
+  time: a block that doesn't fit moves to another day. Ratios are always within
+  one block, so blocks from different boots are never compared by a ratio.
+- **What a d2048 failure means.** If `pilot-m9-d2048` breaks a heat, throttle or
+  clock gate, blocks C and D are postponed. A and B are not affected. It runs
+  last, because it could leave a sticky throttle bit.
 - **tg128@d2048** is llama-bench's `-n 128 -d 2048`: 128 tokens decoded from a
   cache already holding 2048. Filling the cache is not timed, but the gates cover
   the whole process, so its heat counts. A spec holds tests of one depth only,
   since llama-bench runs every test at every depth it is given.
 - **Before the campaign.** The throttle word must read 0x0. A sticky bit left by
   earlier work would hide a new one from gate 2, so the Pi is rebooted once if
-  any is set. `pi/m9-chain.sh` checks this and never reboots.
+  any is set. `pi/m9-chain.sh` checks this before every session and never reboots. The
+  runner ends a results session as soon as a sticky bit is set.
 - **Pilot.** `pilot-m9` runs the hottest cells (1.7B, T = 3 and 4) once at the
   campaign's gates. One run with a temperature, throttle or clock reason, and
-  `results-v1` does not start.
+  no block starts.
 - **Sessions.** At most 170 minutes, resumed by run id (§3). The runner's
   `--stop-by` ends a session earlier so that it leaves the Pi on time, end
-  ceilings included; it changes how many runs a session holds, never which. All
-  sessions belong to one boot; if they do not, the report says so. If the
-  campaign is not complete in one slot it continues in the next. More than 10 %
-  invalid attempts stops it.
+  ceilings included; it changes how many runs a session holds, never which. No
+  session starts with under 15 minutes left. The sha256 of every engine binary
+  is recorded per session, and a session with other binaries is refused. A
+  block is begun only if the slot can hold all of it, so that its sessions belong
+  to one boot; if they do not, the report says so. More than 10 % invalid
+  attempts in a block stops the chain, and the report then says that the matrix
+  does not meet D4.
 - **Ratios.** pinfer is compared with the llama.cpp build that has the higher
   median in that cell: at the same T, and with each engine at its best T. Both
   are published. The best T is picked from the same data, which the CI does not
   include. llama.cpp's 1.7B Q8_0 pp512 falls from T = 3 to T = 4 (§8), so its
   T = 4 ratio is never given without the best-T one.
 - **Share of the ceiling.** The ceilings are the medians of `membw` read at the
-  largest size and `peakops` SDOT over all session starts and ends.
+  largest size and `peakops` SDOT over the session starts and ends of the cell's
+  own block.
   - Decode: tok/s × weight bytes per token (the file less the embedding) / read
-    bandwidth at the same T.
+    bandwidth at the same T. This replaces §5's 14.3 GB/s: that figure assumes
+    that the 0.6B file ties its output head to the embedding, but the file has a
+    separate output matrix. Without the embedding, the same speed is 11.4 GB/s,
+    so `membw` is the higher of the two, which is the one §5 asks for.
   - Prefill: tok/s × 2 × the layers' matrix weights / SDOT peak at the same T
     (T × the one-core peak where a T was not measured). Attention, the norms and
     the last token's head are not counted.

@@ -92,14 +92,14 @@ def test_an_unclaimed_number_and_unearned_words_fail(repo):
 # ---- report.py on made-up campaigns ----
 
 
-def campaign(root: Path, name: str, speeds: dict, n=10, kind="results", bad=0, boots=("b1",)):
+def campaign(root: Path, name: str, speeds: dict, n=10, kind="results", bad=0, boots=("b1",), read=13.0, cut=False):
     raw = root / "data" / "raw" / name
     (raw / "ceilings").mkdir(parents=True)
     runs = []
     for (e, m, t), tests in speeds.items():
         for i in range(n):
             runs.append({
-                "run_id": f"{e}-{m}-{t}-{i}", "warmup": False, "engine": e, "model": m, "quant": "", "threads": t,
+                "run_id": f"{e}-{m}-{t}-{i}", "campaign": name, "warmup": False, "engine": e, "model": m, "quant": "", "threads": t,
                 "measure": {"stopped": False, "maxrss_kb": 2048}, "verdict": {"valid": True, "reasons": [], "flags": []},
                 "thermal": {"temp_c_max": 70.0},
                 "results": [{"test": k, "avg_ts": v * (1 + 0.001 * (i % 3 - 1))} for k, v in tests.items()],
@@ -108,8 +108,9 @@ def campaign(root: Path, name: str, speeds: dict, n=10, kind="results", bad=0, b
         runs.append(runs[0] | {"run_id": f"bad{i}", "verdict": {"valid": False, "reasons": ["temp_max:75.5"], "flags": []}})
     (raw / "runs.jsonl").write_text("".join(json.dumps(r) + "\n" for r in runs))
     (raw / "manifest.json").write_text(json.dumps({
-        "campaign": name, "kind": kind, "complete": True, "sessions": [{"boot_id": b, "kernel": "k"} for b in boots]}))
-    ceil = [{"tool": "membw", "kernel": "read", "threads": t, "size_bytes": 512 << 20, "gbps_median": 13.0} for t in (1, 2, 3, 4)]
+        "campaign": name, "kind": kind, "complete": True, "sessions": [{"session": f"s{i:02}", "boot_id": b, "kernel": "k", "ceilings_start": [1], "ceilings_end": [1] * (not cut)}
+                                                              for i, b in enumerate(boots, 1)]}))
+    ceil = [{"tool": "membw", "kernel": "read", "threads": t, "size_bytes": 512 << 20, "gbps_median": read} for t in (1, 2, 3, 4)]
     ceil += [{"tool": "peakops", "kernel": "sdot", "threads": t, "gops_median": 153.5 * t} for t in (1, 2, 3, 4)]
     (raw / "ceilings" / "s01-start-x.jsonl").write_text("".join(json.dumps(r) + "\n" for r in ceil))
 
@@ -134,7 +135,7 @@ def test_a_complete_matrix_is_called_complete(tmp_path):
     assert not v["complete"] and v["want"] == 144 and len(v["short"]) == 48
     config(tmp_path, "a", "b")
     d = report.gather(tmp_path)
-    assert report.validity(d)["complete"] and "Not the final" not in report.banner(d)
+    assert report.validity(d)["complete"] and "Part of the planned" not in report.banner(d)
     assert report.facts(d)["ratio/qwen3-1.7b-q8_0/tg128@d2048/best"] == pytest.approx(0.5, abs=0.01)
     report.svg(d)
 
@@ -148,6 +149,41 @@ def test_too_many_invalid_attempts_or_a_pilot_is_not_a_result(tmp_path):
     config(tmp_path, "p")
     with pytest.raises(ValueError, match="never reported"):
         report.gather(tmp_path)
+
+
+def test_blocks_keep_their_own_ceilings_and_invalid_share(tmp_path):
+    speeds = full({"pp512": 20.0, "tg128": 3.0})
+    a = {k: v for k, v in speeds.items() if "1.7b" in k[1]}
+    b = {k: v for k, v in speeds.items() if "0.6b" in k[1]}
+    campaign(tmp_path, "a", a, read=13.0)
+    campaign(tmp_path, "b", b, read=6.5, bad=60, boots=("b2",))  # 60 of 300 in b, but only 60 of 540 in all
+    config(tmp_path, "a", "b")
+    d = report.gather(tmp_path)
+    want = 100 * 3.0 * report.STREAMED["qwen3-0.6b-q8_0"] / 1e9 / 6.5
+    assert report.ceiling_pct(d, "pinfer", "qwen3-0.6b-q8_0", "tg128", 1) == pytest.approx(want, rel=0.01)
+    v = report.validity(d)
+    assert v["share"] == {"a": 0.0, "b": pytest.approx(0.2)} and v["invalid"] == pytest.approx(0.2)
+    assert "span a reboot" not in report.results_md(d)  # one boot each
+
+
+def test_missing_end_ceilings_are_named(tmp_path):
+    campaign(tmp_path, "a", full({"pp512": 20.0, "tg128": 3.0, "tg128@d2048": 2.0}), cut=True)
+    config(tmp_path, "a")
+    d = report.gather(tmp_path)
+    assert not report.validity(d)["complete"] and "Ceilings missing:** a s01 (end)" in report.results_md(d)
+
+
+@pytest.mark.parametrize("text", ["45 tokens/s", "3.5 times", "30 percent", "12 MiB", "80 ms", "twice", "It is faster", "a 2-times gain"])
+def test_measured_wordings_are_found(text):
+    assert claims.MEASURED.search(text)
+
+
+def test_a_wide_tolerance_or_a_repeated_text_fails(repo):
+    c = report.tomllib.loads((repo / "claims.toml").read_text(encoding="utf-8"))["claim"][0]
+    edit(repo / "claims.toml", f"tol = {c['tol']}", "tol = 10")
+    edit(repo / "README.md", "## Licence", f"The 0.6B model runs at {c['text']}.\n\n## Licence")
+    errors = claims.check(repo)
+    assert any("half the last printed digit" in e for e in errors) and any("found 2 times" in e for e in errors)
 
 
 def test_a_cell_in_two_campaigns_is_refused(tmp_path):

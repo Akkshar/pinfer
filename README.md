@@ -18,7 +18,7 @@ The table is generated from raw data by `harness/report.py`, and the `claims` CI
 
 <!-- results:begin (harness/report.py; do not edit) -->
 
-**Not the final results.** From `m7-prefill`, N = 5 valid runs per cell; 0 of the 144 cells of the planned matrix have N ≥ 10.
+**Part of the planned matrix only.** From `m7-prefill` (complete), N = 5 valid runs per cell; 0 of the 144 cells of the planned matrix have N ≥ 10.
 
 | Model | Quant | Test | pinfer tok/s (T) | llama.cpp tok/s (build, T) | Ratio, each at its best T [95 % CI] | Ratio at T=4 [95 % CI] | % of ceiling, pinfer / llama.cpp | Peak RSS MB, pinfer / llama.cpp |
 |---|---|---|---|---|---|---|---|---|

@@ -1,17 +1,15 @@
-# Results campaign v1, pp512 + tg128 (PLAN.md §1 D4, §6 W12; METHOD.md §9).
-# FROZEN: once committed this file is never edited; a changed spec is a new
-# campaign with a new name. The runner refuses it on another kernel or when it
-# is uncommitted or modified.
-# 3 engine builds x 4 models x T=1..4 = 48 runs per round, N=10: 480 runs in
-# several sessions of one boot. One run = one process giving pp512 and tg128.
-# D4 also needs tg128@d2048: that is campaigns/results-v1-d2048.toml.
+# DRAFT, NOT FROZEN. Results campaign v1, block D: Qwen3-0.6B, tg128 from a cache already
+# holding 2048 tokens, the last part of PLAN.md's D4 matrix (METHOD.md §9). It is
+# frozen only after pilot-m9-d2048 has shown the time and the temperature of
+# these runs. Don't run it before this header says FROZEN.
+# Filling the cache is not timed, but it heats the board like a long prompt.
 
 [campaign]
-name = "results-v1"
+name = "results-v1d-d2048"
 kind = "results"
-description = "pinfer and llama.cpp b13385 (OpenMP, pthread) x Qwen3-0.6B/1.7B x Q8_0/Q4_0 x T=1..4, pp512 + tg128, N=10 interleaved"
+description = "block D: pinfer and llama.cpp b13385 (OpenMP, pthread) x Qwen3-0.6B x Q8_0/Q4_0 x T=1..4, tg128 at depth 2048, N=10 interleaved"
 n = 10
-order_seed = 20270305
+order_seed = 20270308
 expect_kernel = "6.12.105-lab+"
 max_block_minutes = 170
 run_timeout_s = 900
@@ -32,7 +30,7 @@ busy_wait_cap_s = 60
 
 [matrix]
 threads = [1, 2, 3, 4]
-tests = ["pp512", "tg128"]
+tests = ["tg128@d2048"]
 cpusets = { "1" = [3], "2" = [2, 3], "3" = [1, 2, 3], "4" = [0, 1, 2, 3] }
 
 [ceilings]
@@ -81,18 +79,4 @@ name = "qwen3-0.6b-q4_0"
 file = "~/pi-infer/models/qwen3-0.6b-q4_0.gguf"
 sha256 = "56bc06107c31c0c2d3f8b8a23a86ae97ff67825511772826ad0eef3d057d66c0"
 size = 428976256
-quant = "Q4_0"
-
-[[model]]
-name = "qwen3-1.7b-q8_0"
-file = "~/pi-infer/models/qwen3-1.7b-q8_0.gguf"
-sha256 = "837f9c8bb0a1ff24f899b3fdb0978eb62f789a2b88713be54c4099cb886a6fd4"
-size = 2165045376
-quant = "Q8_0"
-
-[[model]]
-name = "qwen3-1.7b-q4_0"
-file = "~/pi-infer/models/qwen3-1.7b-q4_0.gguf"
-sha256 = "537b105946889c2ca081c5c7f763649f83f65356aa0d30d0ee6efd785d889217"
-size = 1149237376
 quant = "Q4_0"

@@ -1,11 +1,11 @@
-# M9 pilot: the hottest cells of results-v1 (1.7B, T=3 and 4) once each, at the
-# campaign's own gates. pi/m9-chain.sh starts results-v1 only if every run here
-# is valid. Never reported as a result.
+# M9 pilot: the hottest cells of results-v1a (1.7B, T=3 and 4) once each, at the
+# campaign's own gates. pi/m9-chain.sh starts results-v1a only if no run here
+# has a heat, throttle or clock reason and all end up valid. Never reported as a result.
 
 [campaign]
 name = "pilot-m9"
 kind = "pilot"
-description = "heat check before results-v1: 1.7B, T=3,4, pp512 + tg128, one round"
+description = "heat check before results-v1a: 1.7B, T=3,4, pp512 + tg128, one round"
 n = 1
 order_seed = 20270303
 expect_kernel = "6.12.105-lab+"
