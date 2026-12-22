@@ -1,0 +1,7 @@
+2026-12-22T07:08:51Z chain start, pid 19499, sleeping 29996s, latest start 2026-12-22T18:00:00Z, budget 180 min
+Terminated
+2026-12-22T13:31:20Z lock free, starting; stages must end by 2026-12-22T16:31:20Z
+2026-12-22T15:06:41Z m7-prefill rc=0 log=pi-infer/logs/m7-prefill-20261222T133120Z.log
+2026-12-22T15:28:50Z m7-decode rc=0 log=pi-infer/logs/m7-decode-20261222T150641Z.log
+2026-12-22T15:54:08Z m7-prefill-06b rc=0 log=pi-infer/logs/m7-prefill-06b-20261222T152850Z.log
+2026-12-22T15:54:08Z chain end

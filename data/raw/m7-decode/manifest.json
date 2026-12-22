@@ -1,0 +1,73 @@
+{
+  "campaign": "m7-decode",
+  "complete": true,
+  "created": {
+    "laptop_utc_est": "2026-12-22T15:07:56.529+00:00",
+    "pi_iso": "2026-12-22T15:06:41.717+00:00",
+    "pi_unix_ms": 1797952001717
+  },
+  "kind": "results",
+  "planned_runs": 40,
+  "sessions": [
+    {
+      "benchmode": {
+        "on": "on: governor=performance, fan=max, active trips lowered (saved to /run/pinfer-benchmode.state)\npolicy0 cpus=[0 1 2 3] governor=performance cur_khz=2400000\nthermal policy=step_wise temp_mC=56200 active_trips=[1:20000 2:20500 3:21000 4:21500]\nfan cur_state=4/4 rpm=5418\nbenchmode: ON (saved state in /run/pinfer-benchmode.state)",
+        "status": "policy0 cpus=[0 1 2 3] governor=performance cur_khz=2400000\nthermal policy=step_wise temp_mC=57300 active_trips=[1:20000 2:20500 3:21000 4:21500]\nfan cur_state=4/4 rpm=5422\nbenchmode: ON (saved state in /run/pinfer-benchmode.state)"
+      },
+      "boot_id": "15fa3da1-e0b9-48db-bc5f-0a0809e2f33f",
+      "clock": {
+        "laptop_utc_ms_at_launch": 1797952076529,
+        "offset_ms": 74812,
+        "pi_unix_ms_at_launch": 1797952001717
+      },
+      "elapsed_s": 1325.585483765,
+      "end": {
+        "laptop_utc_est": "2026-12-22T15:30:04.884+00:00",
+        "pi_iso": "2026-12-22T15:28:50.072+00:00",
+        "pi_unix_ms": 1797953330072
+      },
+      "env_snapshot_file": "env/s01.txt",
+      "firmware": {
+        "arm_hz": 2400023808,
+        "source": "vcio",
+        "throttled": "0x0",
+        "vcgencmd_arm_hz": 2400033792,
+        "vcgencmd_throttled": "0x0"
+      },
+      "flags": [],
+      "hostname": "rt-testbed",
+      "kernel": "6.12.105-lab+",
+      "kernel_version": "#1 SMP PREEMPT Sat Dec 19 18:29:49 UTC 2026",
+      "lock": "pi-infer 2026-12-22T15:06:41+00:00 campaign:m7-decode:s01",
+      "models": {
+        "qwen3-1.7b-q4_0": "sha256+size ok",
+        "qwen3-1.7b-q8_0": "sha256+size ok"
+      },
+      "runner_pid": 23355,
+      "runs_invalid": 0,
+      "runs_valid": 40,
+      "session": "s01",
+      "spec_blob_sha256": "1710e18ceeff9da8e81281a62e6702c466de4b0eb81e6891aa09c412e1145062",
+      "spec_dirty": false,
+      "spec_git": "4b259353fb047425b159dec60008d7602922b852",
+      "start": {
+        "laptop_utc_est": "2026-12-22T15:07:59.299+00:00",
+        "pi_iso": "2026-12-22T15:06:44.487+00:00",
+        "pi_unix_ms": 1797952004487
+      },
+      "status": "ended",
+      "stop_reason": "complete",
+      "switches": {
+        "max_runs": null,
+        "no_benchmode": false,
+        "skip_ceilings": false
+      },
+      "thermal_file": "thermal/s01.csv"
+    }
+  ],
+  "spec_blob_sha256": "1710e18ceeff9da8e81281a62e6702c466de4b0eb81e6891aa09c412e1145062",
+  "spec_dirty": false,
+  "spec_git": "4b259353fb047425b159dec60008d7602922b852",
+  "spec_text": "# M7 decode no-regression check (M7 brief; M6's like-for-like rule): Qwen3-1.7B Q4_0 and Q8_0 tg128\n# on the M7 binary, compared with M6's campaigns (m6-decode `pinfer`, m6-q8 `pinfer-q8`, the same\n# arguments) at the same T. The decode threads equal the prefill threads here (no --threads-decode).\n[campaign]\nname = \"m7-decode\"\nkind = \"results\"\ndescription = \"pinfer (M7 binary, all fusions) on Qwen3-1.7B Q4_0 and Q8_0, tg128, T=1..4, N=5, decode no-regression check against M6 (same engine, same T)\"\nn = 5\norder_seed = 20270303\nexpect_kernel = \"6.12.105-lab+\"\nmax_block_minutes = 120\nrun_timeout_s = 900\nmax_attempts = 3\nsession_warmups = 1\n\n[gates]\nmax_temp_c = 75.0\nstart_temp_c = 55.0\ncooldown_cap_s = 600\ncanary_min_ghz = 2.35\nmin_sample_clock_ghz = 2.35\nmax_busy_cpus = 0.5\nmax_proc_pct = 5.0\nbusy_window_s = 2.0\nbusy_wait_cap_s = 60\n\n[matrix]\nthreads = [1, 2, 3, 4]\ntests = [\"tg128\"]\ncpusets = { \"1\" = [3], \"2\" = [2, 3], \"3\" = [1, 2, 3], \"4\" = [0, 1, 2, 3] }\n\n# the same arguments as M6's `pinfer` (Q4_0) and `pinfer-q8` (Q8_0)\n[[engine]]\nname = \"pinfer\"\nkind = \"llama-bench\"\nbin = \"~/pi-infer/m7/pinfer-musl-bench\"\nbuild = \"pinfer (branch m7-prefill-gemm), aarch64-unknown-linux-musl, target-cpu=cortex-a76, release\"\npinning = \"omp\"\nargs = [\"-r\", \"1\", \"--fuse\", \"all\"]\n\n[[model]]\nname = \"qwen3-1.7b-q4_0\"\nfile = \"~/pi-infer/models/qwen3-1.7b-q4_0.gguf\"\nsha256 = \"537b105946889c2ca081c5c7f763649f83f65356aa0d30d0ee6efd785d889217\"\nsize = 1149237376\nquant = \"Q4_0\"\n\n[[model]]\nname = \"qwen3-1.7b-q8_0\"\nfile = \"~/pi-infer/models/qwen3-1.7b-q8_0.gguf\"\nsha256 = \"837f9c8bb0a1ff24f899b3fdb0978eb62f789a2b88713be54c4099cb886a6fd4\"\nsize = 2165045376\nquant = \"Q8_0\"\n",
+  "valid_runs": 40
+}
