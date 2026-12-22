@@ -363,7 +363,11 @@ throttle bits 0, clock canary and firmware samples ≥ 2.35 GHz, i.e. the
   group × two panels) had the least GEMM time for one 1.7B layer at T = 1 and
   T = 4 for both quants (0.8–2.8 % less than the old default `2,1,64,64` at
   T = 4) and the fastest pp512 smoke at T = 4 (Q8_0 70.3 vs 67.6 tok/s, Q4_0
-  67.6 vs 67.1). The larger NC/KC settings swept on the gate/up and down
+  67.6 vs 67.1). Those smoke medians are of two repetitions, and the old
+  default's first Q8_0 repetition was slow (65.9 then 69.3 tok/s): between
+  steady repetitions the Q8_0 gain is about 1.3 %, not 4 %. The choice rests
+  on the microbenchmark, whose five samples per cell mostly agree within
+  0.5 %. The larger NC/KC settings swept on the gate/up and down
   shapes were within 2 % and were not measured on every layer shape, so the
   default keeps 64,64.*
 - **Decode no-regression.** `m7-decode`: 1.7B Q4_0 and Q8_0 tg128, N = 5,
