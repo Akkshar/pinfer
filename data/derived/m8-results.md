@@ -1,0 +1,41 @@
+# M8 results: perplexity and KLD against llama.cpp
+
+**DRAFT, written 2026-12-23 while the campaign ran. `TBD` marks what only the finished data can fill.**
+
+Raspberry Pi 5 (4x A76, 8 GB), kernel `6.12.105-lab+`, benchmode on. Qwen3-1.7B Q8_0 and Q4_0, the same GGUF files in both engines. pinfer from commit `e69ffaf` (`aarch64-unknown-linux-musl`, `target-cpu=cortex-a76`), llama.cpp b13385. Method and frozen rules: `docs/METHOD.md` §6. Generated tables: `data/derived/m8-quality/quality.md`. Raw data: `data/raw/m8-quality/{q4_0,q8_0}/`.
+
+## Done test (PLAN.md D3)
+
+| criterion | Q8_0 | Q4_0 | verdict |
+|---|---|---|---|
+| Perplexity ratio pinfer / llama.cpp, 584 chunks: whole 95 % CI in 0.995-1.005 | TBD [TBD] | TBD [TBD] | TBD |
+| G1: KLD against F16, at most 1.05x llama.cpp's | TBD | TBD | TBD |
+| G2: KLD between the engines, at most 1.5x the floor | TBD | TBD | TBD |
+| G3: same-top-p, at most 1.0 pp below the floor | TBD | TBD | TBD |
+| `eval ppl` matches `llama-perplexity` on the laptop | per-chunk NLL within 0.00013 nats on F16 (0.6B, 4 chunks); all 584 chunks' tokens equal | | PASS |
+
+Does the perplexity CI contain 1? Q8_0: TBD. Q4_0: TBD. (Reported whatever the verdict, §6.4.)
+
+## What the comparison can and cannot show
+
+- **Equivalence, not equality.** A pass means that a perplexity difference over 0.5 % is ruled out at the 95 % level on this text, for these two files. It does not mean that the engines give identical numbers.
+- **The floor.** G2 and G3 compare the engines' difference with llama.cpp's difference from itself, with flash attention off and on. They cannot see anything smaller.
+- **Where quantised runs differ.** On F16 weights the engines agree to 0.00013 nats per chunk. On quantised weights single chunks differ by up to about 0.01 nats, in both directions, in the laptop runs. The two engines round differently there; which operation contributes most was not measured.
+- **One text, one model size.** wikitext-2 only, 1.7B only. The 0.6B model was scored on 8 and 9 chunks, on the laptop.
+- **F16 reference.** The F16 base for the KLD runs was made by llama.cpp on x86, not on the Pi.
+
+## How the campaign ran
+
+- **First start, stopped.** The first run started at 17:59:50Z on 2026-12-22 (Pi clock) and was stopped at 18:07:06Z by the agreed heat rule: 84.0 °C with the fan at full speed, lowest sampled clock 2.20 GHz, and the firmware's "frequency capped" and "throttled" flags set. The steps finished by then (input check, thread check, llama.cpp's own Q4_0 base) were kept.
+- **Second start, stopped by hand after 32 s.** The script took a KLD step that had been cut off at 12 of 40 chunks for finished, because it looked for a phrase that llama.cpp also prints in its table header. Nothing was computed from that log. Since then a step counts as done only after a recorded clean exit, and the table counts every run's chunks and refuses a short one.
+- **Third start, the campaign.** From 18:15:30Z, `pi/m8-pace.sh` paused the engine (SIGSTOP) at 78 °C and continued it at 68 °C. In a test with stand-in engines, a paused run gave the same output as an unpaused one. Paused time: TBD. Peak temperature: TBD. Live throttle bits: TBD.
+- **No speed figures.** These runs were outside the 75 °C validity gate, and paused. Their timings must not be used as speed results.
+- **Q8_0 completion:** TBD (one start, or finished in the added window by `pi/m8-finish.sh`).
+
+## Also changed by M8
+
+M4's table gave the F16 perplexity from a KLD base file, whose log-probabilities are clamped, so it read low: 17.37 for the 1.7B, where the direct run gives 17.84. It is corrected in `data/raw/m4/gates.md`. No gate used that column.
+
+## Open
+
+- Why the Pi ran hotter than in M6 and M7 (hottest there: 73.3 °C) is not known. Candidates: longer continuous load, room temperature, dust, the cooler's seating. It needs an answer before M9's speed campaign.
