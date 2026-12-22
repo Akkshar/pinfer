@@ -61,10 +61,13 @@ rm -f "$stepf"
 pacer=$!
 
 # step <name> <done pattern> <file it must be in> <command...>: skip if done, stop the block if it fails.
+# Done = block.log records its clean exit and the pattern is there. The pattern alone is not enough:
+# llama.cpp prints "Same top p" in the table's header, so a killed run has it too.
+finished() { grep -qs -- " $1: rc=0, " "$out/block.log" && grep -qs -- "$2" "$3"; }
 step() {
   local n=$1 pat=$2 f=$3 left t0 rc who
   shift 3
-  grep -qs -- "$pat" "$f" && { say "$n: already done"; return; }
+  finished "$n" "$pat" "$f" && { say "$n: already done"; return; }
   left=$((deadline - $(date +%s)))
   ((left > 60)) || { say "$n: no time left"; exit 3; }
   t0=$(date +%s)
@@ -91,6 +94,7 @@ pf() { local n=$1 pat=$2 f=$3; shift 3; step "$n" "$pat" "$f" bash -c 'to "$@"' 
 
 to_check() { grep -E " (m8/|models/qwen3-1.7b-$1|llama.cpp/)" m8/SHA256SUMS | sha256sum -c --quiet && echo "inputs OK"; }
 export -f to_check
+rm -f "$out/check.log" # check on every start: the files may have been replaced
 step check "inputs OK" "$out/check.log" bash -c 'to_check "$1" >"$2" 2>&1' _ "$q" "$out/check.log"
 
 FIN="Final estimate: PPL" STAT="Same top p"
@@ -122,8 +126,8 @@ fits() {
   ((s < deadline - $(date +%s)))
 }
 ppl_llama() { llama ppl-llama "$FIN" "$out/ppl-llama.log" -f "$wiki" -fa on -t $LT --ppl-output-type 1; }
-if grep -qs -- "$FIN" "$out/ppl-llama.log" || fits; then ppl_llama; fi
+if finished ppl-llama "$FIN" "$out/ppl-llama.log" || fits; then ppl_llama; fi
 pf ppl-pinfer "$FIN" "$out/ppl-pinfer.log" eval ppl "$m" --text "$wiki" --out "$out/ppl-pinfer.tsv" -t 4
-grep -qs -- "$FIN" "$out/ppl-llama.log" || { say "block $q INCOMPLETE: ppl-llama is left for another window"; exit 5; }
+finished ppl-llama "$FIN" "$out/ppl-llama.log" || { say "block $q INCOMPLETE: ppl-llama is left for another window"; exit 5; }
 rm -f "$own" # 3.1 GB, made by this script; the logs keep its statistics
 say "block $q COMPLETE"

@@ -12,7 +12,7 @@ cat >"$W/e.c" <<'C'
 #include <unistd.h>
 int main(int c,char**v){int ds=atoi(getenv("DS")?getenv("DS"):"6");int kl=0;char*b=0;
 for(int i=1;i<c;i++){if(!strcmp(v[i],"--kl-divergence"))kl=1;if(!strcmp(v[i],"--kl-divergence-base"))b=v[i+1];}
-unsigned long h=7;for(int i=0;i<ds;i++){usleep(100000);h=h*31+i;}
+printf("chunk PPL Same top p\n");fflush(stdout);unsigned long h=7;for(int i=0;i<ds;i++){usleep(100000);h=h*31+i;}
 if(b&&!kl){FILE*f=fopen(b,"w");fputs("base",f);fclose(f);}
 printf("Same top p\nFinal estimate: PPL = %lu\n",h);return 0;}
 C
@@ -45,8 +45,8 @@ until_state() { local i; for i in {1..60}; do [[ $(engines "$1") == "$2" ]] && r
 out() { echo "$W/$1/pi-infer/runs/m8-quality/q4_0"; }
 
 c_pace() { # runs hot and cool in turn, and must give the results of a run that never paused
-  mk pace; mk cold; start cold 600; local c=$pid
-  start pace 600; local b=$pid
+  mk pace; mk cold; DS=12 start cold 600; local c=$pid
+  DS=12 start pace 600; local b=$pid
   (while kill -0 $b 2>/dev/null; do echo 79500 >"$W/pace/temp"; sleep 1.2; echo 67000 >"$W/pace/temp"; sleep 1.2; done) &
   wait $b; res "paced run completes" $? 0; wait $c; res "cold run completes" $? 0
   res "it did pause" "$(($(grep -c ' pause pid ' "$(out pace)"/pace-*.log) > 3))" 1
@@ -75,7 +75,17 @@ c_order() { # llama.cpp's perplexity doesn't fit: pinfer's runs, and a later sta
   DS=6 start order 600; wait $pid; res "later start completes" $? 0
   res "later start keeps pinfer's" "$(grep -c 'ppl-pinfer: already done' "$(out order)/block.log")" 1
 }
-c_pace & c_order &
+c_rerun() { # a step killed part-way has printed its table header, and must run again
+  mk rerun; DS=15 start rerun 600; local b=$pid o i; o=$(out rerun)
+  for i in {1..200}; do [[ -s $o/llama-q4_0-vs-f16.log ]] && break; sleep 0.1; done
+  kill -TERM $b; wait $b; res "rerun: killed" $? 130
+  res "rerun: the cut-off log has the header" "$(grep -c "Same top p" "$o/llama-q4_0-vs-f16.log")" 1
+  DS=3 start rerun 600; wait $pid; res "rerun: completes" $? 0
+  res "rerun: the killed step ran again" "$(grep -oE 'kld-llama-f16: (rc=0|already)' "$o/block.log")" "kld-llama-f16: rc=0"
+  res "rerun: finished steps are kept" "$(grep -c 'kld-base: already done' "$o/block.log")" 1
+  res "rerun: inputs checked each time" "$(grep -c ' check: rc=0' "$o/block.log")" 2
+}
+c_pace & c_order & c_rerun &
 c_paused term block -TERM 130 & c_paused deadpacer pacer -KILL 4 & c_paused deadblock block -KILL - &
 c_stop bit thr 0xe0004 "throttle word 0xe0004" & c_stop toohot temp 83000 "at or above" &
 c_stop slow hz 1500000000 "clock" & c_stop fan fan 0 "fan stopped" & c_stop stuck temp 79000 "after a pause of 4 s" 4 &
