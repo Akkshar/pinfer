@@ -2,7 +2,7 @@
 # From the laptop (Git Bash), after pi/m7-deploy.sh and with the specs committed:
 # queue pi/m7-chain.sh on the Pi to start at the booked time.
 #
-#   pi/m7-queue.sh "2026-12-23 17:30 +0530" "2026-12-23 21:30 +0530" [budget_min=150]
+#   pi/m7-queue.sh "2026-12-23 17:30 +0530" "2026-12-23 21:30 +0530" [budget_min=180]
 #
 # The second argument is the latest start: the chain looks at ~/pi-lock every
 # 15 minutes from the first time and gives up after it (the fallback window
@@ -21,7 +21,7 @@ for s in "${specs[@]}"; do
 done
 start=$(date -d "${1:?usage: m7-queue.sh <start date> <latest start date> [budget_min]}" +%s)
 latest=$(date -d "${2:?usage: m7-queue.sh <start date> <latest start date> [budget_min]}" +%s)
-budget=${3:-150}
+budget=${3:-180}
 wait_s=$((start - $(date +%s)))
 ((wait_s >= 0)) || { echo "$1 is in the past" >&2; exit 1; }
 ((latest >= start)) || { echo "latest start before start" >&2; exit 1; }
