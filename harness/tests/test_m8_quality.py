@@ -104,8 +104,21 @@ def test_table_passes_and_fails(tmp_path):
     campaign(tmp_path / "ok")
     assert m8.main(["table", str(tmp_path / "ok"), "--out", str(tmp_path / "out")]) == 0
     text = (tmp_path / "out/quality.md").read_text(encoding="utf-8")
-    assert "D3 verdict: PASS" in text and "peak 63.5 °C, throttle bits 0x0" in text
+    assert "D3 verdict: PASS" in text and "peak 63.5 °C (0 above the 75 °C gate), throttle bits 0x0" in text
+    assert "speed figures" not in text
     campaign(tmp_path / "ppl", shift=0.01)
     assert m8.main(["table", str(tmp_path / "ppl"), "--out", str(tmp_path / "out")]) == 1
     campaign(tmp_path / "kld", g1=1.06)
     assert m8.main(["table", str(tmp_path / "kld"), "--out", str(tmp_path / "out")]) == 1
+
+
+def test_health_counts_active_soft_limit_and_says_so(tmp_path):
+    campaign(tmp_path / "hot")
+    rows = "1 74.0 0x0 2400000000\n2 81.8 0x80008 2366000000\n3 80.0 0x80000 2400000000\n"
+    for h in (tmp_path / "hot").glob("*/health-1.txt"):
+        h.write_text("# epoch temp throttled clock\n" + rows)
+    assert m8.main(["table", str(tmp_path / "hot"), "--out", str(tmp_path / "out")]) == 0
+    text = (tmp_path / "out/quality.md").read_text(encoding="utf-8")
+    assert "(2 above the 75 °C gate), throttle bits 0x80008; soft temperature limit active in 1 samples" in text
+    assert "hard throttling in 0; lowest clock 2.366 GHz" in text
+    assert "none of their timings may be used as speed figures" in text

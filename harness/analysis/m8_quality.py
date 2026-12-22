@@ -138,13 +138,17 @@ def health(path: Path) -> dict:
     """Peak temperature, throttle bits and lowest clock of a block's 5 s samples."""
     rows = [x.split() for x in path.read_text().splitlines() if x and not x.startswith("#")]
     temp = [float(r[1]) for r in rows]
+    words = [int(r[2], 16) for r in rows]
     bits = 0
-    for r in rows:
-        bits |= int(r[2], 16)
+    for w in words:
+        bits |= w
     return {
         "samples": len(rows),
         "max_temp_c": max(temp),
+        "samples_above_75c": sum(t > 75.0 for t in temp),
         "throttled_bits": hex(bits),
+        "soft_limit_samples": sum(bool(w & 0x8) for w in words),  # active now, not the sticky bit 19
+        "hard_limit_samples": sum(bool(w & 0x7) for w in words),  # under-voltage, capped or throttled
         "min_clock_ghz": min(float(r[3]) for r in rows) / 1e9,
     }
 
@@ -215,9 +219,17 @@ def table(raw: Path, out: Path) -> int:
     for r in rows:
         for h in r["health"]:
             md.append(
-                f"- {r['model']}, `{h['file']}`: {h['samples']} samples, peak {h['max_temp_c']:.1f} °C, "
-                f"throttle bits {h['throttled_bits']}, lowest clock {h['min_clock_ghz']:.2f} GHz."
+                f"- {r['model']}, `{h['file']}`: {h['samples']} samples, peak {h['max_temp_c']:.1f} °C "
+                f"({h['samples_above_75c']} above the 75 °C gate), throttle bits {h['throttled_bits']}; soft temperature "
+                f"limit active in {h['soft_limit_samples']} samples, under-voltage or hard throttling in "
+                f"{h['hard_limit_samples']}; lowest clock {h['min_clock_ghz']:.3f} GHz."
             )
+    if any(h["samples_above_75c"] or int(h["throttled_bits"], 16) for r in rows for h in r["health"]):
+        md += [
+            "",
+            "These runs were outside the 75 °C validity gate. Heat changes how long they take, not what they compute, "
+            "so the quality figures stand, but none of their timings may be used as speed figures.",
+        ]
     md += ["", f"**D3 verdict: {'PASS' if ok else 'FAIL'}.**", ""]
     out.mkdir(parents=True, exist_ok=True)
     (out / "quality.md").write_text("\n".join(md), encoding="utf-8", newline="\n")
