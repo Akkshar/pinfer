@@ -359,7 +359,7 @@ throttle bits 0, clock canary and firmware samples ≥ 2.35 GHz, i.e. the
   6144 × 2048 and down 2048 × 6144 weigh most) and its pp512 smoke, before
   `m7-prefill` runs; the choice and its data are recorded in the results.
   *Chosen 2026-12-22 from window 1 (`data/raw/m7-window1/`,
-  `results/m7/window1.md`), before any done-test run: `1,2,64,64` (one row
+  `data/derived/m7-window1/window1.md`), before any done-test run: `1,2,64,64` (one row
   group × two panels) had the least GEMM time for one 1.7B layer at T = 1 and
   T = 4 for both quants (0.8–2.8 % less than the old default `2,1,64,64` at
   T = 4) and the fastest pp512 smoke at T = 4 (Q8_0 70.3 vs 67.6 tok/s, Q4_0

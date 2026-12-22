@@ -1,8 +1,8 @@
 """M7 tables: the prefill done test and the decode no-regression check (METHOD.md section 8).
 
-    uv run python analysis/m7_table.py prefill data/raw/m7-prefill --model qwen3-1.7b-q8_0 --out results/m7
+    uv run python analysis/m7_table.py prefill data/raw/m7-prefill --model qwen3-1.7b-q8_0 --out data/derived/m7
     uv run python analysis/m7_table.py decode data/raw/m7-decode --model qwen3-1.7b-q4_0 \
-        --m6-raw data/raw/m6-decode --m6-engine pinfer --out results/m7
+        --m6-raw data/raw/m6-decode --m6-engine pinfer --out data/derived/m7
 
 prefill: pp512 per engine and T (median, IQR), pinfer over each llama.cpp
 build at the same T, then the done test: pinfer over the faster llama.cpp
