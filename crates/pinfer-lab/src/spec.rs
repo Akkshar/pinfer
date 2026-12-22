@@ -120,22 +120,30 @@ pub struct Model {
     pub quant: String,
 }
 
-/// A parsed test name: pp<N> or tg<N>.
+/// A parsed test name: pp<N>, tg<N>, or tg<N>@d<D> (N tokens decoded from a
+/// cache already holding D tokens; filling it is not timed).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Test {
     Prompt(u32),
     Gen(u32),
+    GenAt(u32, u32),
 }
 
 impl Test {
     pub fn parse(s: &str) -> Result<Test, String> {
         let num = |t: &str| t.parse::<u32>().ok().filter(|&n| n > 0);
+        if let Some((g, d)) = s.split_once("@d") {
+            return match (g.strip_prefix("tg").and_then(num), num(d)) {
+                (Some(n), Some(d)) => Ok(Test::GenAt(n, d)),
+                _ => Err(format!("unsupported test {s:?} (want tgN@dD)")),
+            };
+        }
         if let Some(n) = s.strip_prefix("pp").and_then(num) {
             Ok(Test::Prompt(n))
         } else if let Some(n) = s.strip_prefix("tg").and_then(num) {
             Ok(Test::Gen(n))
         } else {
-            Err(format!("unsupported test {s:?} (want ppN or tgN)"))
+            Err(format!("unsupported test {s:?} (want ppN, tgN or tgN@dD)"))
         }
     }
 
@@ -143,6 +151,15 @@ impl Test {
         match self {
             Test::Prompt(n) => format!("pp{n}"),
             Test::Gen(n) => format!("tg{n}"),
+            Test::GenAt(n, d) => format!("tg{n}@d{d}"),
+        }
+    }
+
+    /// Tokens already in the cache when the timed part starts.
+    pub fn depth(&self) -> u32 {
+        match self {
+            Test::GenAt(_, d) => *d,
+            _ => 0,
         }
     }
 }
@@ -191,8 +208,14 @@ impl Spec {
         if self.matrix.tests.is_empty() {
             return Err("matrix.tests is empty".into());
         }
+        let mut depths = std::collections::BTreeSet::new();
         for t in &self.matrix.tests {
-            Test::parse(t)?;
+            depths.insert(Test::parse(t)?.depth());
+        }
+        // llama-bench runs every -p and -n at every -d: a second depth in one
+        // process would add tests the spec does not list.
+        if depths.len() > 1 {
+            return Err("matrix.tests: one spec holds tests of one depth only".into());
         }
         let mut seen = std::collections::BTreeSet::new();
         for e in &self.engines {
@@ -265,7 +288,7 @@ impl Spec {
             tests
                 .iter()
                 .filter_map(|t| match t {
-                    Test::Gen(n) => Some(*n),
+                    Test::Gen(n) | Test::GenAt(n, _) => Some(*n),
                     _ => None,
                 })
                 .collect(),
@@ -282,6 +305,9 @@ impl Spec {
             "-o".to_string(),
             "jsonl".to_string(),
         ];
+        if let Some(d) = tests.iter().map(Test::depth).find(|&d| d > 0) {
+            a.extend(["-d".to_string(), d.to_string()]);
+        }
         a.extend(engine.args.iter().cloned());
         if engine.pinning == "cpumask" {
             a.extend([
@@ -382,5 +408,27 @@ mod tests {
         assert!(Test::parse("tg0").is_err());
         assert!(Test::parse("pp").is_err());
         assert_eq!(Test::Gen(128).name(), "tg128");
+        let t = Test::parse("tg128@d2048").unwrap();
+        assert_eq!(t, Test::GenAt(128, 2048));
+        assert_eq!(t.name(), "tg128@d2048");
+        for bad in ["pp512@d2048", "tg128@d0", "tg128@2048", "tg@d5", "tg128@d"] {
+            assert!(Test::parse(bad).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn depth_reaches_the_command_line_and_does_not_mix() {
+        let one = EXAMPLE.replace("[\"pp512\", \"tg128\"]", "[\"tg128@d2048\"]");
+        let s = Spec::parse(&one).unwrap();
+        let a = s.llama_args(&s.engines[1], "m.gguf", 2).join(" ");
+        assert!(
+            a.starts_with("-m m.gguf -t 2 -p 0 -n 128 -o jsonl -d 2048 -fa on"),
+            "{a}"
+        );
+        let s0 = Spec::parse(EXAMPLE).unwrap();
+        let a0 = s0.llama_args(&s0.engines[1], "m.gguf", 2).join(" ");
+        assert!(!a0.contains("-d "), "{a0}");
+        let mixed = EXAMPLE.replace("[\"pp512\", \"tg128\"]", "[\"pp512\", \"tg128@d2048\"]");
+        assert!(Spec::parse(&mixed).unwrap_err().contains("one depth"));
     }
 }

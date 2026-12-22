@@ -440,3 +440,56 @@ throttle bits 0, clock canary and firmware samples ≥ 2.35 GHz, i.e. the
   one report "token" per forward call, with the new op `quantize_panels`.
 - **Window 1** (A76 unit tests, GEMM sweep, GEMV 2 × 2, backing A/B, pp512
   smoke, prefill profile, llama.cpp probe) is a pre-screen, not a result.
+
+## 9. M9: results campaign v1 (2026-12-23)
+
+Written before any M9 data. §1–4 apply unchanged: the same gates (75 °C,
+throttle bits, 2.35 GHz), CPU sets, claim words and bootstrap.
+
+- **Matrix.** Three engine builds (pinfer, llama.cpp b13385 OpenMP and
+  pthread) × Qwen3-0.6B/1.7B × Q8_0/Q4_0 × T = 1–4, N = 10.
+  - `campaigns/results-v1.toml`: pp512 + tg128, frozen with this section.
+  - `campaigns/results-v1-d2048.toml`: tg128@d2048, a draft. It is frozen, with
+    the matrix the user chooses, after `pilot-m9-d2048` has shown the time and
+    temperature of those runs. PLAN.md's D4 needs both.
+- **tg128@d2048** is llama-bench's `-n 128 -d 2048`: 128 tokens decoded from a
+  cache already holding 2048. Filling the cache is not timed, but the gates cover
+  the whole process, so its heat counts. A spec holds tests of one depth only,
+  since llama-bench runs every test at every depth it is given.
+- **Before the campaign.** The throttle word must read 0x0. A sticky bit left by
+  earlier work would hide a new one from gate 2, so the Pi is rebooted once if
+  any is set. `pi/m9-chain.sh` checks this and never reboots.
+- **Pilot.** `pilot-m9` runs the hottest cells (1.7B, T = 3 and 4) once at the
+  campaign's gates. One run with a temperature, throttle or clock reason, and
+  `results-v1` does not start.
+- **Sessions.** At most 170 minutes, resumed by run id (§3). The runner's
+  `--stop-by` ends a session earlier so that it leaves the Pi on time, end
+  ceilings included; it changes how many runs a session holds, never which. All
+  sessions belong to one boot; if they do not, the report says so. If the
+  campaign is not complete in one slot it continues in the next. More than 10 %
+  invalid attempts stops it.
+- **Ratios.** pinfer is compared with the llama.cpp build that has the higher
+  median in that cell: at the same T, and with each engine at its best T. Both
+  are published. The best T is picked from the same data, which the CI does not
+  include. llama.cpp's 1.7B Q8_0 pp512 falls from T = 3 to T = 4 (§8), so its
+  T = 4 ratio is never given without the best-T one.
+- **Share of the ceiling.** The ceilings are the medians of `membw` read at the
+  largest size and `peakops` SDOT over all session starts and ends.
+  - Decode: tok/s × weight bytes per token (the file less the embedding) / read
+    bandwidth at the same T.
+  - Prefill: tok/s × 2 × the layers' matrix weights / SDOT peak at the same T
+    (T × the one-core peak where a T was not measured). Attention, the norms and
+    the last token's head are not counted.
+- **Per-op profile** (`pi/m9-extras.sh prof`): the `prof` build, pp512 and
+  tg128, all four models, T = 1–4, one repetition. It explains pinfer's time; its
+  speeds are never compared with llama.cpp's.
+- **Load time** (`pi/m9-extras.sh load`): wall time from process start to the end
+  of a one-token prompt without warm-up, T = 4, for pinfer and the OpenMP
+  llama.cpp build, five rounds with the engines alternating. Warm: the file was
+  just read in full. Cold: its page-cache pages were dropped first
+  (`dd iflag=nocache count=0`); `fincore` records what was still cached. It
+  includes one token's forward pass for both engines.
+- **Publication.** `harness/report.py` writes the README table,
+  `docs/RESULTS.md`, `docs/ROOFLINE.md` and the figure from `data/raw/` alone.
+  `claims.toml` lists every measured number in the README's prose. The `claims`
+  CI job recomputes all of it and fails on any difference.

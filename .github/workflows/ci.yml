@@ -122,6 +122,24 @@ jobs:
           PINFER_ISA: scalar
           PINFER_GOLDEN_CASES: tiny-qwen3
 
+  # PLAN.md §4.6: every number in the README and the generated result files,
+  # recomputed from data/raw (claims.toml). It needs numpy only, not the harness's torch.
+  claims:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Recompute every claim
+        working-directory: harness
+        run: uv run --no-project --python 3.12 --with numpy==2.5.5 python claims.py
+      - name: A changed number must fail
+        working-directory: harness
+        run: uv run --no-project --python 3.12 --with numpy==2.5.5 --with pytest==9.2.0 pytest -q tests/test_claims.py
+      - name: The campaign chain's decisions, on a fake Pi
+        run: bash pi/m9-chain-test.sh
+
   # PLAN.md §5.2: 10 minutes per target. Long runs are local (WSL, nightly).
   fuzz-weekly:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'

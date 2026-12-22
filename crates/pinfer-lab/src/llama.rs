@@ -7,7 +7,7 @@ use crate::spec::Test;
 
 #[derive(Clone, Debug, Serialize)]
 pub struct TestResult {
-    /// "pp512" / "tg128".
+    /// "pp512" / "tg128" / "tg128@d2048".
     pub test: String,
     /// Mean tokens/s over llama-bench's repetitions (1 rep per run here).
     pub avg_ts: f64,
@@ -33,6 +33,11 @@ pub fn parse_jsonl(stdout: &str) -> Vec<TestResult> {
                 (0, g) if g > 0 => format!("tg{g}"),
                 (p, g) if p > 0 && g > 0 => format!("pg{p},{g}"),
                 _ => return None,
+            };
+            // A test at a depth is another test: never report it as depth 0.
+            let test = match as_u64(&v, "n_depth") {
+                0 => test,
+                d => format!("{test}@d{d}"),
             };
             let avg_ts = v.get("avg_ts").and_then(Value::as_f64)?;
             let samples_ts = v
@@ -80,5 +85,17 @@ some stray log line
         assert!(has_all(&r, &[Test::Prompt(512), Test::Gen(128)]));
         assert!(!has_all(&r, &[Test::Gen(256)]));
         assert!(!has_all(&r[..1], &[Test::Prompt(512), Test::Gen(128)]));
+    }
+
+    #[test]
+    fn depth_is_part_of_the_name() {
+        let deep = OUT.replace(
+            r#""n_depth": 0, "avg_ts": 27.9"#,
+            r#""n_depth": 2048, "avg_ts": 20.1"#,
+        );
+        let r = parse_jsonl(&deep);
+        assert_eq!(r[1].test, "tg128@d2048");
+        assert!(has_all(&r, &[Test::GenAt(128, 2048)]));
+        assert!(!has_all(&r, &[Test::Gen(128)]));
     }
 }

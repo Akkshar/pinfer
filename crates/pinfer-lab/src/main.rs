@@ -12,7 +12,7 @@ usage:
   pinfer-lab campaign plan <spec.toml> [--runs <campaign dir>]
   pinfer-lab campaign run <spec.toml> [--out <dir>] [--laptop-utc <ms>] [--spec-git <commit>]
         [--spec-blob-sha256 <hex>] [--spec-dirty] [--not-before <laptop utc ms>]
-        [--lock-wait-min <m>] [--env-snapshot <path>]
+        [--stop-by <laptop utc ms>] [--lock-wait-min <m>] [--env-snapshot <path>]
         pilot-only: [--no-benchmode] [--skip-ceilings] [--max-runs <n>]
   pinfer-lab pmu-calibrate --membw <bin> [--out <dir>] [--size 512m] [--repeats 3]
         [--laptop-utc <ms>] [--lock-wait-min <m>]
@@ -28,6 +28,7 @@ const VALUED: &[&str] = &[
     "spec-git",
     "spec-blob-sha256",
     "not-before",
+    "stop-by",
     "lock-wait-min",
     "env-snapshot",
     "max-runs",
@@ -120,6 +121,7 @@ fn linux(args: &Args) -> Result<(), String> {
                 spec_blob_sha256: args.get("spec-blob-sha256").map(String::from),
                 spec_dirty: args.has("spec-dirty"),
                 not_before_laptop_ms: args.num("not-before")?,
+                stop_by_laptop_ms: args.num("stop-by")?,
                 lock_wait,
                 no_benchmode: args.has("no-benchmode"),
                 skip_ceilings: args.has("skip-ceilings"),

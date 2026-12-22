@@ -39,6 +39,10 @@ pub struct RunArgs {
     pub spec_dirty: bool,
     /// Start no earlier than this laptop UTC (ms).
     pub not_before_laptop_ms: Option<i64>,
+    /// End the session (end ceilings included) by this laptop UTC (ms), if that
+    /// is before max_block_minutes. It only shortens a session: the campaign
+    /// resumes by run id, so what is measured does not change.
+    pub stop_by_laptop_ms: Option<i64>,
     pub lock_wait: Duration,
     /// Pilot-only switches for short functional checks.
     pub no_benchmode: bool,
@@ -506,6 +510,9 @@ pub fn run_campaign(a: &RunArgs) -> Result<String, String> {
     }
     let man_path = dir.join("manifest.json");
     let runs_path = dir.join("runs.jsonl");
+    if a.stop_by_laptop_ms.is_some() && clock.offset_ms.is_none() {
+        return Err("--stop-by needs --laptop-utc".into());
+    }
     let mut manifest = read_json(&man_path).unwrap_or_else(|| {
         json!({
             "campaign": c.name,
@@ -659,6 +666,7 @@ pub fn run_campaign(a: &RunArgs) -> Result<String, String> {
             "no_benchmode": a.no_benchmode,
             "skip_ceilings": a.skip_ceilings,
             "max_runs": a.max_runs,
+            "stop_by_laptop_ms": a.stop_by_laptop_ms,
         },
         "models": model_check,
         "benchmode": benchmode_v,
@@ -738,6 +746,16 @@ pub fn run_campaign(a: &RunArgs) -> Result<String, String> {
     }
 }
 
+/// Session length limit in seconds and the stop reason it gives: the spec's
+/// block cap, or the time left to `--stop-by` when that is shorter.
+fn session_cap(max_block_minutes: u64, left_s: Option<f64>) -> (f64, &'static str) {
+    let block = (max_block_minutes * 60) as f64;
+    match left_s {
+        Some(s) if s < block => (s.max(0.0), "stop_by"),
+        _ => (block, "block_cap"),
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 fn session_body(
     a: &RunArgs,
@@ -752,6 +770,13 @@ fn session_body(
     let spec = ctx.spec;
     let c = &spec.campaign;
     let io = |e: io::Error| e.to_string();
+
+    // Fixed before the start ceilings, on the same clock as t_session.
+    let left_s = a
+        .stop_by_laptop_ms
+        .and_then(|s| Some((s - ctx.clock.laptop(timefmt::now_unix_ms())?) as f64 / 1e3))
+        .map(|s| s + t_session.elapsed().as_secs_f64());
+    let (cap_s, cap_reason) = session_cap(c.max_block_minutes, left_s);
 
     let mut reserve_s = 0.0;
     if !a.skip_ceilings && spec.ceilings.is_some() {
@@ -780,10 +805,9 @@ fn session_body(
         }
     }
 
-    let cap_s = (c.max_block_minutes * 60) as f64;
     let mut est: HashMap<Combo, f64> = HashMap::new();
     let mut runs = 0usize;
-    // block_cap and max_runs still run the end ceilings (reserve_s keeps time
+    // block_cap, stop_by and max_runs still run the end ceilings (reserve_s keeps time
     // for them); only a signal skips them.
     let mut reason = "complete";
     'rounds: for r in 1..=c.n {
@@ -808,7 +832,7 @@ fn session_body(
                     .copied()
                     .unwrap_or_else(|| est.values().copied().fold(0.0, f64::max));
                 if t_session.elapsed().as_secs_f64() + guess + reserve_s > cap_s {
-                    reason = "block_cap";
+                    reason = cap_reason;
                     break 'rounds;
                 }
                 let attempt = done.attempts.get(&s.run_id).copied().unwrap_or(0) + 1;
@@ -846,6 +870,14 @@ fn session_body(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn stop_by_only_shortens_a_session() {
+        assert_eq!(session_cap(170, None), (10_200.0, "block_cap"));
+        assert_eq!(session_cap(170, Some(99_999.0)), (10_200.0, "block_cap"));
+        assert_eq!(session_cap(170, Some(3_600.0)), (3_600.0, "stop_by"));
+        assert_eq!(session_cap(170, Some(-5.0)), (0.0, "stop_by"));
+    }
 
     #[test]
     fn resume_counts_attempts() {

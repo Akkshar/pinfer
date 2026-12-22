@@ -1,0 +1,40 @@
+# What the README says, and the raw data it must agree with (harness/claims.py,
+# the `claims` CI job). A claim whose fact moves out of `tol` fails the job.
+#
+# Until results-v1 has run, the tables come from M7's milestone campaign: N=5,
+# 1.7B pp512 only. For the results campaign, set campaigns to
+# ["results-v1", "results-v1-d2048"] and prof_logs/load_logs to the M9 extras.
+
+[report]
+campaigns = ["m7-prefill"]
+prof_logs = ["data/raw/m7-window1/m7-window1-20261222T052622Z.log"]
+prof_note = "These profiles are from M7's window 1, with the GEMM blocking `2,1,64,64` that was the default before `1,2,64,64`."
+load_logs = []
+prose = ["README.md"]
+
+[[claim]]
+id = "q8-prefill-best"
+fact = "ratio/qwen3-1.7b-q8_0/pp512/best"
+value = 1.17
+tol = 0.005
+words = "pinfer faster"
+text = "1.17× llama.cpp for Q8_0"
+files = ["README.md"]
+
+[[claim]]
+id = "q4-prefill-best"
+fact = "ratio/qwen3-1.7b-q4_0/pp512/best"
+value = 0.71
+tol = 0.005
+words = "pinfer slower"
+text = "0.71× for Q4_0"
+files = ["README.md"]
+
+[[claim]]
+id = "q8-prefill-t4"
+fact = "ratio/qwen3-1.7b-q8_0/pp512/T4"
+value = 1.67
+tol = 0.005
+words = "pinfer faster"
+text = "1.67× at four threads"
+files = ["README.md"]

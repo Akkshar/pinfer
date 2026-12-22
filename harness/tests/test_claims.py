@@ -1,0 +1,173 @@
+"""report.py and claims.py: the committed files hold, and any changed number makes the check fail."""
+
+import json
+import re
+import shutil
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import claims  # noqa: E402
+import report  # noqa: E402
+
+CAMPAIGN = "m7-prefill"
+
+
+@pytest.fixture
+def repo(tmp_path):
+    """A copy of what the check reads, so a test can break it."""
+    cfg = (report.ROOT / "claims.toml").read_text(encoding="utf-8")
+    paths = ["claims.toml", "README.md", "docs/RESULTS.md", "docs/ROOFLINE.md", "docs/roofline.svg"]
+    paths += re.findall(r'"(data/raw/[^"]+)"', cfg)
+    for name in report.tomllib.loads(cfg)["report"]["campaigns"]:
+        raw = report.ROOT / "data" / "raw" / name
+        paths += [f"data/raw/{name}/{p}" for p in ("manifest.json", "runs.jsonl")]
+        paths += [p.relative_to(report.ROOT).as_posix() for p in (raw / "ceilings").glob("*.jsonl")]
+    for p in paths:
+        (tmp_path / p).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(report.ROOT / p, tmp_path / p)
+    return tmp_path
+
+
+def edit(path: Path, a: str, b: str, count: int = 1) -> None:
+    text = path.read_text(encoding="utf-8")
+    assert a in text, a
+    path.write_text(text.replace(a, b, count), encoding="utf-8", newline="\n")
+
+
+def test_the_committed_files_hold(repo):
+    assert claims.check(repo) == []
+
+
+def test_a_changed_table_number_fails(repo):
+    text = (repo / "README.md").read_text(encoding="utf-8")
+    row = next(x for x in text.split(report.BEGIN)[1].splitlines() if x.startswith("| Qwen3"))
+    speed = re.search(r"\d+\.\d\d", row).group(0)
+    edit(repo / "README.md", speed, f"{float(speed) + 0.01:.2f}")
+    assert any("README.md: differs" in e for e in claims.check(repo))
+
+
+@pytest.mark.parametrize("name", ["docs/RESULTS.md", "docs/ROOFLINE.md", "docs/roofline.svg"])
+def test_a_changed_generated_file_fails(repo, name):
+    edit(repo / name, "1", "2")
+    assert any(name in e for e in claims.check(repo))
+
+
+def test_a_changed_prose_number_fails(repo):
+    c = report.tomllib.loads((repo / "claims.toml").read_text(encoding="utf-8"))["claim"][0]
+    edit(repo / "README.md", c["text"], c["text"].replace(str(c["value"]), "9.99"))
+    errors = claims.check(repo)
+    assert any("text not found" in e for e in errors) and any("9.99" in e for e in errors)
+
+
+def test_a_claim_and_its_prose_changed_together_still_fail(repo):
+    c = report.tomllib.loads((repo / "claims.toml").read_text(encoding="utf-8"))["claim"][0]
+    edit(repo / "README.md", c["text"], c["text"].replace(str(c["value"]), "9.99"))
+    edit(repo / "claims.toml", f"value = {c['value']}", "value = 9.99")
+    edit(repo / "claims.toml", c["text"], c["text"].replace(str(c["value"]), "9.99"))
+    assert any("the claim says 9.99" in e for e in claims.check(repo))
+
+
+def test_changed_raw_data_fails(repo):
+    p = repo / "data" / "raw" / report.tomllib.loads((repo / "claims.toml").read_text(encoding="utf-8"))["report"]["campaigns"][0]
+    runs = [json.loads(x) for x in (p / "runs.jsonl").read_text(encoding="utf-8").splitlines()]
+    for r in runs:
+        if r["engine"] == "pinfer":
+            for x in r["results"]:
+                x["avg_ts"] *= 1.1
+    (p / "runs.jsonl").write_text("".join(json.dumps(r) + "\n" for r in runs), encoding="utf-8")
+    errors = claims.check(repo)
+    assert any("README.md: differs" in e for e in errors) and any(e.startswith("claim ") for e in errors)
+
+
+def test_an_unclaimed_number_and_unearned_words_fail(repo):
+    edit(repo / "README.md", "## Licence", "It is 3.5× faster.\n\n## Licence")
+    edit(repo / "claims.toml", 'words = "pinfer slower"', 'words = "pinfer faster"')
+    errors = claims.check(repo)
+    assert any("'3.5×' is not covered" in e for e in errors) and any("does not allow the words" in e for e in errors)
+
+
+# ---- report.py on made-up campaigns ----
+
+
+def campaign(root: Path, name: str, speeds: dict, n=10, kind="results", bad=0, boots=("b1",)):
+    raw = root / "data" / "raw" / name
+    (raw / "ceilings").mkdir(parents=True)
+    runs = []
+    for (e, m, t), tests in speeds.items():
+        for i in range(n):
+            runs.append({
+                "run_id": f"{e}-{m}-{t}-{i}", "warmup": False, "engine": e, "model": m, "quant": "", "threads": t,
+                "measure": {"stopped": False, "maxrss_kb": 2048}, "verdict": {"valid": True, "reasons": [], "flags": []},
+                "thermal": {"temp_c_max": 70.0},
+                "results": [{"test": k, "avg_ts": v * (1 + 0.001 * (i % 3 - 1))} for k, v in tests.items()],
+            })
+    for i in range(bad):
+        runs.append(runs[0] | {"run_id": f"bad{i}", "verdict": {"valid": False, "reasons": ["temp_max:75.5"], "flags": []}})
+    (raw / "runs.jsonl").write_text("".join(json.dumps(r) + "\n" for r in runs))
+    (raw / "manifest.json").write_text(json.dumps({
+        "campaign": name, "kind": kind, "complete": True, "sessions": [{"boot_id": b, "kernel": "k"} for b in boots]}))
+    ceil = [{"tool": "membw", "kernel": "read", "threads": t, "size_bytes": 512 << 20, "gbps_median": 13.0} for t in (1, 2, 3, 4)]
+    ceil += [{"tool": "peakops", "kernel": "sdot", "threads": t, "gops_median": 153.5 * t} for t in (1, 2, 3, 4)]
+    (raw / "ceilings" / "s01-start-x.jsonl").write_text("".join(json.dumps(r) + "\n" for r in ceil))
+
+
+def config(root: Path, *names):
+    (root / "claims.toml").write_text(f"[report]\ncampaigns = {json.dumps(names)}\n")
+
+
+ENGINES = {"pinfer": 1.0, "llama-default": 2.0, "llama-pthread": 1.9}
+
+
+def full(tests: dict) -> dict:
+    return {(e, m, t): {k: v * f * t**0.5 for k, v in tests.items()}
+            for e, f in ENGINES.items() for m in report.MODELS for t in report.THREADS}
+
+
+def test_a_complete_matrix_is_called_complete(tmp_path):
+    campaign(tmp_path, "a", full({"pp512": 20.0, "tg128": 3.0}))
+    campaign(tmp_path, "b", full({"tg128@d2048": 2.5}))
+    config(tmp_path, "a")
+    v = report.validity(report.gather(tmp_path))
+    assert not v["complete"] and v["want"] == 144 and len(v["short"]) == 48
+    config(tmp_path, "a", "b")
+    d = report.gather(tmp_path)
+    assert report.validity(d)["complete"] and "Not the final" not in report.banner(d)
+    assert report.facts(d)["ratio/qwen3-1.7b-q8_0/tg128@d2048/best"] == pytest.approx(0.5, abs=0.01)
+    report.svg(d)
+
+
+def test_too_many_invalid_attempts_or_a_pilot_is_not_a_result(tmp_path):
+    campaign(tmp_path, "a", full({"pp512": 20.0, "tg128": 3.0, "tg128@d2048": 2.0}), bad=70, boots=("b1", "b2"))
+    config(tmp_path, "a")
+    d = report.gather(tmp_path)
+    assert not report.validity(d)["complete"] and "span a reboot" in report.results_md(d)
+    campaign(tmp_path, "p", full({"pp512": 1.0}), kind="pilot")
+    config(tmp_path, "p")
+    with pytest.raises(ValueError, match="never reported"):
+        report.gather(tmp_path)
+
+
+def test_a_cell_in_two_campaigns_is_refused(tmp_path):
+    for n in "ab":
+        campaign(tmp_path, n, full({"pp512": 20.0}))
+    config(tmp_path, "a", "b")
+    with pytest.raises(ValueError, match="also in another campaign"):
+        report.gather(tmp_path)
+
+
+def test_ceiling_shares():
+    # 1.7B: 2 x 1409.3 M weights per token; the profiler counts the same (M7 window 1, proj_qkv 240518168576 / 512).
+    assert report.layer_weights("qwen3-1.7b-q8_0") == 1_409_286_144
+    assert 2 * 28 * (2048 * 2048 + 2 * 2048 * 1024) == 240_518_168_576 // 512
+    assert report.layer_weights("qwen3-0.6b-q4_0") == 440_401_920
+
+
+def test_profile_and_load_logs(tmp_path):
+    rec = {"tool": "pinfer prof", "test": "pp512"}
+    log = tmp_path / "x.log"
+    line = json.dumps(rec, separators=(",", ":"))
+    log.write_text(f"prof model=qwen3-0.6b-q4_0 T=2\n{line}\nflags: q=q8_0 T=4 prof\n{line}\n")
+    assert [m for m, _ in report.read_prof_log(log)] == ["qwen3-0.6b-q4_0", "qwen3-1.7b-q8_0"]
