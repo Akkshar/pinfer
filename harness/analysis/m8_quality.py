@@ -39,6 +39,10 @@ SCORED = 255  # per 512-token chunk
 CHUNKS_PPL = 584
 CHUNKS_KLD = 40
 QUANTS = ("q8_0", "q4_0")
+TOKENS_FNV = "9214dea0119c2d34"  # wikitext-2 test, equal to llama-perplexity's ids (data/raw/m8/match/)
+PPL_IDENT = {"numerics": "quant", "kv": "f16", "n_ctx": 512, "chunks_in_text": CHUNKS_PPL, "tokens_fnv1a": TOKENS_FNV, "isa": "dotprod"}
+KLD_IDENT = {"numerics": "quant", "kv": "f16", "n_ctx": 512, "isa": "dotprod"}
+PINFER_STEPS = ("kld-pinfer-f16", "kld-pinfer-llama", "ppl-pinfer")
 
 LLAMA_ROW = re.compile(r"^\s*(\d+)\s+([0-9.]+)\s+([0-9.]+)\s+([0-9.]+)\s*$", re.M)
 FINAL = re.compile(r"Final estimate: PPL = ([0-9.]+) \+/- ([0-9.]+)")
@@ -95,6 +99,37 @@ def equivalence(d: np.ndarray) -> dict:
     }
 
 
+def require(where: Path, got: dict, want: dict) -> None:
+    """Refuse a run made with another model, text or setting."""
+    bad = {k: got.get(k) for k, v in want.items() if got.get(k) != v}
+    if bad:
+        raise SystemExit(f"{where}: {bad}, expected { {k: want[k] for k in bad} }")
+
+
+def pinfer_commits(log: Path) -> set[str]:
+    """Commits of the pinfer binaries behind a block's pinfer results.
+
+    A KLD step belongs to the start in which it exited cleanly. `eval ppl` resumes, so its chunks may
+    come from any start between the end of the llama.cpp PPL step, which precedes it, and its own end."""
+    commit, done, ppl = None, {}, set()
+    ppl_open = False
+    for line in log.read_text(encoding="utf-8").splitlines():
+        if m := re.search(r" block \S+ start, .*pinfer ([0-9a-f]{40}),", line):
+            commit = m[1]
+        elif m := re.search(r"Z (\S+): rc=0, ", line):
+            if m[1] == "ppl-llama":
+                ppl_open, ppl = True, set()
+            elif m[1] in PINFER_STEPS:
+                done[m[1]] = {commit}
+        if ppl_open:
+            ppl.add(commit)
+            if "ppl-pinfer" in done:
+                done["ppl-pinfer"], ppl_open = ppl, False
+    if set(done) != set(PINFER_STEPS) or None in set().union(*done.values()):
+        raise SystemExit(f"{log}: no recorded clean exit or commit for {sorted(set(PINFER_STEPS) - set(done))}")
+    return set().union(*done.values())
+
+
 def match(pairs: list[str], max_diff: float) -> int:
     worst = 0.0
     for a, b in zip(pairs[::2], pairs[1::2], strict=True):
@@ -103,6 +138,8 @@ def match(pairs: list[str], max_diff: float) -> int:
         n = min(len(la), len(pb))  # both start at chunk 0
         la, pb = la[:n], pb[:n]
         d = pb - la
+        if not np.isfinite(d).all():
+            raise SystemExit(f"{b}: a per-chunk NLL is not finite")
         worst = max(worst, float(np.abs(d).max()))
         print(
             f"{Path(b).name}: {len(d)} chunks, PPL llama.cpp {np.exp(la.mean()):.4f}, pinfer {np.exp(pb.mean()):.4f}; per-chunk NLL difference: "
@@ -134,6 +171,9 @@ def kld_gates(d: Path, q: str) -> dict:
     chunks = {k: kld_chunks(f) for k, f in logs.items()}
     if set(chunks.values()) != {CHUNKS_KLD}:
         raise SystemExit(f"{d}: chunks {chunks}, {CHUNKS_KLD} expected in each")
+    for k, base in (("pinfer_vs_f16", "1.7b-f16.kld"), ("pinfer_vs_llama", f"1.7b-{q}.kld")):
+        js = logs[k].with_suffix(".json")
+        require(js, json.loads(js.read_text(encoding="utf-8")), KLD_IDENT | {"model": f"qwen3-1.7b-{q}.gguf", "base": base})
     r = {k: stats(f) for k, f in logs.items()} | {"chunks": chunks}
     tok = r["pinfer_vs_f16"].get("tokens")
     r["G1_ratio"] = r["pinfer_vs_f16"]["kld"][0] / r["llama_vs_f16"]["kld"][0]
@@ -149,6 +189,8 @@ def kld_gates(d: Path, q: str) -> dict:
 def health(path: Path) -> dict:
     """Peak temperature, throttle bits and lowest clock of a block's 5 s samples."""
     rows = [x.split() for x in path.read_text().splitlines() if x and not x.startswith("#")]
+    if not rows:
+        return {"samples": 0}
     temp = [float(r[1]) for r in rows]
     words = [int(r[2], 16) for r in rows]
     bits = 0
@@ -172,13 +214,17 @@ def pauses(paths: list[Path]) -> dict:
 
 
 def table(raw: Path, out: Path) -> int:
-    rows = []
+    for f in ("quality.md", "quality.json"):  # a refused run must not leave an older verdict behind
+        (out / f).unlink(missing_ok=True)
+    rows, commits = [], set()
     for q in QUANTS:
         d = raw / q
+        commits |= pinfer_commits(d / "block.log")
         la, lf = llama_chunks(d / "ppl-llama.log")
         pb, ident, pf = pinfer_chunks(d / "ppl-pinfer.tsv")
         if len(la) != CHUNKS_PPL or len(pb) != CHUNKS_PPL or ident["model"] != f"qwen3-1.7b-{q}.gguf":
             raise SystemExit(f"{d}: {len(la)} and {len(pb)} chunks of {ident['model']}, {CHUNKS_PPL} expected")
+        require(d / "ppl-pinfer.tsv", ident, PPL_IDENT)
         row = {
             "model": f"qwen3-1.7b-{q}",
             "ppl_llama": lf,
@@ -192,13 +238,18 @@ def table(raw: Path, out: Path) -> int:
         k = row["kld"]
         row["pass"] = row["ppl"]["pass"] and k["G1_pass"] and k["G2_pass"] and k["G3_pass"] and k["tokens_equal"]
         rows.append(row)
+    if len(commits) != 1:
+        raise SystemExit(f"{raw}: pinfer results from several builds: {sorted(commits)}")
+    commit = commits.pop()
     ok = all(r["pass"] for r in rows)
     yes = lambda b: "yes" if b else "**no**"  # noqa: E731
     src = raw.as_posix()
     md = [
         "# M8 quality: pinfer against llama.cpp b13385 on Qwen3-1.7B (docs/METHOD.md §6)",
         "",
-        f"Generated by `harness/analysis/m8_quality.py table` from `{src}/<quant>/`. All runs on the Raspberry Pi 5.",
+        f"Generated by `harness/analysis/m8_quality.py table` from `{src}/<quant>/`. All quantised runs on the "
+        "Raspberry Pi 5;",
+        f"the F16 base is from the x86 build of the same llama.cpp. pinfer commit `{commit}`.",
         "",
         "## Perplexity (§6.4)",
         "",
@@ -206,6 +257,8 @@ def table(raw: Path, out: Path) -> int:
         "exp(mean paired per-chunk NLL difference); CI: paired bootstrap over chunks, "
         f"{RESAMPLES:,} resamples, percentile, seed {SEED}.",
         f"Pass: the whole 95 % CI lies within {MARGIN[0]}–{MARGIN[1]}.",
+        "The ± after a PPL is that engine's own uncertainty over tokens. The engines score the same tokens, so it cancels in the "
+        "ratio; compare them by the CI, not by whether the ± ranges overlap.",
         "",
         "| model | PPL llama.cpp | PPL pinfer | ratio | 95 % CI | within ±0.5 % | CI contains 1 | SD of chunk differences |",
         "|---|---:|---:|---:|---|---|---|---:|",
@@ -244,7 +297,12 @@ def table(raw: Path, out: Path) -> int:
         )
     md += ["", "## Pi state during the runs (recorded, not a gate for quality)", ""]
     for r in rows:
+        if not r["health"]:
+            md.append(f"- {r['model']}: **no health samples**.")
         for h in r["health"]:
+            if not h["samples"]:
+                md.append(f"- {r['model']}, `{h['file']}`: no samples.")
+                continue
             md.append(
                 f"- {r['model']}, `{h['file']}`: {h['samples']} samples, peak {h['max_temp_c']:.1f} °C "
                 f"({h['samples_above_75c']} above the 75 °C gate), throttle bits {h['throttled_bits']}; soft temperature "
@@ -256,7 +314,7 @@ def table(raw: Path, out: Path) -> int:
                 f"- {r['model']}: the engine was paused {r['paused']['count']} times to cool down, "
                 f"{r['paused']['seconds'] / 60:.0f} min in all (`pi/m8-pace.sh`)."
             )
-    if any(h["samples_above_75c"] or int(h["throttled_bits"], 16) for r in rows for h in r["health"]):
+    if any(h["samples"] and (h["samples_above_75c"] or int(h["throttled_bits"], 16)) for r in rows for h in r["health"]):
         md += [
             "",
             "These runs were outside the 75 °C validity gate. Heat changes how long they take, not what they compute, "
@@ -265,7 +323,7 @@ def table(raw: Path, out: Path) -> int:
     md += ["", f"**D3 verdict: {'PASS' if ok else 'FAIL'}.**", ""]
     out.mkdir(parents=True, exist_ok=True)
     (out / "quality.md").write_text("\n".join(md), encoding="utf-8", newline="\n")
-    (out / "quality.json").write_text(json.dumps({"rows": rows, "all_pass": ok}, indent=1) + "\n", encoding="utf-8", newline="\n")
+    (out / "quality.json").write_text(json.dumps({"pinfer_commit": commit, "rows": rows, "all_pass": ok}, indent=1) + "\n", encoding="utf-8", newline="\n")
     sys.stdout.buffer.write(("\n".join(md) + "\n").encode("utf-8"))
     return int(not ok)
 

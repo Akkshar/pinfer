@@ -5,7 +5,7 @@
 #   harness/m8_match.sh <size> <quant> [chunks=8]     e.g. 0.6b q8_0
 #
 # Both engines run on the first chunks of wikitext-2 with the same GGUF.
-# harness/analysis/m8_ppl.py compares the outputs chunk by chunk.
+# harness/analysis/m8_quality.py match compares the outputs chunk by chunk.
 set -euo pipefail
 size=${1:?size} q=${2:?quant} n=${3:-8}
 LLAMA_BIN=${LLAMA_BIN:-$HOME/pi-infer-work/src/llama.cpp-b13385/build-x86/bin}
