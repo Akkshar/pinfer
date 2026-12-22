@@ -27,12 +27,18 @@ scenario() {
 #!/usr/bin/env bash
 n=$(basename "$3" .toml)
 echo "$n" >>"$HOME/order"
-[[ " $* " == *" --stop-by "* && " $* " == *" --spec-git g-$n "* ]] || { echo "bad arguments: $*"; exit 1; }
+[[ " $* " == *" --stop-by $WANT_STOP_BY "* && " $* " == *" --spec-git g-$n "* ]] || { echo "bad arguments: $*"; exit 1; }
 d=$HOME/pi-infer/runs/$n; mkdir -p "$d"
 rec() { echo "{\"verdict\":{\"flags\":[],\"reasons\":[$1],\"valid\":$2},\"warmup\":false}" >>"$d/runs.jsonl"; }
 k=$(grep -c "^$n$" "$HOME/order")
 case $n in
   pilot-m9)
+    # LATE: done 2 s after the planned end. HANG: never done, ends only when told to.
+    [[ -n ${LATE:-} ]] && while (($(date +%s) < WANT_STOP_BY / 1000 + 2)); do sleep 0.2; done
+    if [[ -n ${HANG:-} ]]; then
+      trap 'echo "$n s01: ended (signal) $(($(date +%s) - WANT_STOP_BY / 1000)) s after the planned end; campaign 0/12 valid"; exit 0' TERM
+      sleep 60 & wait
+    fi
     [[ -n ${PILOT_REASON:-} ]] && rec "\"$PILOT_REASON\"" false
     rec "" true
     echo "$n s01: ended (complete); this session 12 valid / 0 invalid; campaign 12/12 valid, complete" ;;
@@ -50,18 +56,36 @@ esac
 R
   chmod +x "$H"/bin/* "$H"/pi-infer/{bin,m9}/*
   : >"$H/order"
-  local v
+  local v secs=$((mins * 60)) first=
   for v in "$@"; do
+    [[ $v == SECS=* ]] && secs=${v#*=}
+    [[ $v == FIRST=* ]] && first=${v#*=}
     [[ $v == BEGUN=* ]] && { mkdir -p "$H/pi-infer/runs/${v#*=}"; echo '{"verdict":{"reasons":[],"valid":true},"warmup":false}' >"$H/pi-infer/runs/${v#*=}/runs.jsonl"; }
   done
-  local s ms
-  local up
-  s=$(date +%s) ms=$(date +%s%3N)
-  read -r up _ </proc/uptime
-  up=$((${up%.*} * 1000 + 10#${up#*.} * 10))
-  env HOME="$H" PATH="$H/bin:$PATH" FAN="$H/fan" LOCK_POLL_S=1 "$@" bash "$H/pi-infer/m9/m9-chain.sh" \
-    "$s" "$((s + 2))" "$((s + mins * 60))" "$ms" "$up" \
-    pilot-m9:g-pilot-m9:b results-v1a:g-results-v1a:b results-v1b:g-results-v1b:b pilot-m9-d2048:g-pilot-m9-d2048:b || true
+  # chain <start in s> <latest in s> <lock poll s>: runs it in place of this shell.
+  chain() {
+    local s ms up
+    s=$(date +%s) ms=$(date +%s%3N)
+    read -r up _ </proc/uptime
+    up=$((${up%.*} * 1000 + 10#${up#*.} * 10))
+    exec env HOME="$H" PATH="$H/bin:$PATH" FAN="$H/fan" LOCK_POLL_S="$3" WANT_STOP_BY="$(((s + secs - 240) * 1000))" "${@:4}" \
+      bash "$H/pi-infer/m9/m9-chain.sh" "$((s + $1))" "$((s + $2))" "$((s + secs))" "$ms" "$up" \
+      pilot-m9:g-pilot-m9:b results-v1a:g-results-v1a:b results-v1b:g-results-v1b:b pilot-m9-d2048:g-pilot-m9-d2048:b
+  }
+  # FIRST: an earlier chain waits for its start or for the lock; it is alive, or
+  # it was killed and only its sleep is left.
+  if [[ -n $first ]]; then
+    local pid wait_for="chain start" at=40
+    [[ $first == lock-killed ]] && { echo "project-b now test" >"$H/pi-lock"; wait_for="lock held, waiting" at=0; }
+    (chain "$at" 90 40) &
+    pid=$!
+    for _ in $(seq 100); do grep -qs "$wait_for" "$H/pi-infer/logs/m9-chain.log" && break; sleep 0.1; done
+    sleep 0.5
+    [[ $first == *-killed ]] && kill -9 "$pid"
+    rm -f "$H/pi-lock"
+  fi
+  (chain 0 2 1 "$@") || true
+  [[ $first == alive ]] && kill -9 "$pid"
   local got
   got=$(paste -sd' ' "$H/order")
   if [[ $got == "$want" ]] && grep -qF -- "$text" "$H/pi-infer/logs/m9-chain.log"; then
@@ -94,6 +118,16 @@ go throttled-midway 0x0 400 "pilot-m9 results-v1a" "STOP: throttled=0xe0000 befo
 go extras-killed 0x0 400 "extras:prof" "extras prof was ended by a signal" STAGES="extras d2048" EXTRAS_RC=143
 go second-pilot 0x0 400 "" "already has runs" BEGUN=pilot-m9
 go out-of-time 0x0 60 "results-v1a extras:prof extras:load" "chain end" STAGES="a extras" BEGUN=results-v1a NO_TIME=1
+# The runner plans to be done 4 min before it is killed (WANT_STOP_BY).
+go late-finish 0x0 0 "pilot-m9" "chain end" STAGES=pilot SECS=248 LATE=1
+go killed-at-stop 0x0 0 "pilot-m9" "rc=124" STAGES=pilot SECS=8 HANG=1
+if command -v flock >/dev/null; then
+  go second-chain 0x0 400 "" "GIVE UP: another chain" FIRST=alive
+  go orphan-start-sleep 0x0 400 "results-v1b results-v1b" "chain end" STAGES=b FIRST=start-killed
+  go orphan-lock-sleep 0x0 400 "results-v1b results-v1b" "chain end" STAGES=b FIRST=lock-killed
+else
+  echo "no flock here: the three one-chain scenarios are left out"
+fi
 go held 0x0 400 "" "GIVE UP: the lock is still held"
 wait
 cat "$T"/out/*
