@@ -478,7 +478,8 @@ ratio does not depend on which tables are printed before it.
   runner ends a results session as soon as a sticky bit is set.
 - **Pilot.** `pilot-m9` runs the hottest cells (1.7B, T = 3 and 4) once at the
   campaign's gates. One run with a temperature, throttle or clock reason, and
-  no block starts.
+  no block starts. This also holds for a block queued later without the pilot stage:
+  the chain reads the pilot's records and refuses.
 - **Sessions.** At most 170 minutes, resumed by run id (§3). The runner's
   `--stop-by` ends a session earlier so that it leaves the Pi on time, end
   ceilings included; it changes how many runs a session holds, never which. The

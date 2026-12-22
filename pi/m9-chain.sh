@@ -50,6 +50,26 @@ if command -v flock >/dev/null && ! flock -n 9; then
   exit 1
 fi
 say "chain start, pid $$; start $(date -u -d "@$START_S" +%FT%TZ), latest $(date -u -d "@$LATEST_S" +%FT%TZ), stop by $(date -u -d "@$STOP_S" +%FT%TZ); stages: $STAGES"
+# Count records of a campaign whose reasons match an extended regex.
+reasons() { grep -aoE '"reasons":\[[^]]*\]' "pi-infer/runs/$1/runs.jsonl" 2>/dev/null | grep -cE "$2"; }
+HEAT='throttled_now|sticky_new|temp_max|start_temp|clock_dip|canary_p'
+
+# The pilot's records decide before any waiting, so a wrong queue shows at once.
+# The runner resumes by run id: a finished pilot would run nothing and pass, and
+# leaving the stage out must not get a block past a hot or unfinished pilot.
+PILOT_RUNS=12
+pilot_valid=$(grep -a '"warmup":false' pi-infer/runs/pilot-m9/runs.jsonl 2>/dev/null | grep -ac '"valid":true')
+pilot_hot=$(reasons pilot-m9 "$HEAT")
+if ((pilot_hot > 0)) && { want pilot || want a || want b; }; then
+  say "GIVE UP: pilot-m9 has $pilot_hot runs with a heat, throttle or clock reason; no block may start"
+  exit 1
+elif want pilot && ((pilot_valid >= PILOT_RUNS)); then
+  say "GIVE UP: pilot-m9 is already complete; queue without the pilot stage"
+  exit 1
+elif ! want pilot && { want a || want b; } && ((pilot_valid < PILOT_RUNS)); then
+  say "GIVE UP: pilot-m9 has $pilot_valid of $PILOT_RUNS valid runs; a block needs a clean pilot first"
+  exit 1
+fi
 while (($(now) < START_S)); do sleep $((START_S - $(now))) 9>&-; done
 until pi-infer/bin/pi-lock status >/dev/null; do
   if (($(now) + LOCK_POLL_S > LATEST_S)); then
@@ -98,16 +118,8 @@ campaign() {
   fi
   return $rc
 }
-# Count records of a campaign whose reasons match an extended regex.
-reasons() { grep -aoE '"reasons":\[[^]]*\]' "pi-infer/runs/$1/runs.jsonl" 2>/dev/null | grep -cE "$2"; }
-HEAT='throttled_now|sticky_new|temp_max|start_temp|clock_dip|canary_p'
 
 if want pilot; then
-  # The runner resumes by run id, so a second pilot would run nothing and pass.
-  if [ -s pi-infer/runs/pilot-m9/runs.jsonl ]; then
-    say "GIVE UP: pilot-m9 already has runs; a new heat check needs a new name, or queue without the pilot stage"
-    exit 1
-  fi
   campaign pilot-m9 || { say "STOP: the pilot failed"; exit 1; }
   h=$(reasons pilot-m9 "$HEAT")
   if ((h > 0)) || [[ $SUMMARY != *", complete" ]] || ! grep -qE 'campaign ([0-9]+)/\1 valid' <<<"$SUMMARY"; then
