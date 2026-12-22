@@ -312,6 +312,15 @@ perplexity result existed, and it doesn't change after that.
   "PPL F16" column; M8 corrected it. No gate used that column.
 - *KLD at N = 40:* the base is the x86 llama.cpp build's F16 run
   (`data/raw/m8/base-f16/`); every quantised run is on the Pi.
+- *Same tokens, same scoring* (laptop, before any Pi run; `data/raw/m8/match/`,
+  `harness/m8_match.sh`, `m8_quality.py match`):
+  - pinfer's ids equal llama-perplexity's for all 584 chunks (299,008 tokens).
+  - With 0.6B F16, which has no activation rounding, the per-chunk NLL differs
+    by at most 0.00013 nats over 4 chunks (PPL 19.3282 against 19.3285).
+  - With quantised weights the engines' own rounding shows: at most 0.0107
+    (0.6B, 8 chunks) and 0.0136 nats (1.7B, 4 chunks) per chunk.
+  - `eval ppl` gives the PPL of M4's `eval kld` runs to every printed digit
+    (0.6B Q8_0 and Q4_0, 9 chunks).
 - *Scripts:* `pi/m8-block.sh` runs one quant type;
   `harness/analysis/m8_quality.py` computes the table.
 

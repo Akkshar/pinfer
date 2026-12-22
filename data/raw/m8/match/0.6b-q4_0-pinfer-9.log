@@ -1,0 +1,4 @@
+resuming: 8 chunks are already done
+eval ppl: qwen3-0.6b-q4_0.gguf on wiki.test.raw, 299078 tokens, 9 of 584 chunks of 512 (255 scored each), numerics quant, kv f16, 7 threads
+chunk 9/9: 58.5 s, NLL 3.801464; so far PPL 26.2526
+Final estimate: PPL = 26.2526 +/- 1.82549 (9 chunks, 2295 tokens scored)

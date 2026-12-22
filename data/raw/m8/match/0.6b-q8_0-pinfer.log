@@ -1,0 +1,10 @@
+eval ppl: qwen3-0.6b-q8_0.gguf on wiki.test.raw, 299078 tokens, 8 of 584 chunks of 512 (255 scored each), numerics quant, kv f16, 10 threads
+chunk 1/8: 38.5 s, NLL 2.553866; so far PPL 12.8567
+chunk 2/8: 33.2 s, NLL 3.242668; so far PPL 18.1427
+chunk 3/8: 34.8 s, NLL 2.928261; so far PPL 18.3250
+chunk 4/8: 33.2 s, NLL 3.114301; so far PPL 19.2936
+chunk 5/8: 33.9 s, NLL 3.037080; so far PPL 19.5942
+chunk 6/8: 33.1 s, NLL 3.096919; so far PPL 19.9957
+chunk 7/8: 34.7 s, NLL 3.052709; so far PPL 20.1597
+chunk 8/8: 42.7 s, NLL 3.592002; so far PPL 21.6981
+Final estimate: PPL = 21.6981 +/- 1.61275 (8 chunks, 2040 tokens scored)

@@ -1,0 +1,6 @@
+eval ppl: qwen3-0.6b-f16.gguf on wiki.test.raw, 299078 tokens, 4 of 584 chunks of 512 (255 scored each), numerics quant, kv f16, 14 threads
+chunk 1/4: 18.1 s, NLL 2.557676; so far PPL 12.9058
+chunk 2/4: 20.3 s, NLL 3.242332; so far PPL 18.1742
+chunk 3/4: 14.5 s, NLL 2.929878; so far PPL 18.3561
+chunk 4/4: 15.6 s, NLL 3.116366; so far PPL 19.3282
+Final estimate: PPL = 19.3282 +/- 2.10579 (4 chunks, 1020 tokens scored)
