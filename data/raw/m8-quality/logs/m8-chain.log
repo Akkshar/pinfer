@@ -1,0 +1,68 @@
+2026-12-22T17:59:50Z chain start, pid 31241, blocks: q4_0 q8_0; sleeping 0s, latest start 2026-12-22T19:30:00Z, budget 415 min
+2026-12-22T17:59:50Z block q4_0
+pi-lock: acquired: pi-infer 2026-12-22T17:59:50+00:00 M8 quality q4_0 until 00:54
+2026-12-22T17:59:50Z block q4_0 start, deadline 2026-12-23T00:54:50Z, pinfer f13848522c6666fa3b714d71ddabd70be32cb28e, kernel 6.12.105-lab+
+2026-12-22T17:59:54Z check: rc=0, 4 s
+2026-12-22T18:00:30Z threads-3: rc=0, 36 s
+2026-12-22T18:00:58Z threads-4: rc=0, 28 s
+2026-12-22T18:00:58Z threads: T=3 and T=4 print the same NLL
+2026-12-22T18:05:25Z kld-base: rc=0, 267 s
+Terminated
+2026-12-22T18:07:06Z block end
+pi-lock: released (pi-infer)
+2026-12-22T18:07:06Z block q4_0 rc=130
+2026-12-22T18:07:06Z STOP
+2026-12-22T18:12:16Z chain start, pid 33418, blocks: q4_0 q8_0; sleeping 0s, latest start 2026-12-22T19:30:00Z, budget 489 min
+2026-12-22T18:12:16Z block q4_0
+pi-lock: acquired: pi-infer 2026-12-22T18:12:16+00:00 M8 quality q4_0 until 02:21
+2026-12-22T18:12:16Z block q4_0 start, deadline 2026-12-23T02:21:16Z, pinfer 15e011b4db89f61b5abf849d0405b99031463c8e, kernel 6.12.105-lab+
+2026-12-22T18:12:16Z check: already done
+2026-12-22T18:12:16Z threads-3: already done
+2026-12-22T18:12:16Z threads-4: already done
+2026-12-22T18:12:16Z threads: T=3 and T=4 print the same NLL
+2026-12-22T18:12:16Z kld-base: already done
+2026-12-22T18:12:16Z kld-llama-f16: already done
+2026-12-22T18:12:49Z block end
+pi-lock: released (pi-infer)
+2026-12-22T18:12:49Z block q4_0 rc=130
+2026-12-22T18:12:49Z STOP
+2026-12-22T18:15:30Z chain start, pid 34526, blocks: q4_0 q8_0; sleeping 0s, latest start 2026-12-22T19:30:00Z, budget 486 min
+2026-12-22T18:15:30Z block q4_0
+pi-lock: acquired: pi-infer 2026-12-22T18:15:30+00:00 M8 quality q4_0 until 02:21
+2026-12-22T18:15:30Z block q4_0 start, deadline 2026-12-23T02:21:30Z, pinfer e69ffafc50d23a02aad264206c24903cfc7a54e6, kernel 6.12.105-lab+
+2026-12-22T18:15:35Z check: rc=0, 4 s
+2026-12-22T18:15:35Z threads-3: already done
+2026-12-22T18:15:35Z threads-4: already done
+2026-12-22T18:15:35Z threads: T=3 and T=4 print the same NLL
+2026-12-22T18:15:35Z kld-base: already done
+2026-12-22T18:21:02Z kld-llama-f16: rc=0, 327 s
+2026-12-22T18:28:48Z kld-pinfer-f16: rc=0, 466 s
+2026-12-22T18:36:46Z kld-pinfer-llama: rc=0, 478 s
+2026-12-22T18:44:38Z kld-floor: rc=0, 472 s
+2026-12-22T18:44:38Z ppl-llama: estimate 5012 s, 27412 s left
+2026-12-22T20:10:53Z ppl-llama: rc=0, 5175 s
+2026-12-22T22:05:45Z ppl-pinfer: rc=0, 6892 s
+2026-12-22T22:05:45Z block q4_0 COMPLETE
+2026-12-22T22:05:45Z block end
+pi-lock: released (pi-infer)
+2026-12-22T22:05:45Z block q4_0 rc=0
+2026-12-22T22:05:45Z block q8_0
+pi-lock: acquired: pi-infer 2026-12-22T22:05:45+00:00 M8 quality q8_0 until 02:21
+2026-12-22T22:05:45Z block q8_0 start, deadline 2026-12-23T02:21:30Z, pinfer e69ffafc50d23a02aad264206c24903cfc7a54e6, kernel 6.12.105-lab+
+2026-12-22T22:05:56Z check: rc=0, 11 s
+2026-12-22T22:06:51Z threads-3: rc=0, 55 s
+2026-12-22T22:08:07Z threads-4: rc=0, 76 s
+2026-12-22T22:08:07Z threads: T=3 and T=4 print the same NLL
+2026-12-22T22:17:27Z kld-base: rc=0, 560 s
+2026-12-22T22:26:29Z kld-llama-f16: rc=0, 542 s
+2026-12-22T22:34:36Z kld-pinfer-f16: rc=0, 487 s
+2026-12-22T22:42:34Z kld-pinfer-llama: rc=0, 478 s
+2026-12-22T22:52:49Z kld-floor: rc=0, 615 s
+2026-12-22T22:52:49Z ppl-llama: estimate 8308 s, 12521 s left
+2026-12-23T01:03:35Z ppl-llama: rc=0, 7846 s
+2026-12-23T02:21:30Z ppl-pinfer: rc=124, 4675 s
+2026-12-23T02:21:30Z ppl-pinfer: FAILED
+2026-12-23T02:21:31Z block end
+pi-lock: released (pi-infer)
+2026-12-23T02:21:31Z block q8_0 rc=1
+2026-12-23T02:21:31Z STOP

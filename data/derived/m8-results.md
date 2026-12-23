@@ -1,6 +1,6 @@
 # M8 results: perplexity and KLD against llama.cpp
 
-**DRAFT, written 2026-12-23 while the campaign ran. `TBD` marks what only the finished data can fill.**
+**D3 passes for both files (2026-12-23).** On wikitext-2, pinfer's perplexity is within 0.5 % of llama.cpp's for Q8_0 and Q4_0, and both confidence intervals contain 1.
 
 Raspberry Pi 5 (4x A76, 8 GB), kernel `6.12.105-lab+`, benchmode on. Qwen3-1.7B Q8_0 and Q4_0, the same GGUF files in both engines. pinfer from commit `e69ffaf` (`aarch64-unknown-linux-musl`, `target-cpu=cortex-a76`), llama.cpp b13385. Method and frozen rules: `docs/METHOD.md` §6. Generated tables: `data/derived/m8-quality/quality.md`. Raw data: `data/raw/m8-quality/{q4_0,q8_0}/`.
 
@@ -8,13 +8,13 @@ Raspberry Pi 5 (4x A76, 8 GB), kernel `6.12.105-lab+`, benchmode on. Qwen3-1.7B 
 
 | criterion | Q8_0 | Q4_0 | verdict |
 |---|---|---|---|
-| Perplexity ratio pinfer / llama.cpp, 584 chunks: whole 95 % CI in 0.995-1.005 | TBD [TBD] | TBD [TBD] | TBD |
-| G1: KLD against F16, at most 1.05x llama.cpp's | TBD | TBD | TBD |
-| G2: KLD between the engines, at most 1.5x the floor | TBD | TBD | TBD |
-| G3: same-top-p, at most 1.0 pp below the floor | TBD | TBD | TBD |
+| Perplexity ratio pinfer / llama.cpp, 584 chunks: whole 95 % CI in 0.995-1.005 | 0.99994 [0.99940, 1.00046] | 1.00074 [0.99960, 1.00184] | PASS |
+| G1: KLD against F16, at most 1.05x llama.cpp's | 0.945x | 1.000x | PASS |
+| G2: KLD between the engines, at most 1.5x the floor | 0.995x | 1.121x | PASS |
+| G3: same-top-p, at most 1.0 pp below the floor | 0.098 pp below | 0.107 pp below | PASS |
 | `eval ppl` matches `llama-perplexity` on the laptop | per-chunk NLL within 0.00013 nats on F16 (0.6B, 4 chunks); all 584 chunks' tokens equal | | PASS |
 
-Does the perplexity CI contain 1? Q8_0: TBD. Q4_0: TBD. (Reported whatever the verdict, §6.4.)
+Does the perplexity CI contain 1? Q8_0: yes. Q4_0: yes. (Reported whatever the verdict, §6.4.)
 
 ## What the comparison can and cannot show
 
@@ -26,11 +26,11 @@ Does the perplexity CI contain 1? Q8_0: TBD. Q4_0: TBD. (Reported whatever the v
 
 ## How the campaign ran
 
-- **First start, stopped.** The first run started at 17:59:50Z on 2026-12-22 (Pi clock) and was stopped at 18:07:06Z by the agreed heat rule: 84.0 °C with the fan at full speed, lowest sampled clock 2.20 GHz, and the firmware's "frequency capped" and "throttled" flags set. The steps finished by then (input check, thread check, llama.cpp's own Q4_0 base) were kept.
+- **First start, stopped.** The first run started at 17:59:50Z on 2026-12-22 (Pi clock) and was stopped at 18:07:06Z by the agreed heat rule: 84.0 °C with the fan at full speed, lowest clock 2.20 GHz in the check made at the time, and the firmware's "frequency capped" and "throttled" flags set. The steps finished by then (input check, thread check, llama.cpp's own Q4_0 base) were kept.
 - **Second start, stopped by hand after 32 s.** The script took a KLD step that had been cut off at 12 of 40 chunks for finished, because it looked for a phrase that llama.cpp also prints in its table header. Nothing was computed from that log. Since then a step counts as done only after a recorded clean exit, and the table counts every run's chunks and refuses a short one.
-- **Third start, the campaign.** From 18:15:30Z, `pi/m8-pace.sh` paused the engine (SIGSTOP) at 78 °C and continued it at 68 °C. In a test with stand-in engines, a paused run gave the same output as an unpaused one. Paused time: TBD. Peak temperature: TBD. Live throttle bits: TBD.
+- **Third start, the campaign.** From 18:15:30Z, `pi/m8-pace.sh` paused the engine (SIGSTOP) at 78 °C and continued it at 68 °C. In a test with stand-in engines, a paused run gave the same output as an unpaused one. Paused time: 60 min over Q4_0's runs and 66 min over Q8_0's. Peak temperature: 80.1 °C. No sample showed a live throttle or soft-limit bit, and the lowest sampled clock was 2.400 GHz. (In the first start, 35 of 87 samples showed the soft temperature limit, and the lowest clock in the health log was 2.146 GHz.) The sticky bits from the first start stayed set throughout (0xe0000).
 - **No speed figures.** These runs were outside the 75 °C validity gate, and paused. Their timings must not be used as speed results.
-- **Q8_0 completion:** TBD (one start, or finished in the added window by `pi/m8-finish.sh`).
+- **Q8_0 completion:** two starts. The main chain reached its time limit during the last step, pinfer's perplexity run, at 02:21:30Z on 2026-12-23. `pi/m8-finish.sh` continued that step from the last finished chunk at 02:23:53Z with the same build, and it ended at 03:06:35Z with all 584 chunks. Every chunk's score is computed independently of the others, so the split doesn't change the result.
 
 ## Also changed by M8
 

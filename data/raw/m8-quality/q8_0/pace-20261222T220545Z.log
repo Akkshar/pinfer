@@ -1,0 +1,3048 @@
+2026-12-22T22:05:45Z pace start: pause at 78000, continue at 68000
+2026-12-22T22:06:37Z pause pid 245181 at 78.2 C
+2026-12-22T22:06:39Z resume pid 245181 at 67.2 C after 1.551 s
+2026-12-22T22:08:53Z pause pid 246692 at 78.2 C
+2026-12-22T22:08:55Z resume pid 246692 at 67.2 C after 2.062 s
+2026-12-22T22:09:20Z pause pid 246692 at 78.2 C
+2026-12-22T22:09:22Z resume pid 246692 at 67.2 C after 2.063 s
+2026-12-22T22:09:32Z pause pid 246692 at 78.2 C
+2026-12-22T22:09:34Z resume pid 246692 at 67.2 C after 2.063 s
+2026-12-22T22:09:54Z pause pid 246692 at 78.2 C
+2026-12-22T22:09:56Z resume pid 246692 at 67.2 C after 2.063 s
+2026-12-22T22:10:14Z pause pid 246692 at 78.2 C
+2026-12-22T22:10:16Z resume pid 246692 at 67.7 C after 1.552 s
+2026-12-22T22:10:24Z pause pid 246692 at 78.2 C
+2026-12-22T22:10:26Z resume pid 246692 at 67.2 C after 2.577 s
+2026-12-22T22:10:49Z pause pid 246692 at 79.3 C
+2026-12-22T22:10:51Z resume pid 246692 at 67.7 C after 2.063 s
+2026-12-22T22:11:11Z pause pid 246692 at 78.2 C
+2026-12-22T22:11:14Z resume pid 246692 at 67.2 C after 2.578 s
+2026-12-22T22:11:26Z pause pid 246692 at 78.2 C
+2026-12-22T22:11:28Z resume pid 246692 at 67.2 C after 2.063 s
+2026-12-22T22:11:43Z pause pid 246692 at 78.2 C
+2026-12-22T22:11:45Z resume pid 246692 at 67.7 C after 2.578 s
+2026-12-22T22:12:19Z pause pid 246692 at 78.7 C
+2026-12-22T22:12:21Z resume pid 246692 at 67.2 C after 2.063 s
+2026-12-22T22:12:41Z pause pid 246692 at 78.7 C
+2026-12-22T22:12:44Z resume pid 246692 at 66.6 C after 3.094 s
+2026-12-22T22:12:56Z pause pid 246692 at 78.2 C
+2026-12-22T22:12:58Z resume pid 246692 at 66.1 C after 2.062 s
+2026-12-22T22:13:17Z pause pid 246692 at 78.7 C
+2026-12-22T22:13:19Z resume pid 246692 at 66.6 C after 2.061 s
+2026-12-22T22:13:52Z pause pid 246692 at 79.3 C
+2026-12-22T22:13:54Z resume pid 246692 at 67.7 C after 2.062 s
+2026-12-22T22:14:05Z pause pid 246692 at 78.7 C
+2026-12-22T22:14:07Z resume pid 246692 at 67.7 C after 2.069 s
+2026-12-22T22:14:15Z pause pid 246692 at 78.2 C
+2026-12-22T22:14:17Z resume pid 246692 at 67.7 C after 1.550 s
+2026-12-22T22:14:34Z pause pid 246692 at 78.2 C
+2026-12-22T22:14:36Z resume pid 246692 at 67.7 C after 2.063 s
+2026-12-22T22:15:00Z pause pid 246692 at 78.2 C
+2026-12-22T22:15:02Z resume pid 246692 at 67.7 C after 1.547 s
+2026-12-22T22:15:13Z pause pid 246692 at 78.2 C
+2026-12-22T22:15:15Z resume pid 246692 at 67.2 C after 2.062 s
+2026-12-22T22:15:46Z pause pid 246692 at 78.2 C
+2026-12-22T22:15:48Z resume pid 246692 at 67.2 C after 2.063 s
+2026-12-22T22:16:05Z pause pid 246692 at 78.2 C
+2026-12-22T22:16:07Z resume pid 246692 at 67.7 C after 2.062 s
+2026-12-22T22:16:39Z pause pid 246692 at 78.2 C
+2026-12-22T22:16:41Z resume pid 246692 at 67.2 C after 2.062 s
+2026-12-22T22:16:52Z pause pid 246692 at 78.2 C
+2026-12-22T22:16:54Z resume pid 246692 at 67.7 C after 1.548 s
+2026-12-22T22:17:13Z pause pid 246692 at 78.7 C
+2026-12-22T22:17:15Z resume pid 246692 at 66.6 C after 2.577 s
+2026-12-22T22:17:48Z pause pid 253799 at 78.2 C
+2026-12-22T22:17:50Z resume pid 253799 at 67.2 C after 2.070 s
+2026-12-22T22:17:58Z pause pid 253799 at 78.2 C
+2026-12-22T22:17:59Z resume pid 253799 at 67.7 C after 1.549 s
+2026-12-22T22:18:18Z pause pid 253799 at 78.7 C
+2026-12-22T22:18:19Z resume pid 253799 at 67.7 C after 1.547 s
+2026-12-22T22:18:38Z pause pid 253799 at 78.2 C
+2026-12-22T22:18:40Z resume pid 253799 at 67.2 C after 2.063 s
+2026-12-22T22:18:51Z pause pid 253799 at 78.2 C
+2026-12-22T22:18:53Z resume pid 253799 at 67.7 C after 2.065 s
+2026-12-22T22:19:08Z pause pid 253799 at 78.7 C
+2026-12-22T22:19:10Z resume pid 253799 at 67.2 C after 2.578 s
+2026-12-22T22:19:29Z pause pid 253799 at 78.2 C
+2026-12-22T22:19:32Z resume pid 253799 at 66.6 C after 2.578 s
+2026-12-22T22:19:43Z pause pid 253799 at 78.2 C
+2026-12-22T22:19:46Z resume pid 253799 at 67.2 C after 2.576 s
+2026-12-22T22:20:03Z pause pid 253799 at 78.7 C
+2026-12-22T22:20:05Z resume pid 253799 at 66.1 C after 2.578 s
+2026-12-22T22:20:32Z pause pid 253799 at 78.2 C
+2026-12-22T22:20:34Z resume pid 253799 at 67.7 C after 1.548 s
+2026-12-22T22:20:59Z pause pid 253799 at 78.2 C
+2026-12-22T22:21:01Z resume pid 253799 at 67.2 C after 2.062 s
+2026-12-22T22:21:15Z pause pid 253799 at 78.2 C
+2026-12-22T22:21:17Z resume pid 253799 at 66.6 C after 1.548 s
+2026-12-22T22:21:30Z pause pid 253799 at 78.2 C
+2026-12-22T22:21:32Z resume pid 253799 at 67.2 C after 1.552 s
+2026-12-22T22:22:15Z pause pid 253799 at 78.2 C
+2026-12-22T22:22:17Z resume pid 253799 at 67.2 C after 2.065 s
+2026-12-22T22:22:29Z pause pid 253799 at 78.2 C
+2026-12-22T22:22:31Z resume pid 253799 at 67.7 C after 2.579 s
+2026-12-22T22:22:46Z pause pid 253799 at 78.2 C
+2026-12-22T22:22:48Z resume pid 253799 at 67.2 C after 1.548 s
+2026-12-22T22:23:11Z pause pid 253799 at 78.2 C
+2026-12-22T22:23:13Z resume pid 253799 at 67.7 C after 1.553 s
+2026-12-22T22:23:33Z pause pid 253799 at 78.2 C
+2026-12-22T22:23:35Z resume pid 253799 at 67.7 C after 2.063 s
+2026-12-22T22:23:56Z pause pid 253799 at 78.2 C
+2026-12-22T22:23:58Z resume pid 253799 at 65.5 C after 2.063 s
+2026-12-22T22:24:10Z pause pid 253799 at 79.3 C
+2026-12-22T22:24:13Z resume pid 253799 at 66.6 C after 3.094 s
+2026-12-22T22:24:31Z pause pid 253799 at 78.2 C
+2026-12-22T22:24:33Z resume pid 253799 at 67.2 C after 2.066 s
+2026-12-22T22:24:48Z pause pid 253799 at 78.2 C
+2026-12-22T22:24:49Z resume pid 253799 at 67.7 C after 1.034 s
+2026-12-22T22:24:57Z pause pid 253799 at 78.2 C
+2026-12-22T22:24:58Z resume pid 253799 at 67.2 C after 1.548 s
+2026-12-22T22:25:19Z pause pid 253799 at 78.2 C
+2026-12-22T22:25:20Z resume pid 253799 at 67.2 C after 1.550 s
+2026-12-22T22:25:28Z pause pid 253799 at 78.2 C
+2026-12-22T22:25:30Z resume pid 253799 at 67.2 C after 2.064 s
+2026-12-22T22:25:51Z pause pid 253799 at 78.2 C
+2026-12-22T22:25:53Z resume pid 253799 at 66.6 C after 2.064 s
+2026-12-22T22:26:19Z pause pid 253799 at 78.2 C
+2026-12-22T22:26:21Z resume pid 253799 at 67.2 C after 2.063 s
+2026-12-22T22:26:40Z pause pid 260748 at 78.2 C
+2026-12-22T22:26:41Z resume pid 260748 at 67.7 C after 1.548 s
+2026-12-22T22:26:47Z pause pid 260748 at 78.2 C
+2026-12-22T22:26:49Z resume pid 260748 at 67.7 C after 2.067 s
+2026-12-22T22:26:53Z pause pid 260748 at 78.2 C
+2026-12-22T22:26:54Z resume pid 260748 at 67.7 C after 1.548 s
+2026-12-22T22:26:58Z pause pid 260748 at 78.7 C
+2026-12-22T22:27:00Z resume pid 260748 at 66.6 C after 2.064 s
+2026-12-22T22:27:08Z pause pid 260748 at 78.2 C
+2026-12-22T22:27:09Z resume pid 260748 at 67.7 C after 1.549 s
+2026-12-22T22:27:12Z pause pid 260748 at 78.2 C
+2026-12-22T22:27:14Z resume pid 260748 at 67.2 C after 1.548 s
+2026-12-22T22:27:20Z pause pid 260748 at 78.2 C
+2026-12-22T22:27:23Z resume pid 260748 at 67.7 C after 2.583 s
+2026-12-22T22:27:28Z pause pid 260748 at 78.2 C
+2026-12-22T22:27:30Z resume pid 260748 at 67.7 C after 2.066 s
+2026-12-22T22:27:35Z pause pid 260748 at 78.7 C
+2026-12-22T22:27:37Z resume pid 260748 at 67.7 C after 2.578 s
+2026-12-22T22:27:44Z pause pid 260748 at 78.7 C
+2026-12-22T22:27:46Z resume pid 260748 at 67.7 C after 1.549 s
+2026-12-22T22:27:49Z pause pid 260748 at 78.2 C
+2026-12-22T22:27:52Z resume pid 260748 at 66.1 C after 2.578 s
+2026-12-22T22:27:54Z pause pid 260748 at 78.7 C
+2026-12-22T22:27:55Z resume pid 260748 at 67.7 C after 1.034 s
+2026-12-22T22:28:00Z pause pid 260748 at 78.2 C
+2026-12-22T22:28:02Z resume pid 260748 at 67.2 C after 1.551 s
+2026-12-22T22:28:07Z pause pid 260748 at 78.2 C
+2026-12-22T22:28:09Z resume pid 260748 at 67.2 C after 1.548 s
+2026-12-22T22:28:11Z pause pid 260748 at 78.2 C
+2026-12-22T22:28:13Z resume pid 260748 at 67.2 C after 2.064 s
+2026-12-22T22:28:16Z pause pid 260748 at 78.2 C
+2026-12-22T22:28:18Z resume pid 260748 at 67.2 C after 2.063 s
+2026-12-22T22:28:24Z pause pid 260748 at 79.8 C
+2026-12-22T22:28:26Z resume pid 260748 at 67.2 C after 2.066 s
+2026-12-22T22:28:31Z pause pid 260748 at 78.7 C
+2026-12-22T22:28:33Z resume pid 260748 at 67.7 C after 1.552 s
+2026-12-22T22:28:38Z pause pid 260748 at 78.2 C
+2026-12-22T22:28:40Z resume pid 260748 at 67.7 C after 2.067 s
+2026-12-22T22:28:45Z pause pid 260748 at 78.7 C
+2026-12-22T22:28:47Z resume pid 260748 at 67.7 C after 2.064 s
+2026-12-22T22:28:51Z pause pid 260748 at 78.7 C
+2026-12-22T22:28:53Z resume pid 260748 at 67.7 C after 2.064 s
+2026-12-22T22:28:59Z pause pid 260748 at 78.7 C
+2026-12-22T22:29:01Z resume pid 260748 at 67.2 C after 2.071 s
+2026-12-22T22:29:05Z pause pid 260748 at 78.7 C
+2026-12-22T22:29:07Z resume pid 260748 at 67.2 C after 2.066 s
+2026-12-22T22:29:13Z pause pid 260748 at 78.2 C
+2026-12-22T22:29:14Z resume pid 260748 at 66.6 C after 1.555 s
+2026-12-22T22:29:17Z pause pid 260748 at 78.7 C
+2026-12-22T22:29:19Z resume pid 260748 at 67.7 C after 1.554 s
+2026-12-22T22:29:24Z pause pid 260748 at 79.3 C
+2026-12-22T22:29:26Z resume pid 260748 at 67.2 C after 2.066 s
+2026-12-22T22:29:33Z pause pid 260748 at 78.7 C
+2026-12-22T22:29:35Z resume pid 260748 at 67.7 C after 1.555 s
+2026-12-22T22:29:36Z pause pid 260748 at 78.2 C
+2026-12-22T22:29:38Z resume pid 260748 at 67.7 C after 1.554 s
+2026-12-22T22:29:45Z pause pid 260748 at 79.3 C
+2026-12-22T22:29:47Z resume pid 260748 at 67.2 C after 2.064 s
+2026-12-22T22:29:51Z pause pid 260748 at 78.7 C
+2026-12-22T22:29:53Z resume pid 260748 at 67.7 C after 2.066 s
+2026-12-22T22:29:59Z pause pid 260748 at 79.3 C
+2026-12-22T22:30:01Z resume pid 260748 at 67.2 C after 2.065 s
+2026-12-22T22:30:03Z pause pid 260748 at 78.2 C
+2026-12-22T22:30:05Z resume pid 260748 at 67.7 C after 1.550 s
+2026-12-22T22:30:08Z pause pid 260748 at 78.2 C
+2026-12-22T22:30:10Z resume pid 260748 at 67.2 C after 1.552 s
+2026-12-22T22:30:14Z pause pid 260748 at 78.2 C
+2026-12-22T22:30:16Z resume pid 260748 at 67.7 C after 2.067 s
+2026-12-22T22:30:23Z pause pid 260748 at 78.2 C
+2026-12-22T22:30:26Z resume pid 260748 at 66.1 C after 3.093 s
+2026-12-22T22:30:33Z pause pid 260748 at 78.7 C
+2026-12-22T22:30:35Z resume pid 260748 at 67.2 C after 2.064 s
+2026-12-22T22:30:39Z pause pid 260748 at 78.7 C
+2026-12-22T22:30:40Z resume pid 260748 at 67.7 C after 1.555 s
+2026-12-22T22:30:45Z pause pid 260748 at 78.2 C
+2026-12-22T22:30:47Z resume pid 260748 at 67.2 C after 1.548 s
+2026-12-22T22:30:51Z pause pid 260748 at 78.2 C
+2026-12-22T22:30:54Z resume pid 260748 at 67.2 C after 3.096 s
+2026-12-22T22:31:01Z pause pid 260748 at 78.2 C
+2026-12-22T22:31:03Z resume pid 260748 at 67.2 C after 2.066 s
+2026-12-22T22:31:08Z pause pid 260748 at 78.2 C
+2026-12-22T22:31:10Z resume pid 260748 at 67.2 C after 2.067 s
+2026-12-22T22:31:15Z pause pid 260748 at 79.3 C
+2026-12-22T22:31:18Z resume pid 260748 at 66.6 C after 2.579 s
+2026-12-22T22:31:23Z pause pid 260748 at 78.2 C
+2026-12-22T22:31:26Z resume pid 260748 at 66.1 C after 2.583 s
+2026-12-22T22:31:33Z pause pid 260748 at 78.2 C
+2026-12-22T22:31:35Z resume pid 260748 at 67.7 C after 2.065 s
+2026-12-22T22:31:39Z pause pid 260748 at 78.7 C
+2026-12-22T22:31:40Z resume pid 260748 at 67.7 C after 1.552 s
+2026-12-22T22:31:47Z pause pid 260748 at 78.7 C
+2026-12-22T22:31:49Z resume pid 260748 at 67.7 C after 2.065 s
+2026-12-22T22:31:52Z pause pid 260748 at 78.2 C
+2026-12-22T22:31:54Z resume pid 260748 at 66.6 C after 2.064 s
+2026-12-22T22:31:59Z pause pid 260748 at 78.2 C
+2026-12-22T22:32:01Z resume pid 260748 at 67.2 C after 2.067 s
+2026-12-22T22:32:05Z pause pid 260748 at 78.7 C
+2026-12-22T22:32:07Z resume pid 260748 at 67.2 C after 2.065 s
+2026-12-22T22:32:10Z pause pid 260748 at 78.2 C
+2026-12-22T22:32:12Z resume pid 260748 at 67.2 C after 2.064 s
+2026-12-22T22:32:17Z pause pid 260748 at 78.2 C
+2026-12-22T22:32:19Z resume pid 260748 at 66.6 C after 2.579 s
+2026-12-22T22:32:26Z pause pid 260748 at 78.7 C
+2026-12-22T22:32:28Z resume pid 260748 at 66.6 C after 2.579 s
+2026-12-22T22:32:32Z pause pid 260748 at 78.7 C
+2026-12-22T22:32:33Z resume pid 260748 at 67.7 C after 1.555 s
+2026-12-22T22:32:38Z pause pid 260748 at 78.2 C
+2026-12-22T22:32:40Z resume pid 260748 at 67.7 C after 1.553 s
+2026-12-22T22:32:43Z pause pid 260748 at 78.2 C
+2026-12-22T22:32:45Z resume pid 260748 at 67.2 C after 2.071 s
+2026-12-22T22:32:52Z pause pid 260748 at 78.7 C
+2026-12-22T22:32:54Z resume pid 260748 at 67.7 C after 2.064 s
+2026-12-22T22:32:56Z pause pid 260748 at 78.2 C
+2026-12-22T22:32:58Z resume pid 260748 at 67.7 C after 1.551 s
+2026-12-22T22:33:03Z pause pid 260748 at 78.7 C
+2026-12-22T22:33:05Z resume pid 260748 at 66.6 C after 2.067 s
+2026-12-22T22:33:11Z pause pid 260748 at 78.2 C
+2026-12-22T22:33:14Z resume pid 260748 at 67.2 C after 3.094 s
+2026-12-22T22:33:19Z pause pid 260748 at 78.2 C
+2026-12-22T22:33:21Z resume pid 260748 at 67.2 C after 2.066 s
+2026-12-22T22:33:27Z pause pid 260748 at 78.7 C
+2026-12-22T22:33:29Z resume pid 260748 at 67.2 C after 1.551 s
+2026-12-22T22:33:36Z pause pid 260748 at 78.7 C
+2026-12-22T22:33:38Z resume pid 260748 at 67.7 C after 2.584 s
+2026-12-22T22:33:41Z pause pid 260748 at 79.3 C
+2026-12-22T22:33:44Z resume pid 260748 at 67.7 C after 2.064 s
+2026-12-22T22:33:49Z pause pid 260748 at 78.2 C
+2026-12-22T22:33:51Z resume pid 260748 at 67.2 C after 2.067 s
+2026-12-22T22:33:54Z pause pid 260748 at 78.2 C
+2026-12-22T22:33:56Z resume pid 260748 at 67.2 C after 2.095 s
+2026-12-22T22:34:00Z pause pid 260748 at 78.7 C
+2026-12-22T22:34:03Z resume pid 260748 at 66.6 C after 2.587 s
+2026-12-22T22:34:08Z pause pid 260748 at 79.8 C
+2026-12-22T22:34:11Z resume pid 260748 at 66.6 C after 3.098 s
+2026-12-22T22:34:18Z pause pid 260748 at 78.7 C
+2026-12-22T22:34:20Z resume pid 260748 at 67.7 C after 1.549 s
+2026-12-22T22:34:22Z pause pid 260748 at 78.2 C
+2026-12-22T22:34:24Z resume pid 260748 at 67.7 C after 1.556 s
+2026-12-22T22:34:30Z pause pid 260748 at 78.2 C
+2026-12-22T22:34:32Z resume pid 260748 at 67.2 C after 2.582 s
+2026-12-22T22:34:44Z pause pid 268351 at 78.7 C
+2026-12-22T22:34:46Z resume pid 268351 at 67.7 C after 1.552 s
+2026-12-22T22:34:48Z pause pid 268351 at 78.2 C
+2026-12-22T22:34:50Z resume pid 268351 at 66.6 C after 1.550 s
+2026-12-22T22:34:55Z pause pid 268351 at 78.2 C
+2026-12-22T22:34:57Z resume pid 268351 at 67.7 C after 2.067 s
+2026-12-22T22:35:00Z pause pid 268351 at 78.7 C
+2026-12-22T22:35:02Z resume pid 268351 at 66.6 C after 2.071 s
+2026-12-22T22:35:07Z pause pid 268351 at 78.2 C
+2026-12-22T22:35:08Z resume pid 268351 at 67.7 C after 1.548 s
+2026-12-22T22:35:11Z pause pid 268351 at 78.7 C
+2026-12-22T22:35:13Z resume pid 268351 at 67.7 C after 1.550 s
+2026-12-22T22:35:19Z pause pid 268351 at 78.7 C
+2026-12-22T22:35:22Z resume pid 268351 at 67.2 C after 2.579 s
+2026-12-22T22:35:26Z pause pid 268351 at 79.3 C
+2026-12-22T22:35:30Z resume pid 268351 at 66.6 C after 3.098 s
+2026-12-22T22:35:35Z pause pid 268351 at 78.7 C
+2026-12-22T22:35:37Z resume pid 268351 at 67.2 C after 2.065 s
+2026-12-22T22:35:40Z pause pid 268351 at 78.2 C
+2026-12-22T22:35:41Z resume pid 268351 at 67.7 C after 1.554 s
+2026-12-22T22:35:46Z pause pid 268351 at 78.7 C
+2026-12-22T22:35:48Z resume pid 268351 at 67.7 C after 1.555 s
+2026-12-22T22:35:55Z pause pid 268351 at 78.2 C
+2026-12-22T22:35:57Z resume pid 268351 at 67.7 C after 2.064 s
+2026-12-22T22:36:01Z pause pid 268351 at 79.8 C
+2026-12-22T22:36:03Z resume pid 268351 at 67.2 C after 2.067 s
+2026-12-22T22:36:10Z pause pid 268351 at 79.8 C
+2026-12-22T22:36:12Z resume pid 268351 at 67.2 C after 2.067 s
+2026-12-22T22:36:15Z pause pid 268351 at 78.2 C
+2026-12-22T22:36:16Z resume pid 268351 at 67.2 C after 1.572 s
+2026-12-22T22:36:21Z pause pid 268351 at 78.7 C
+2026-12-22T22:36:22Z resume pid 268351 at 67.2 C after 1.550 s
+2026-12-22T22:36:25Z pause pid 268351 at 78.7 C
+2026-12-22T22:36:27Z resume pid 268351 at 67.7 C after 2.077 s
+2026-12-22T22:36:32Z pause pid 268351 at 78.2 C
+2026-12-22T22:36:33Z resume pid 268351 at 67.7 C after 1.035 s
+2026-12-22T22:36:36Z pause pid 268351 at 78.2 C
+2026-12-22T22:36:38Z resume pid 268351 at 67.2 C after 2.064 s
+2026-12-22T22:36:42Z pause pid 268351 at 78.7 C
+2026-12-22T22:36:44Z resume pid 268351 at 66.6 C after 2.580 s
+2026-12-22T22:36:49Z pause pid 268351 at 78.7 C
+2026-12-22T22:36:51Z resume pid 268351 at 67.2 C after 2.067 s
+2026-12-22T22:36:57Z pause pid 268351 at 78.2 C
+2026-12-22T22:36:58Z resume pid 268351 at 67.2 C after 1.550 s
+2026-12-22T22:37:03Z pause pid 268351 at 78.2 C
+2026-12-22T22:37:06Z resume pid 268351 at 67.2 C after 2.580 s
+2026-12-22T22:37:11Z pause pid 268351 at 78.7 C
+2026-12-22T22:37:13Z resume pid 268351 at 67.7 C after 2.074 s
+2026-12-22T22:37:15Z pause pid 268351 at 78.2 C
+2026-12-22T22:37:18Z resume pid 268351 at 67.7 C after 2.579 s
+2026-12-22T22:37:23Z pause pid 268351 at 78.2 C
+2026-12-22T22:37:24Z resume pid 268351 at 67.2 C after 1.550 s
+2026-12-22T22:37:28Z pause pid 268351 at 78.7 C
+2026-12-22T22:37:30Z resume pid 268351 at 67.7 C after 1.555 s
+2026-12-22T22:37:32Z pause pid 268351 at 78.7 C
+2026-12-22T22:37:34Z resume pid 268351 at 67.2 C after 1.555 s
+2026-12-22T22:37:39Z pause pid 268351 at 78.2 C
+2026-12-22T22:37:40Z resume pid 268351 at 67.7 C after 1.554 s
+2026-12-22T22:37:43Z pause pid 268351 at 78.7 C
+2026-12-22T22:37:44Z resume pid 268351 at 67.7 C after 1.555 s
+2026-12-22T22:37:50Z pause pid 268351 at 79.8 C
+2026-12-22T22:37:53Z resume pid 268351 at 67.2 C after 2.065 s
+2026-12-22T22:37:55Z pause pid 268351 at 78.2 C
+2026-12-22T22:37:57Z resume pid 268351 at 67.7 C after 2.070 s
+2026-12-22T22:38:02Z pause pid 268351 at 78.2 C
+2026-12-22T22:38:04Z resume pid 268351 at 67.7 C after 1.551 s
+2026-12-22T22:38:12Z pause pid 268351 at 78.7 C
+2026-12-22T22:38:15Z resume pid 268351 at 67.2 C after 2.579 s
+2026-12-22T22:38:19Z pause pid 268351 at 78.2 C
+2026-12-22T22:38:20Z resume pid 268351 at 67.7 C after 1.550 s
+2026-12-22T22:38:24Z pause pid 268351 at 78.2 C
+2026-12-22T22:38:25Z resume pid 268351 at 67.2 C after 1.043 s
+2026-12-22T22:38:28Z pause pid 268351 at 78.2 C
+2026-12-22T22:38:30Z resume pid 268351 at 67.2 C after 1.553 s
+2026-12-22T22:38:33Z pause pid 268351 at 78.2 C
+2026-12-22T22:38:36Z resume pid 268351 at 67.7 C after 2.066 s
+2026-12-22T22:38:40Z pause pid 268351 at 79.3 C
+2026-12-22T22:38:42Z resume pid 268351 at 67.7 C after 1.549 s
+2026-12-22T22:38:47Z pause pid 268351 at 79.8 C
+2026-12-22T22:38:48Z resume pid 268351 at 67.2 C after 1.559 s
+2026-12-22T22:38:53Z pause pid 268351 at 79.8 C
+2026-12-22T22:38:54Z resume pid 268351 at 67.7 C after 1.555 s
+2026-12-22T22:38:57Z pause pid 268351 at 78.2 C
+2026-12-22T22:38:59Z resume pid 268351 at 67.7 C after 1.554 s
+2026-12-22T22:39:05Z pause pid 268351 at 78.2 C
+2026-12-22T22:39:06Z resume pid 268351 at 67.7 C after 1.555 s
+2026-12-22T22:39:09Z pause pid 268351 at 78.2 C
+2026-12-22T22:39:11Z resume pid 268351 at 67.2 C after 2.071 s
+2026-12-22T22:39:18Z pause pid 268351 at 79.3 C
+2026-12-22T22:39:20Z resume pid 268351 at 67.7 C after 2.067 s
+2026-12-22T22:39:26Z pause pid 268351 at 78.7 C
+2026-12-22T22:39:27Z resume pid 268351 at 67.2 C after 1.550 s
+2026-12-22T22:39:35Z pause pid 268351 at 78.2 C
+2026-12-22T22:39:37Z resume pid 268351 at 67.7 C after 1.551 s
+2026-12-22T22:39:40Z pause pid 268351 at 78.7 C
+2026-12-22T22:39:42Z resume pid 268351 at 66.6 C after 2.069 s
+2026-12-22T22:39:51Z pause pid 268351 at 79.3 C
+2026-12-22T22:39:54Z resume pid 268351 at 66.6 C after 2.583 s
+2026-12-22T22:40:02Z pause pid 268351 at 79.3 C
+2026-12-22T22:40:04Z resume pid 268351 at 67.7 C after 1.560 s
+2026-12-22T22:40:10Z pause pid 268351 at 78.7 C
+2026-12-22T22:40:12Z resume pid 268351 at 67.2 C after 2.065 s
+2026-12-22T22:40:16Z pause pid 268351 at 78.2 C
+2026-12-22T22:40:18Z resume pid 268351 at 66.6 C after 2.066 s
+2026-12-22T22:40:24Z pause pid 268351 at 78.2 C
+2026-12-22T22:40:27Z resume pid 268351 at 67.7 C after 2.586 s
+2026-12-22T22:40:37Z pause pid 268351 at 78.7 C
+2026-12-22T22:40:39Z resume pid 268351 at 67.2 C after 2.072 s
+2026-12-22T22:40:46Z pause pid 268351 at 78.2 C
+2026-12-22T22:40:48Z resume pid 268351 at 67.2 C after 2.094 s
+2026-12-22T22:40:58Z pause pid 268351 at 78.2 C
+2026-12-22T22:41:01Z resume pid 268351 at 67.2 C after 2.609 s
+2026-12-22T22:41:08Z pause pid 268351 at 78.2 C
+2026-12-22T22:41:09Z resume pid 268351 at 67.7 C after 1.559 s
+2026-12-22T22:41:18Z pause pid 268351 at 78.2 C
+2026-12-22T22:41:20Z resume pid 268351 at 65.5 C after 2.586 s
+2026-12-22T22:41:25Z pause pid 268351 at 78.7 C
+2026-12-22T22:41:27Z resume pid 268351 at 67.2 C after 1.552 s
+2026-12-22T22:41:34Z pause pid 268351 at 78.2 C
+2026-12-22T22:41:36Z resume pid 268351 at 67.7 C after 2.069 s
+2026-12-22T22:41:43Z pause pid 268351 at 78.2 C
+2026-12-22T22:41:46Z resume pid 268351 at 67.7 C after 2.586 s
+2026-12-22T22:41:56Z pause pid 268351 at 78.2 C
+2026-12-22T22:41:58Z resume pid 268351 at 67.7 C after 2.071 s
+2026-12-22T22:42:04Z pause pid 268351 at 78.2 C
+2026-12-22T22:42:07Z resume pid 268351 at 66.1 C after 2.581 s
+2026-12-22T22:42:14Z pause pid 268351 at 79.8 C
+2026-12-22T22:42:16Z resume pid 268351 at 67.2 C after 2.068 s
+2026-12-22T22:42:20Z pause pid 268351 at 78.2 C
+2026-12-22T22:42:21Z resume pid 268351 at 67.7 C after 1.039 s
+2026-12-22T22:42:29Z pause pid 268351 at 78.2 C
+2026-12-22T22:42:31Z resume pid 268351 at 67.7 C after 1.551 s
+2026-12-22T22:43:06Z pause pid 275721 at 78.2 C
+2026-12-22T22:43:08Z resume pid 275721 at 67.2 C after 2.065 s
+2026-12-22T22:43:32Z pause pid 275721 at 78.2 C
+2026-12-22T22:43:33Z resume pid 275721 at 67.7 C after 1.551 s
+2026-12-22T22:43:59Z pause pid 275721 at 78.7 C
+2026-12-22T22:44:01Z resume pid 275721 at 67.7 C after 2.068 s
+2026-12-22T22:44:24Z pause pid 275721 at 78.7 C
+2026-12-22T22:44:26Z resume pid 275721 at 67.7 C after 2.066 s
+2026-12-22T22:44:35Z pause pid 275721 at 78.2 C
+2026-12-22T22:44:37Z resume pid 275721 at 67.7 C after 2.069 s
+2026-12-22T22:45:04Z pause pid 275721 at 78.2 C
+2026-12-22T22:45:07Z resume pid 275721 at 67.2 C after 2.066 s
+2026-12-22T22:45:17Z pause pid 275721 at 78.2 C
+2026-12-22T22:45:18Z resume pid 275721 at 67.7 C after 1.550 s
+2026-12-22T22:45:37Z pause pid 275721 at 78.2 C
+2026-12-22T22:45:39Z resume pid 275721 at 67.2 C after 2.065 s
+2026-12-22T22:46:19Z pause pid 275721 at 78.2 C
+2026-12-22T22:46:21Z resume pid 275721 at 67.2 C after 2.065 s
+2026-12-22T22:46:33Z pause pid 275721 at 78.2 C
+2026-12-22T22:46:35Z resume pid 275721 at 66.6 C after 2.075 s
+2026-12-22T22:47:10Z pause pid 275721 at 78.2 C
+2026-12-22T22:47:12Z resume pid 275721 at 67.2 C after 2.066 s
+2026-12-22T22:47:57Z pause pid 275721 at 78.7 C
+2026-12-22T22:47:58Z resume pid 275721 at 67.2 C after 1.550 s
+2026-12-22T22:48:24Z pause pid 275721 at 78.7 C
+2026-12-22T22:48:25Z resume pid 275721 at 67.7 C after 1.035 s
+2026-12-22T22:48:38Z pause pid 275721 at 78.2 C
+2026-12-22T22:48:40Z resume pid 275721 at 67.2 C after 1.551 s
+2026-12-22T22:49:37Z pause pid 275721 at 78.2 C
+2026-12-22T22:49:38Z resume pid 275721 at 67.2 C after 1.550 s
+2026-12-22T22:50:10Z pause pid 275721 at 78.7 C
+2026-12-22T22:50:12Z resume pid 275721 at 67.7 C after 2.066 s
+2026-12-22T22:51:09Z pause pid 275721 at 78.2 C
+2026-12-22T22:51:11Z resume pid 275721 at 67.2 C after 2.067 s
+2026-12-22T22:52:15Z pause pid 275721 at 78.7 C
+2026-12-22T22:52:17Z resume pid 275721 at 67.7 C after 2.065 s
+2026-12-22T22:53:14Z pause pid 283162 at 78.2 C
+2026-12-22T22:53:15Z resume pid 283162 at 67.7 C after 1.550 s
+2026-12-22T22:53:51Z pause pid 283162 at 78.7 C
+2026-12-22T22:53:54Z resume pid 283162 at 66.6 C after 2.581 s
+2026-12-22T22:54:09Z pause pid 283162 at 79.3 C
+2026-12-22T22:54:11Z resume pid 283162 at 66.6 C after 2.065 s
+2026-12-22T22:54:41Z pause pid 283162 at 78.2 C
+2026-12-22T22:54:44Z resume pid 283162 at 66.6 C after 2.580 s
+2026-12-22T22:54:51Z pause pid 283162 at 78.2 C
+2026-12-22T22:54:53Z resume pid 283162 at 67.7 C after 1.550 s
+2026-12-22T22:55:01Z pause pid 283162 at 78.2 C
+2026-12-22T22:55:03Z resume pid 283162 at 67.7 C after 1.550 s
+2026-12-22T22:55:43Z pause pid 283162 at 78.2 C
+2026-12-22T22:55:45Z resume pid 283162 at 66.6 C after 2.071 s
+2026-12-22T22:56:06Z pause pid 283162 at 78.2 C
+2026-12-22T22:56:08Z resume pid 283162 at 67.2 C after 2.072 s
+2026-12-22T22:56:36Z pause pid 283162 at 78.2 C
+2026-12-22T22:56:38Z resume pid 283162 at 67.7 C after 2.066 s
+2026-12-22T22:57:15Z pause pid 283162 at 78.7 C
+2026-12-22T22:57:17Z resume pid 283162 at 66.6 C after 2.065 s
+2026-12-22T22:57:30Z pause pid 283162 at 78.7 C
+2026-12-22T22:57:33Z resume pid 283162 at 67.2 C after 2.580 s
+2026-12-22T22:58:03Z pause pid 283162 at 78.7 C
+2026-12-22T22:58:05Z resume pid 283162 at 66.6 C after 2.065 s
+2026-12-22T22:58:17Z pause pid 283162 at 78.2 C
+2026-12-22T22:58:19Z resume pid 283162 at 67.2 C after 2.065 s
+2026-12-22T22:58:34Z pause pid 283162 at 78.7 C
+2026-12-22T22:58:36Z resume pid 283162 at 67.2 C after 2.070 s
+2026-12-22T22:58:57Z pause pid 283162 at 78.2 C
+2026-12-22T22:58:59Z resume pid 283162 at 67.7 C after 1.551 s
+2026-12-22T22:59:10Z pause pid 283162 at 79.3 C
+2026-12-22T22:59:12Z resume pid 283162 at 67.7 C after 2.065 s
+2026-12-22T22:59:28Z pause pid 283162 at 79.8 C
+2026-12-22T22:59:29Z resume pid 283162 at 66.6 C after 1.550 s
+2026-12-22T22:59:47Z pause pid 283162 at 78.2 C
+2026-12-22T22:59:49Z resume pid 283162 at 67.2 C after 2.065 s
+2026-12-22T22:59:59Z pause pid 283162 at 78.2 C
+2026-12-22T23:00:02Z resume pid 283162 at 67.2 C after 2.580 s
+2026-12-22T23:00:20Z pause pid 283162 at 78.2 C
+2026-12-22T23:00:23Z resume pid 283162 at 67.2 C after 2.066 s
+2026-12-22T23:00:40Z pause pid 283162 at 78.7 C
+2026-12-22T23:00:41Z resume pid 283162 at 67.7 C after 1.550 s
+2026-12-22T23:00:52Z pause pid 283162 at 78.2 C
+2026-12-22T23:00:55Z resume pid 283162 at 67.7 C after 2.065 s
+2026-12-22T23:01:11Z pause pid 283162 at 78.2 C
+2026-12-22T23:01:13Z resume pid 283162 at 67.2 C after 2.070 s
+2026-12-22T23:01:28Z pause pid 283162 at 78.2 C
+2026-12-22T23:01:31Z resume pid 283162 at 66.6 C after 2.584 s
+2026-12-22T23:01:41Z pause pid 283162 at 78.2 C
+2026-12-22T23:01:43Z resume pid 283162 at 67.7 C after 1.551 s
+2026-12-22T23:01:52Z pause pid 283162 at 78.2 C
+2026-12-22T23:01:54Z resume pid 283162 at 67.7 C after 2.068 s
+2026-12-22T23:02:07Z pause pid 283162 at 78.2 C
+2026-12-22T23:02:09Z resume pid 283162 at 67.2 C after 2.065 s
+2026-12-22T23:02:23Z pause pid 283162 at 78.2 C
+2026-12-22T23:02:26Z resume pid 283162 at 67.2 C after 2.066 s
+2026-12-22T23:02:32Z pause pid 283162 at 78.2 C
+2026-12-22T23:02:34Z resume pid 283162 at 67.2 C after 2.067 s
+2026-12-22T23:02:45Z pause pid 283162 at 78.2 C
+2026-12-22T23:02:47Z resume pid 283162 at 67.7 C after 2.066 s
+2026-12-22T23:02:57Z pause pid 283162 at 78.2 C
+2026-12-22T23:02:59Z resume pid 283162 at 67.7 C after 2.065 s
+2026-12-22T23:03:18Z pause pid 283162 at 78.2 C
+2026-12-22T23:03:21Z resume pid 283162 at 67.2 C after 2.581 s
+2026-12-22T23:03:28Z pause pid 283162 at 78.2 C
+2026-12-22T23:03:31Z resume pid 283162 at 66.6 C after 2.580 s
+2026-12-22T23:03:39Z pause pid 283162 at 78.2 C
+2026-12-22T23:03:40Z resume pid 283162 at 67.2 C after 1.550 s
+2026-12-22T23:03:53Z pause pid 283162 at 78.7 C
+2026-12-22T23:03:54Z resume pid 283162 at 67.7 C after 1.040 s
+2026-12-22T23:04:10Z pause pid 283162 at 78.2 C
+2026-12-22T23:04:12Z resume pid 283162 at 67.7 C after 2.066 s
+2026-12-22T23:04:19Z pause pid 283162 at 78.2 C
+2026-12-22T23:04:22Z resume pid 283162 at 66.6 C after 2.581 s
+2026-12-22T23:04:31Z pause pid 283162 at 79.8 C
+2026-12-22T23:04:34Z resume pid 283162 at 66.6 C after 3.096 s
+2026-12-22T23:04:50Z pause pid 283162 at 78.2 C
+2026-12-22T23:04:52Z resume pid 283162 at 66.6 C after 2.065 s
+2026-12-22T23:05:08Z pause pid 283162 at 78.2 C
+2026-12-22T23:05:11Z resume pid 283162 at 66.6 C after 2.582 s
+2026-12-22T23:05:16Z pause pid 283162 at 78.2 C
+2026-12-22T23:05:18Z resume pid 283162 at 67.7 C after 1.555 s
+2026-12-22T23:05:27Z pause pid 283162 at 78.7 C
+2026-12-22T23:05:29Z resume pid 283162 at 67.7 C after 2.581 s
+2026-12-22T23:05:41Z pause pid 283162 at 78.7 C
+2026-12-22T23:05:43Z resume pid 283162 at 67.7 C after 1.555 s
+2026-12-22T23:06:03Z pause pid 283162 at 78.7 C
+2026-12-22T23:06:06Z resume pid 283162 at 67.2 C after 2.587 s
+2026-12-22T23:06:15Z pause pid 283162 at 78.7 C
+2026-12-22T23:06:17Z resume pid 283162 at 67.2 C after 2.581 s
+2026-12-22T23:06:31Z pause pid 283162 at 78.7 C
+2026-12-22T23:06:33Z resume pid 283162 at 67.7 C after 1.550 s
+2026-12-22T23:06:38Z pause pid 283162 at 78.2 C
+2026-12-22T23:06:40Z resume pid 283162 at 67.2 C after 2.066 s
+2026-12-22T23:07:00Z pause pid 283162 at 78.2 C
+2026-12-22T23:07:01Z resume pid 283162 at 67.7 C after 1.551 s
+2026-12-22T23:07:10Z pause pid 283162 at 78.2 C
+2026-12-22T23:07:12Z resume pid 283162 at 67.2 C after 2.087 s
+2026-12-22T23:07:18Z pause pid 283162 at 78.2 C
+2026-12-22T23:07:20Z resume pid 283162 at 67.2 C after 2.065 s
+2026-12-22T23:07:31Z pause pid 283162 at 78.7 C
+2026-12-22T23:07:34Z resume pid 283162 at 66.6 C after 2.582 s
+2026-12-22T23:07:49Z pause pid 283162 at 78.7 C
+2026-12-22T23:07:50Z resume pid 283162 at 67.2 C after 1.551 s
+2026-12-22T23:07:57Z pause pid 283162 at 78.2 C
+2026-12-22T23:07:59Z resume pid 283162 at 67.7 C after 2.070 s
+2026-12-22T23:08:05Z pause pid 283162 at 78.2 C
+2026-12-22T23:08:07Z resume pid 283162 at 67.2 C after 1.550 s
+2026-12-22T23:08:22Z pause pid 283162 at 78.2 C
+2026-12-22T23:08:23Z resume pid 283162 at 67.7 C after 1.551 s
+2026-12-22T23:08:30Z pause pid 283162 at 78.2 C
+2026-12-22T23:08:33Z resume pid 283162 at 66.6 C after 2.587 s
+2026-12-22T23:08:50Z pause pid 283162 at 78.7 C
+2026-12-22T23:08:53Z resume pid 283162 at 67.2 C after 2.586 s
+2026-12-22T23:08:56Z pause pid 283162 at 78.2 C
+2026-12-22T23:08:57Z resume pid 283162 at 67.7 C after 1.035 s
+2026-12-22T23:09:02Z pause pid 283162 at 78.2 C
+2026-12-22T23:09:04Z resume pid 283162 at 67.7 C after 1.550 s
+2026-12-22T23:09:17Z pause pid 283162 at 78.7 C
+2026-12-22T23:09:18Z resume pid 283162 at 67.7 C after 1.551 s
+2026-12-22T23:09:23Z pause pid 283162 at 78.2 C
+2026-12-22T23:09:25Z resume pid 283162 at 67.2 C after 2.066 s
+2026-12-22T23:09:38Z pause pid 283162 at 78.2 C
+2026-12-22T23:09:39Z resume pid 283162 at 67.2 C after 1.550 s
+2026-12-22T23:09:44Z pause pid 283162 at 78.2 C
+2026-12-22T23:09:46Z resume pid 283162 at 67.2 C after 1.551 s
+2026-12-22T23:09:56Z pause pid 283162 at 78.2 C
+2026-12-22T23:09:58Z resume pid 283162 at 66.6 C after 2.580 s
+2026-12-22T23:10:05Z pause pid 283162 at 78.7 C
+2026-12-22T23:10:06Z resume pid 283162 at 67.7 C after 1.550 s
+2026-12-22T23:10:19Z pause pid 283162 at 78.2 C
+2026-12-22T23:10:21Z resume pid 283162 at 67.7 C after 2.066 s
+2026-12-22T23:10:38Z pause pid 283162 at 78.2 C
+2026-12-22T23:10:40Z resume pid 283162 at 67.7 C after 1.551 s
+2026-12-22T23:10:43Z pause pid 283162 at 78.7 C
+2026-12-22T23:10:45Z resume pid 283162 at 66.6 C after 2.066 s
+2026-12-22T23:10:57Z pause pid 283162 at 78.2 C
+2026-12-22T23:11:00Z resume pid 283162 at 67.7 C after 2.587 s
+2026-12-22T23:11:27Z pause pid 283162 at 78.7 C
+2026-12-22T23:11:30Z resume pid 283162 at 67.7 C after 2.581 s
+2026-12-22T23:11:37Z pause pid 283162 at 78.2 C
+2026-12-22T23:11:39Z resume pid 283162 at 67.7 C after 1.550 s
+2026-12-22T23:11:48Z pause pid 283162 at 78.2 C
+2026-12-22T23:11:50Z resume pid 283162 at 67.7 C after 2.065 s
+2026-12-22T23:12:06Z pause pid 283162 at 78.7 C
+2026-12-22T23:12:08Z resume pid 283162 at 67.2 C after 2.066 s
+2026-12-22T23:12:26Z pause pid 283162 at 78.2 C
+2026-12-22T23:12:28Z resume pid 283162 at 66.6 C after 2.581 s
+2026-12-22T23:12:39Z pause pid 283162 at 78.2 C
+2026-12-22T23:12:42Z resume pid 283162 at 67.2 C after 2.066 s
+2026-12-22T23:12:56Z pause pid 283162 at 78.2 C
+2026-12-22T23:12:58Z resume pid 283162 at 67.7 C after 1.551 s
+2026-12-22T23:13:15Z pause pid 283162 at 78.2 C
+2026-12-22T23:13:18Z resume pid 283162 at 66.1 C after 2.582 s
+2026-12-22T23:13:30Z pause pid 283162 at 78.7 C
+2026-12-22T23:13:31Z resume pid 283162 at 67.7 C after 1.553 s
+2026-12-22T23:13:46Z pause pid 283162 at 78.7 C
+2026-12-22T23:13:49Z resume pid 283162 at 66.6 C after 2.581 s
+2026-12-22T23:14:13Z pause pid 283162 at 78.2 C
+2026-12-22T23:14:15Z resume pid 283162 at 67.2 C after 2.066 s
+2026-12-22T23:14:28Z pause pid 283162 at 78.2 C
+2026-12-22T23:14:30Z resume pid 283162 at 67.2 C after 2.066 s
+2026-12-22T23:14:58Z pause pid 283162 at 78.2 C
+2026-12-22T23:15:00Z resume pid 283162 at 67.2 C after 2.066 s
+2026-12-22T23:15:08Z pause pid 283162 at 78.7 C
+2026-12-22T23:15:10Z resume pid 283162 at 67.2 C after 2.072 s
+2026-12-22T23:15:30Z pause pid 283162 at 78.2 C
+2026-12-22T23:15:33Z resume pid 283162 at 67.7 C after 2.066 s
+2026-12-22T23:15:46Z pause pid 283162 at 78.2 C
+2026-12-22T23:15:47Z resume pid 283162 at 67.7 C after 1.035 s
+2026-12-22T23:15:58Z pause pid 283162 at 78.2 C
+2026-12-22T23:16:00Z resume pid 283162 at 67.7 C after 2.068 s
+2026-12-22T23:16:23Z pause pid 283162 at 78.2 C
+2026-12-22T23:16:25Z resume pid 283162 at 67.2 C after 2.069 s
+2026-12-22T23:16:42Z pause pid 283162 at 78.2 C
+2026-12-22T23:16:43Z resume pid 283162 at 66.1 C after 1.551 s
+2026-12-22T23:16:52Z pause pid 283162 at 79.3 C
+2026-12-22T23:16:54Z resume pid 283162 at 66.1 C after 2.067 s
+2026-12-22T23:17:40Z pause pid 283162 at 78.2 C
+2026-12-22T23:17:42Z resume pid 283162 at 67.2 C after 2.067 s
+2026-12-22T23:18:02Z pause pid 283162 at 78.2 C
+2026-12-22T23:18:04Z resume pid 283162 at 67.2 C after 1.551 s
+2026-12-22T23:18:27Z pause pid 283162 at 78.2 C
+2026-12-22T23:18:28Z resume pid 283162 at 67.7 C after 1.554 s
+2026-12-22T23:19:12Z pause pid 283162 at 79.3 C
+2026-12-22T23:19:14Z resume pid 283162 at 66.6 C after 2.067 s
+2026-12-22T23:19:59Z pause pid 283162 at 78.2 C
+2026-12-22T23:20:02Z resume pid 283162 at 67.2 C after 2.586 s
+2026-12-22T23:20:45Z pause pid 283162 at 78.2 C
+2026-12-22T23:20:47Z resume pid 283162 at 67.2 C after 2.066 s
+2026-12-22T23:20:57Z pause pid 283162 at 78.2 C
+2026-12-22T23:20:59Z resume pid 283162 at 67.2 C after 1.551 s
+2026-12-22T23:21:32Z pause pid 283162 at 78.7 C
+2026-12-22T23:21:34Z resume pid 283162 at 67.7 C after 1.552 s
+2026-12-22T23:21:45Z pause pid 283162 at 78.2 C
+2026-12-22T23:21:46Z resume pid 283162 at 67.7 C after 1.552 s
+2026-12-22T23:21:55Z pause pid 283162 at 78.2 C
+2026-12-22T23:21:58Z resume pid 283162 at 66.6 C after 2.584 s
+2026-12-22T23:22:12Z pause pid 283162 at 78.2 C
+2026-12-22T23:22:15Z resume pid 283162 at 66.1 C after 2.586 s
+2026-12-22T23:22:32Z pause pid 283162 at 79.3 C
+2026-12-22T23:22:33Z resume pid 283162 at 67.7 C after 1.552 s
+2026-12-22T23:22:44Z pause pid 283162 at 78.2 C
+2026-12-22T23:22:46Z resume pid 283162 at 67.2 C after 2.071 s
+2026-12-22T23:22:57Z pause pid 283162 at 78.2 C
+2026-12-22T23:23:00Z resume pid 283162 at 66.1 C after 2.583 s
+2026-12-22T23:23:22Z pause pid 283162 at 78.2 C
+2026-12-22T23:23:24Z resume pid 283162 at 67.7 C after 1.551 s
+2026-12-22T23:23:32Z pause pid 283162 at 78.2 C
+2026-12-22T23:23:33Z resume pid 283162 at 67.2 C after 1.555 s
+2026-12-22T23:23:41Z pause pid 283162 at 78.2 C
+2026-12-22T23:23:44Z resume pid 283162 at 67.2 C after 2.068 s
+2026-12-22T23:23:54Z pause pid 283162 at 78.2 C
+2026-12-22T23:23:55Z resume pid 283162 at 67.7 C after 1.555 s
+2026-12-22T23:24:11Z pause pid 283162 at 78.2 C
+2026-12-22T23:24:13Z resume pid 283162 at 67.7 C after 2.068 s
+2026-12-22T23:24:25Z pause pid 283162 at 78.7 C
+2026-12-22T23:24:26Z resume pid 283162 at 67.7 C after 1.552 s
+2026-12-22T23:24:32Z pause pid 283162 at 78.2 C
+2026-12-22T23:24:34Z resume pid 283162 at 67.7 C after 2.067 s
+2026-12-22T23:24:44Z pause pid 283162 at 78.2 C
+2026-12-22T23:24:45Z resume pid 283162 at 67.7 C after 1.552 s
+2026-12-22T23:25:05Z pause pid 283162 at 78.2 C
+2026-12-22T23:25:07Z resume pid 283162 at 67.7 C after 1.551 s
+2026-12-22T23:25:14Z pause pid 283162 at 78.2 C
+2026-12-22T23:25:17Z resume pid 283162 at 66.6 C after 2.585 s
+2026-12-22T23:25:23Z pause pid 283162 at 78.2 C
+2026-12-22T23:25:25Z resume pid 283162 at 67.7 C after 2.069 s
+2026-12-22T23:25:42Z pause pid 283162 at 78.2 C
+2026-12-22T23:25:45Z resume pid 283162 at 67.2 C after 2.586 s
+2026-12-22T23:25:59Z pause pid 283162 at 78.2 C
+2026-12-22T23:26:00Z resume pid 283162 at 67.7 C after 1.555 s
+2026-12-22T23:26:09Z pause pid 283162 at 78.7 C
+2026-12-22T23:26:11Z resume pid 283162 at 67.2 C after 2.067 s
+2026-12-22T23:26:20Z pause pid 283162 at 78.7 C
+2026-12-22T23:26:22Z resume pid 283162 at 67.2 C after 2.072 s
+2026-12-22T23:26:36Z pause pid 283162 at 78.7 C
+2026-12-22T23:26:38Z resume pid 283162 at 67.2 C after 2.068 s
+2026-12-22T23:26:57Z pause pid 283162 at 78.2 C
+2026-12-22T23:26:59Z resume pid 283162 at 67.2 C after 2.067 s
+2026-12-22T23:27:08Z pause pid 283162 at 78.2 C
+2026-12-22T23:27:10Z resume pid 283162 at 67.7 C after 2.072 s
+2026-12-22T23:27:24Z pause pid 283162 at 78.2 C
+2026-12-22T23:27:26Z resume pid 283162 at 67.7 C after 2.067 s
+2026-12-22T23:27:33Z pause pid 283162 at 78.2 C
+2026-12-22T23:27:35Z resume pid 283162 at 66.6 C after 2.072 s
+2026-12-22T23:27:46Z pause pid 283162 at 78.2 C
+2026-12-22T23:27:47Z resume pid 283162 at 67.7 C after 1.551 s
+2026-12-22T23:27:56Z pause pid 283162 at 78.7 C
+2026-12-22T23:28:00Z resume pid 283162 at 67.7 C after 3.098 s
+2026-12-22T23:28:10Z pause pid 283162 at 78.7 C
+2026-12-22T23:28:12Z resume pid 283162 at 67.2 C after 1.556 s
+2026-12-22T23:28:24Z pause pid 283162 at 78.2 C
+2026-12-22T23:28:27Z resume pid 283162 at 67.7 C after 2.589 s
+2026-12-22T23:28:48Z pause pid 283162 at 78.2 C
+2026-12-22T23:28:51Z resume pid 283162 at 66.6 C after 3.099 s
+2026-12-22T23:29:03Z pause pid 283162 at 78.2 C
+2026-12-22T23:29:05Z resume pid 283162 at 67.7 C after 2.067 s
+2026-12-22T23:29:16Z pause pid 283162 at 78.2 C
+2026-12-22T23:29:18Z resume pid 283162 at 67.2 C after 2.068 s
+2026-12-22T23:29:38Z pause pid 283162 at 78.7 C
+2026-12-22T23:29:41Z resume pid 283162 at 67.2 C after 2.067 s
+2026-12-22T23:29:50Z pause pid 283162 at 78.7 C
+2026-12-22T23:29:53Z resume pid 283162 at 67.7 C after 2.583 s
+2026-12-22T23:30:08Z pause pid 283162 at 78.2 C
+2026-12-22T23:30:10Z resume pid 283162 at 67.7 C after 2.584 s
+2026-12-22T23:30:16Z pause pid 283162 at 78.2 C
+2026-12-22T23:30:18Z resume pid 283162 at 67.2 C after 2.068 s
+2026-12-22T23:30:31Z pause pid 283162 at 78.2 C
+2026-12-22T23:30:33Z resume pid 283162 at 66.6 C after 2.583 s
+2026-12-22T23:30:40Z pause pid 283162 at 78.2 C
+2026-12-22T23:30:42Z resume pid 283162 at 67.7 C after 2.583 s
+2026-12-22T23:30:50Z pause pid 283162 at 78.2 C
+2026-12-22T23:30:53Z resume pid 283162 at 66.6 C after 2.584 s
+2026-12-22T23:31:06Z pause pid 283162 at 78.2 C
+2026-12-22T23:31:08Z resume pid 283162 at 66.6 C after 2.067 s
+2026-12-22T23:31:26Z pause pid 283162 at 78.2 C
+2026-12-22T23:31:28Z resume pid 283162 at 67.7 C after 2.067 s
+2026-12-22T23:31:38Z pause pid 283162 at 78.2 C
+2026-12-22T23:31:41Z resume pid 283162 at 66.6 C after 3.102 s
+2026-12-22T23:31:49Z pause pid 283162 at 78.2 C
+2026-12-22T23:31:51Z resume pid 283162 at 66.6 C after 2.069 s
+2026-12-22T23:32:01Z pause pid 283162 at 78.2 C
+2026-12-22T23:32:02Z resume pid 283162 at 67.7 C after 1.553 s
+2026-12-22T23:32:19Z pause pid 283162 at 78.7 C
+2026-12-22T23:32:20Z resume pid 283162 at 67.7 C after 1.552 s
+2026-12-22T23:32:25Z pause pid 283162 at 78.2 C
+2026-12-22T23:32:27Z resume pid 283162 at 67.7 C after 2.072 s
+2026-12-22T23:32:33Z pause pid 283162 at 78.2 C
+2026-12-22T23:32:36Z resume pid 283162 at 67.2 C after 2.583 s
+2026-12-22T23:32:48Z pause pid 283162 at 78.2 C
+2026-12-22T23:32:50Z resume pid 283162 at 67.2 C after 2.067 s
+2026-12-22T23:33:03Z pause pid 283162 at 78.2 C
+2026-12-22T23:33:05Z resume pid 283162 at 67.2 C after 2.070 s
+2026-12-22T23:33:23Z pause pid 283162 at 78.7 C
+2026-12-22T23:33:25Z resume pid 283162 at 66.6 C after 2.583 s
+2026-12-22T23:33:35Z pause pid 283162 at 78.7 C
+2026-12-22T23:33:38Z resume pid 283162 at 67.2 C after 2.583 s
+2026-12-22T23:33:53Z pause pid 283162 at 78.2 C
+2026-12-22T23:33:55Z resume pid 283162 at 67.2 C after 2.067 s
+2026-12-22T23:34:08Z pause pid 283162 at 78.2 C
+2026-12-22T23:34:10Z resume pid 283162 at 67.2 C after 2.071 s
+2026-12-22T23:34:20Z pause pid 283162 at 78.7 C
+2026-12-22T23:34:22Z resume pid 283162 at 67.2 C after 2.067 s
+2026-12-22T23:34:31Z pause pid 283162 at 78.2 C
+2026-12-22T23:34:33Z resume pid 283162 at 66.6 C after 2.584 s
+2026-12-22T23:34:46Z pause pid 283162 at 79.8 C
+2026-12-22T23:34:48Z resume pid 283162 at 66.6 C after 2.067 s
+2026-12-22T23:35:03Z pause pid 283162 at 78.2 C
+2026-12-22T23:35:05Z resume pid 283162 at 67.2 C after 2.073 s
+2026-12-22T23:35:10Z pause pid 283162 at 78.7 C
+2026-12-22T23:35:13Z resume pid 283162 at 66.6 C after 2.584 s
+2026-12-22T23:35:22Z pause pid 283162 at 78.2 C
+2026-12-22T23:35:23Z resume pid 283162 at 67.7 C after 1.552 s
+2026-12-22T23:35:38Z pause pid 283162 at 78.2 C
+2026-12-22T23:35:40Z resume pid 283162 at 67.7 C after 2.590 s
+2026-12-22T23:35:46Z pause pid 283162 at 78.2 C
+2026-12-22T23:35:49Z resume pid 283162 at 67.2 C after 2.595 s
+2026-12-22T23:36:02Z pause pid 283162 at 78.2 C
+2026-12-22T23:36:05Z resume pid 283162 at 66.1 C after 3.100 s
+2026-12-22T23:36:11Z pause pid 283162 at 78.2 C
+2026-12-22T23:36:14Z resume pid 283162 at 67.7 C after 2.583 s
+2026-12-22T23:36:20Z pause pid 283162 at 78.2 C
+2026-12-22T23:36:22Z resume pid 283162 at 67.2 C after 2.071 s
+2026-12-22T23:36:31Z pause pid 283162 at 78.2 C
+2026-12-22T23:36:33Z resume pid 283162 at 67.7 C after 2.068 s
+2026-12-22T23:36:40Z pause pid 283162 at 78.2 C
+2026-12-22T23:36:41Z resume pid 283162 at 67.7 C after 1.037 s
+2026-12-22T23:36:47Z pause pid 283162 at 78.7 C
+2026-12-22T23:36:50Z resume pid 283162 at 67.2 C after 2.584 s
+2026-12-22T23:37:03Z pause pid 283162 at 78.2 C
+2026-12-22T23:37:06Z resume pid 283162 at 67.7 C after 2.074 s
+2026-12-22T23:37:12Z pause pid 283162 at 78.2 C
+2026-12-22T23:37:13Z resume pid 283162 at 66.6 C after 1.552 s
+2026-12-22T23:37:21Z pause pid 283162 at 78.7 C
+2026-12-22T23:37:24Z resume pid 283162 at 66.6 C after 2.584 s
+2026-12-22T23:37:30Z pause pid 283162 at 78.2 C
+2026-12-22T23:37:33Z resume pid 283162 at 67.7 C after 2.584 s
+2026-12-22T23:37:44Z pause pid 283162 at 78.2 C
+2026-12-22T23:37:45Z resume pid 283162 at 67.7 C after 1.552 s
+2026-12-22T23:37:57Z pause pid 283162 at 78.2 C
+2026-12-22T23:37:59Z resume pid 283162 at 67.2 C after 2.068 s
+2026-12-22T23:38:07Z pause pid 283162 at 78.2 C
+2026-12-22T23:38:08Z resume pid 283162 at 67.7 C after 1.036 s
+2026-12-22T23:38:15Z pause pid 283162 at 78.2 C
+2026-12-22T23:38:18Z resume pid 283162 at 67.2 C after 2.586 s
+2026-12-22T23:38:25Z pause pid 283162 at 78.2 C
+2026-12-22T23:38:27Z resume pid 283162 at 66.6 C after 2.069 s
+2026-12-22T23:38:35Z pause pid 283162 at 78.2 C
+2026-12-22T23:38:37Z resume pid 283162 at 67.2 C after 2.071 s
+2026-12-22T23:38:53Z pause pid 283162 at 78.2 C
+2026-12-22T23:38:55Z resume pid 283162 at 67.7 C after 2.069 s
+2026-12-22T23:39:01Z pause pid 283162 at 78.2 C
+2026-12-22T23:39:03Z resume pid 283162 at 67.2 C after 2.068 s
+2026-12-22T23:39:09Z pause pid 283162 at 78.2 C
+2026-12-22T23:39:11Z resume pid 283162 at 67.7 C after 2.069 s
+2026-12-22T23:39:29Z pause pid 283162 at 78.7 C
+2026-12-22T23:39:32Z resume pid 283162 at 67.2 C after 2.588 s
+2026-12-22T23:39:47Z pause pid 283162 at 78.2 C
+2026-12-22T23:39:50Z resume pid 283162 at 67.7 C after 2.587 s
+2026-12-22T23:39:59Z pause pid 283162 at 78.2 C
+2026-12-22T23:40:02Z resume pid 283162 at 67.2 C after 2.584 s
+2026-12-22T23:40:08Z pause pid 283162 at 78.7 C
+2026-12-22T23:40:10Z resume pid 283162 at 67.2 C after 2.071 s
+2026-12-22T23:40:17Z pause pid 283162 at 78.2 C
+2026-12-22T23:40:19Z resume pid 283162 at 67.7 C after 2.075 s
+2026-12-22T23:40:29Z pause pid 283162 at 78.2 C
+2026-12-22T23:40:30Z resume pid 283162 at 67.7 C after 1.553 s
+2026-12-22T23:40:47Z pause pid 283162 at 78.2 C
+2026-12-22T23:40:49Z resume pid 283162 at 67.2 C after 2.069 s
+2026-12-22T23:40:55Z pause pid 283162 at 78.2 C
+2026-12-22T23:40:57Z resume pid 283162 at 66.6 C after 2.587 s
+2026-12-22T23:41:11Z pause pid 283162 at 78.7 C
+2026-12-22T23:41:13Z resume pid 283162 at 67.7 C after 2.068 s
+2026-12-22T23:41:20Z pause pid 283162 at 78.2 C
+2026-12-22T23:41:22Z resume pid 283162 at 67.2 C after 2.584 s
+2026-12-22T23:41:27Z pause pid 283162 at 78.7 C
+2026-12-22T23:41:28Z resume pid 283162 at 67.7 C after 1.553 s
+2026-12-22T23:41:47Z pause pid 283162 at 78.2 C
+2026-12-22T23:41:49Z resume pid 283162 at 67.2 C after 2.067 s
+2026-12-22T23:42:01Z pause pid 283162 at 78.2 C
+2026-12-22T23:42:04Z resume pid 283162 at 67.2 C after 2.584 s
+2026-12-22T23:42:15Z pause pid 283162 at 78.7 C
+2026-12-22T23:42:17Z resume pid 283162 at 67.7 C after 2.069 s
+2026-12-22T23:42:32Z pause pid 283162 at 78.2 C
+2026-12-22T23:42:34Z resume pid 283162 at 67.2 C after 2.073 s
+2026-12-22T23:42:41Z pause pid 283162 at 78.7 C
+2026-12-22T23:42:43Z resume pid 283162 at 66.6 C after 2.069 s
+2026-12-22T23:42:54Z pause pid 283162 at 78.2 C
+2026-12-22T23:42:56Z resume pid 283162 at 67.7 C after 2.073 s
+2026-12-22T23:43:04Z pause pid 283162 at 78.2 C
+2026-12-22T23:43:06Z resume pid 283162 at 67.2 C after 2.068 s
+2026-12-22T23:43:31Z pause pid 283162 at 78.2 C
+2026-12-22T23:43:32Z resume pid 283162 at 67.7 C after 1.557 s
+2026-12-22T23:43:37Z pause pid 283162 at 78.2 C
+2026-12-22T23:43:39Z resume pid 283162 at 67.2 C after 2.069 s
+2026-12-22T23:43:46Z pause pid 283162 at 78.2 C
+2026-12-22T23:43:48Z resume pid 283162 at 67.7 C after 1.552 s
+2026-12-22T23:43:53Z pause pid 283162 at 78.2 C
+2026-12-22T23:43:55Z resume pid 283162 at 67.7 C after 2.069 s
+2026-12-22T23:44:09Z pause pid 283162 at 78.2 C
+2026-12-22T23:44:11Z resume pid 283162 at 67.2 C after 1.554 s
+2026-12-22T23:44:28Z pause pid 283162 at 78.2 C
+2026-12-22T23:44:29Z resume pid 283162 at 67.7 C after 1.553 s
+2026-12-22T23:44:37Z pause pid 283162 at 78.2 C
+2026-12-22T23:44:39Z resume pid 283162 at 67.7 C after 2.068 s
+2026-12-22T23:44:43Z pause pid 283162 at 78.2 C
+2026-12-22T23:44:44Z resume pid 283162 at 67.2 C after 1.552 s
+2026-12-22T23:44:50Z pause pid 283162 at 78.7 C
+2026-12-22T23:44:52Z resume pid 283162 at 67.7 C after 1.553 s
+2026-12-22T23:45:03Z pause pid 283162 at 78.2 C
+2026-12-22T23:45:04Z resume pid 283162 at 67.7 C after 1.553 s
+2026-12-22T23:45:19Z pause pid 283162 at 78.2 C
+2026-12-22T23:45:21Z resume pid 283162 at 67.2 C after 2.070 s
+2026-12-22T23:45:28Z pause pid 283162 at 78.7 C
+2026-12-22T23:45:31Z resume pid 283162 at 66.6 C after 2.585 s
+2026-12-22T23:45:40Z pause pid 283162 at 78.2 C
+2026-12-22T23:45:42Z resume pid 283162 at 67.2 C after 2.069 s
+2026-12-22T23:45:46Z pause pid 283162 at 79.3 C
+2026-12-22T23:45:48Z resume pid 283162 at 66.1 C after 2.069 s
+2026-12-22T23:45:59Z pause pid 283162 at 78.2 C
+2026-12-22T23:46:02Z resume pid 283162 at 66.6 C after 2.584 s
+2026-12-22T23:46:17Z pause pid 283162 at 78.2 C
+2026-12-22T23:46:19Z resume pid 283162 at 67.7 C after 2.073 s
+2026-12-22T23:46:30Z pause pid 283162 at 78.2 C
+2026-12-22T23:46:32Z resume pid 283162 at 67.7 C after 1.552 s
+2026-12-22T23:46:38Z pause pid 283162 at 78.2 C
+2026-12-22T23:46:40Z resume pid 283162 at 67.2 C after 2.069 s
+2026-12-22T23:46:49Z pause pid 283162 at 78.2 C
+2026-12-22T23:46:51Z resume pid 283162 at 67.2 C after 2.068 s
+2026-12-22T23:46:58Z pause pid 283162 at 78.2 C
+2026-12-22T23:47:00Z resume pid 283162 at 67.2 C after 2.068 s
+2026-12-22T23:47:11Z pause pid 283162 at 78.2 C
+2026-12-22T23:47:12Z resume pid 283162 at 67.7 C after 1.553 s
+2026-12-22T23:47:20Z pause pid 283162 at 78.7 C
+2026-12-22T23:47:22Z resume pid 283162 at 66.6 C after 2.069 s
+2026-12-22T23:47:30Z pause pid 283162 at 79.3 C
+2026-12-22T23:47:32Z resume pid 283162 at 66.6 C after 2.585 s
+2026-12-22T23:47:48Z pause pid 283162 at 78.7 C
+2026-12-22T23:47:51Z resume pid 283162 at 67.2 C after 2.069 s
+2026-12-22T23:48:07Z pause pid 283162 at 78.2 C
+2026-12-22T23:48:09Z resume pid 283162 at 67.2 C after 2.068 s
+2026-12-22T23:48:15Z pause pid 283162 at 78.2 C
+2026-12-22T23:48:17Z resume pid 283162 at 67.2 C after 2.069 s
+2026-12-22T23:48:24Z pause pid 283162 at 78.2 C
+2026-12-22T23:48:26Z resume pid 283162 at 66.6 C after 2.071 s
+2026-12-22T23:48:30Z pause pid 283162 at 79.3 C
+2026-12-22T23:48:32Z resume pid 283162 at 67.2 C after 2.068 s
+2026-12-22T23:48:45Z pause pid 283162 at 78.7 C
+2026-12-22T23:48:47Z resume pid 283162 at 67.2 C after 2.584 s
+2026-12-22T23:49:02Z pause pid 283162 at 78.2 C
+2026-12-22T23:49:04Z resume pid 283162 at 67.7 C after 2.588 s
+2026-12-22T23:49:10Z pause pid 283162 at 78.2 C
+2026-12-22T23:49:12Z resume pid 283162 at 67.7 C after 1.554 s
+2026-12-22T23:49:17Z pause pid 283162 at 78.2 C
+2026-12-22T23:49:19Z resume pid 283162 at 67.7 C after 2.068 s
+2026-12-22T23:49:24Z pause pid 283162 at 78.2 C
+2026-12-22T23:49:26Z resume pid 283162 at 67.7 C after 2.071 s
+2026-12-22T23:49:39Z pause pid 283162 at 78.2 C
+2026-12-22T23:49:41Z resume pid 283162 at 66.6 C after 1.581 s
+2026-12-22T23:49:48Z pause pid 283162 at 78.7 C
+2026-12-22T23:49:50Z resume pid 283162 at 67.7 C after 2.069 s
+2026-12-22T23:50:02Z pause pid 283162 at 78.2 C
+2026-12-22T23:50:04Z resume pid 283162 at 67.7 C after 2.069 s
+2026-12-22T23:50:07Z pause pid 283162 at 78.2 C
+2026-12-22T23:50:08Z resume pid 283162 at 67.2 C after 1.037 s
+2026-12-22T23:50:16Z pause pid 283162 at 78.2 C
+2026-12-22T23:50:19Z resume pid 283162 at 67.7 C after 2.585 s
+2026-12-22T23:50:34Z pause pid 283162 at 78.2 C
+2026-12-22T23:50:37Z resume pid 283162 at 67.2 C after 3.101 s
+2026-12-22T23:50:54Z pause pid 283162 at 78.2 C
+2026-12-22T23:50:56Z resume pid 283162 at 66.6 C after 2.069 s
+2026-12-22T23:51:07Z pause pid 283162 at 79.8 C
+2026-12-22T23:51:09Z resume pid 283162 at 66.6 C after 2.584 s
+2026-12-22T23:51:15Z pause pid 283162 at 78.2 C
+2026-12-22T23:51:16Z resume pid 283162 at 67.7 C after 1.553 s
+2026-12-22T23:51:32Z pause pid 283162 at 78.2 C
+2026-12-22T23:51:34Z resume pid 283162 at 67.7 C after 2.068 s
+2026-12-22T23:51:54Z pause pid 283162 at 78.2 C
+2026-12-22T23:51:56Z resume pid 283162 at 66.6 C after 2.585 s
+2026-12-22T23:52:06Z pause pid 283162 at 78.2 C
+2026-12-22T23:52:08Z resume pid 283162 at 67.7 C after 1.553 s
+2026-12-22T23:52:22Z pause pid 283162 at 78.2 C
+2026-12-22T23:52:23Z resume pid 283162 at 67.2 C after 1.553 s
+2026-12-22T23:52:31Z pause pid 283162 at 78.2 C
+2026-12-22T23:52:33Z resume pid 283162 at 67.2 C after 1.554 s
+2026-12-22T23:52:49Z pause pid 283162 at 78.2 C
+2026-12-22T23:52:50Z resume pid 283162 at 67.7 C after 1.553 s
+2026-12-22T23:52:54Z pause pid 283162 at 78.7 C
+2026-12-22T23:52:55Z resume pid 283162 at 67.2 C after 1.041 s
+2026-12-22T23:53:06Z pause pid 283162 at 78.2 C
+2026-12-22T23:53:08Z resume pid 283162 at 66.1 C after 2.070 s
+2026-12-22T23:53:20Z pause pid 283162 at 78.2 C
+2026-12-22T23:53:22Z resume pid 283162 at 67.7 C after 2.069 s
+2026-12-22T23:53:42Z pause pid 283162 at 78.2 C
+2026-12-22T23:53:44Z resume pid 283162 at 67.7 C after 1.554 s
+2026-12-22T23:53:49Z pause pid 283162 at 78.2 C
+2026-12-22T23:53:51Z resume pid 283162 at 67.2 C after 1.554 s
+2026-12-22T23:53:57Z pause pid 283162 at 78.2 C
+2026-12-22T23:53:58Z resume pid 283162 at 67.7 C after 1.553 s
+2026-12-22T23:54:09Z pause pid 283162 at 78.2 C
+2026-12-22T23:54:11Z resume pid 283162 at 67.2 C after 2.068 s
+2026-12-22T23:54:32Z pause pid 283162 at 78.2 C
+2026-12-22T23:54:33Z resume pid 283162 at 67.7 C after 1.552 s
+2026-12-22T23:54:40Z pause pid 283162 at 78.7 C
+2026-12-22T23:54:42Z resume pid 283162 at 67.2 C after 2.069 s
+2026-12-22T23:54:48Z pause pid 283162 at 78.2 C
+2026-12-22T23:54:51Z resume pid 283162 at 67.2 C after 2.585 s
+2026-12-22T23:55:05Z pause pid 283162 at 78.2 C
+2026-12-22T23:55:07Z resume pid 283162 at 67.7 C after 1.553 s
+2026-12-22T23:55:25Z pause pid 283162 at 78.7 C
+2026-12-22T23:55:27Z resume pid 283162 at 67.7 C after 1.553 s
+2026-12-22T23:55:33Z pause pid 283162 at 78.2 C
+2026-12-22T23:55:35Z resume pid 283162 at 67.7 C after 1.552 s
+2026-12-22T23:55:46Z pause pid 283162 at 78.2 C
+2026-12-22T23:55:48Z resume pid 283162 at 67.7 C after 2.068 s
+2026-12-22T23:55:57Z pause pid 283162 at 78.2 C
+2026-12-22T23:55:59Z resume pid 283162 at 67.7 C after 1.553 s
+2026-12-22T23:56:14Z pause pid 283162 at 78.2 C
+2026-12-22T23:56:15Z resume pid 283162 at 67.7 C after 1.043 s
+2026-12-22T23:56:21Z pause pid 283162 at 78.2 C
+2026-12-22T23:56:23Z resume pid 283162 at 67.2 C after 2.069 s
+2026-12-22T23:56:34Z pause pid 283162 at 78.2 C
+2026-12-22T23:56:37Z resume pid 283162 at 67.2 C after 2.584 s
+2026-12-22T23:56:44Z pause pid 283162 at 78.2 C
+2026-12-22T23:56:46Z resume pid 283162 at 66.1 C after 2.075 s
+2026-12-22T23:56:59Z pause pid 283162 at 78.2 C
+2026-12-22T23:57:01Z resume pid 283162 at 67.7 C after 1.587 s
+2026-12-22T23:57:13Z pause pid 283162 at 78.2 C
+2026-12-22T23:57:15Z resume pid 283162 at 67.7 C after 1.554 s
+2026-12-22T23:57:24Z pause pid 283162 at 78.2 C
+2026-12-22T23:57:26Z resume pid 283162 at 67.2 C after 2.069 s
+2026-12-22T23:57:34Z pause pid 283162 at 78.2 C
+2026-12-22T23:57:36Z resume pid 283162 at 67.2 C after 2.069 s
+2026-12-22T23:57:46Z pause pid 283162 at 78.2 C
+2026-12-22T23:57:48Z resume pid 283162 at 66.6 C after 2.072 s
+2026-12-22T23:58:11Z pause pid 283162 at 78.2 C
+2026-12-22T23:58:13Z resume pid 283162 at 67.2 C after 2.068 s
+2026-12-22T23:58:21Z pause pid 283162 at 78.2 C
+2026-12-22T23:58:23Z resume pid 283162 at 67.7 C after 2.071 s
+2026-12-22T23:58:30Z pause pid 283162 at 78.7 C
+2026-12-22T23:58:32Z resume pid 283162 at 66.6 C after 1.556 s
+2026-12-22T23:58:39Z pause pid 283162 at 78.7 C
+2026-12-22T23:58:41Z resume pid 283162 at 67.2 C after 1.553 s
+2026-12-22T23:59:00Z pause pid 283162 at 78.2 C
+2026-12-22T23:59:03Z resume pid 283162 at 65.5 C after 2.073 s
+2026-12-22T23:59:14Z pause pid 283162 at 78.2 C
+2026-12-22T23:59:16Z resume pid 283162 at 67.7 C after 1.557 s
+2026-12-22T23:59:34Z pause pid 283162 at 78.2 C
+2026-12-22T23:59:36Z resume pid 283162 at 67.7 C after 2.069 s
+2026-12-22T23:59:54Z pause pid 283162 at 78.2 C
+2026-12-22T23:59:55Z resume pid 283162 at 67.7 C after 1.552 s
+2026-12-23T00:00:00Z pause pid 283162 at 78.7 C
+2026-12-23T00:00:02Z resume pid 283162 at 67.7 C after 1.553 s
+2026-12-23T00:00:09Z pause pid 283162 at 78.2 C
+2026-12-23T00:00:11Z resume pid 283162 at 67.7 C after 1.552 s
+2026-12-23T00:00:25Z pause pid 283162 at 78.7 C
+2026-12-23T00:00:26Z resume pid 283162 at 67.7 C after 1.552 s
+2026-12-23T00:00:49Z pause pid 283162 at 78.2 C
+2026-12-23T00:00:51Z resume pid 283162 at 67.7 C after 1.552 s
+2026-12-23T00:00:59Z pause pid 283162 at 78.2 C
+2026-12-23T00:01:01Z resume pid 283162 at 67.2 C after 2.070 s
+2026-12-23T00:01:18Z pause pid 283162 at 78.2 C
+2026-12-23T00:01:21Z resume pid 283162 at 66.6 C after 3.100 s
+2026-12-23T00:01:45Z pause pid 283162 at 78.2 C
+2026-12-23T00:01:47Z resume pid 283162 at 67.7 C after 2.074 s
+2026-12-23T00:01:53Z pause pid 283162 at 78.2 C
+2026-12-23T00:01:55Z resume pid 283162 at 67.2 C after 2.071 s
+2026-12-23T00:02:24Z pause pid 283162 at 78.2 C
+2026-12-23T00:02:26Z resume pid 283162 at 67.2 C after 1.554 s
+2026-12-23T00:02:35Z pause pid 283162 at 78.2 C
+2026-12-23T00:02:38Z resume pid 283162 at 66.6 C after 2.591 s
+2026-12-23T00:02:50Z pause pid 283162 at 78.7 C
+2026-12-23T00:02:52Z resume pid 283162 at 67.2 C after 2.069 s
+2026-12-23T00:03:03Z pause pid 283162 at 78.2 C
+2026-12-23T00:03:05Z resume pid 283162 at 67.2 C after 1.554 s
+2026-12-23T00:03:25Z pause pid 283162 at 78.2 C
+2026-12-23T00:03:27Z resume pid 283162 at 66.6 C after 2.070 s
+2026-12-23T00:03:35Z pause pid 283162 at 79.3 C
+2026-12-23T00:03:37Z resume pid 283162 at 67.7 C after 1.553 s
+2026-12-23T00:03:53Z pause pid 283162 at 78.2 C
+2026-12-23T00:03:55Z resume pid 283162 at 67.7 C after 1.554 s
+2026-12-23T00:04:08Z pause pid 283162 at 78.7 C
+2026-12-23T00:04:09Z resume pid 283162 at 67.2 C after 1.553 s
+2026-12-23T00:04:19Z pause pid 283162 at 78.2 C
+2026-12-23T00:04:20Z resume pid 283162 at 67.7 C after 1.553 s
+2026-12-23T00:04:26Z pause pid 283162 at 78.2 C
+2026-12-23T00:04:28Z resume pid 283162 at 67.7 C after 1.553 s
+2026-12-23T00:04:35Z pause pid 283162 at 78.2 C
+2026-12-23T00:04:37Z resume pid 283162 at 67.7 C after 2.069 s
+2026-12-23T00:04:49Z pause pid 283162 at 78.2 C
+2026-12-23T00:04:51Z resume pid 283162 at 66.1 C after 2.586 s
+2026-12-23T00:05:09Z pause pid 283162 at 78.2 C
+2026-12-23T00:05:11Z resume pid 283162 at 67.2 C after 2.076 s
+2026-12-23T00:05:19Z pause pid 283162 at 78.2 C
+2026-12-23T00:05:21Z resume pid 283162 at 65.5 C after 2.094 s
+2026-12-23T00:05:29Z pause pid 283162 at 79.3 C
+2026-12-23T00:05:32Z resume pid 283162 at 67.7 C after 2.075 s
+2026-12-23T00:05:47Z pause pid 283162 at 79.8 C
+2026-12-23T00:05:49Z resume pid 283162 at 67.7 C after 2.068 s
+2026-12-23T00:06:03Z pause pid 283162 at 78.2 C
+2026-12-23T00:06:05Z resume pid 283162 at 67.7 C after 2.585 s
+2026-12-23T00:06:13Z pause pid 283162 at 78.2 C
+2026-12-23T00:06:15Z resume pid 283162 at 67.7 C after 2.070 s
+2026-12-23T00:06:23Z pause pid 283162 at 79.8 C
+2026-12-23T00:06:25Z resume pid 283162 at 67.2 C after 2.069 s
+2026-12-23T00:06:35Z pause pid 283162 at 78.2 C
+2026-12-23T00:06:38Z resume pid 283162 at 67.7 C after 2.585 s
+2026-12-23T00:06:56Z pause pid 283162 at 78.2 C
+2026-12-23T00:06:58Z resume pid 283162 at 67.7 C after 1.553 s
+2026-12-23T00:07:02Z pause pid 283162 at 78.2 C
+2026-12-23T00:07:05Z resume pid 283162 at 66.6 C after 2.591 s
+2026-12-23T00:07:12Z pause pid 283162 at 78.7 C
+2026-12-23T00:07:13Z resume pid 283162 at 67.7 C after 1.553 s
+2026-12-23T00:07:18Z pause pid 283162 at 78.2 C
+2026-12-23T00:07:20Z resume pid 283162 at 67.2 C after 2.070 s
+2026-12-23T00:07:34Z pause pid 283162 at 78.2 C
+2026-12-23T00:07:37Z resume pid 283162 at 66.6 C after 2.588 s
+2026-12-23T00:07:53Z pause pid 283162 at 78.2 C
+2026-12-23T00:07:55Z resume pid 283162 at 66.6 C after 2.069 s
+2026-12-23T00:08:06Z pause pid 283162 at 78.2 C
+2026-12-23T00:08:08Z resume pid 283162 at 66.6 C after 2.069 s
+2026-12-23T00:08:24Z pause pid 283162 at 78.7 C
+2026-12-23T00:08:26Z resume pid 283162 at 67.7 C after 1.553 s
+2026-12-23T00:08:45Z pause pid 283162 at 78.2 C
+2026-12-23T00:08:48Z resume pid 283162 at 67.2 C after 2.586 s
+2026-12-23T00:08:55Z pause pid 283162 at 78.2 C
+2026-12-23T00:08:58Z resume pid 283162 at 67.7 C after 2.587 s
+2026-12-23T00:09:10Z pause pid 283162 at 78.7 C
+2026-12-23T00:09:12Z resume pid 283162 at 67.2 C after 2.586 s
+2026-12-23T00:09:39Z pause pid 283162 at 78.2 C
+2026-12-23T00:09:41Z resume pid 283162 at 67.7 C after 1.557 s
+2026-12-23T00:09:49Z pause pid 283162 at 78.2 C
+2026-12-23T00:09:50Z resume pid 283162 at 67.7 C after 1.553 s
+2026-12-23T00:09:55Z pause pid 283162 at 78.2 C
+2026-12-23T00:09:56Z resume pid 283162 at 67.7 C after 1.554 s
+2026-12-23T00:10:00Z pause pid 283162 at 78.2 C
+2026-12-23T00:10:03Z resume pid 283162 at 67.2 C after 2.585 s
+2026-12-23T00:10:13Z pause pid 283162 at 78.2 C
+2026-12-23T00:10:14Z resume pid 283162 at 67.7 C after 1.554 s
+2026-12-23T00:10:18Z pause pid 283162 at 78.2 C
+2026-12-23T00:10:20Z resume pid 283162 at 66.6 C after 2.069 s
+2026-12-23T00:10:34Z pause pid 283162 at 78.2 C
+2026-12-23T00:10:37Z resume pid 283162 at 67.7 C after 2.585 s
+2026-12-23T00:10:43Z pause pid 283162 at 78.2 C
+2026-12-23T00:10:46Z resume pid 283162 at 66.6 C after 3.107 s
+2026-12-23T00:10:56Z pause pid 283162 at 78.2 C
+2026-12-23T00:10:58Z resume pid 283162 at 67.2 C after 1.554 s
+2026-12-23T00:11:10Z pause pid 283162 at 78.7 C
+2026-12-23T00:11:12Z resume pid 283162 at 67.7 C after 2.070 s
+2026-12-23T00:11:33Z pause pid 283162 at 78.2 C
+2026-12-23T00:11:35Z resume pid 283162 at 66.1 C after 2.586 s
+2026-12-23T00:11:41Z pause pid 283162 at 78.2 C
+2026-12-23T00:11:43Z resume pid 283162 at 67.7 C after 2.070 s
+2026-12-23T00:11:50Z pause pid 283162 at 78.2 C
+2026-12-23T00:11:52Z resume pid 283162 at 67.7 C after 2.070 s
+2026-12-23T00:11:57Z pause pid 283162 at 78.2 C
+2026-12-23T00:11:58Z resume pid 283162 at 67.7 C after 1.037 s
+2026-12-23T00:12:05Z pause pid 283162 at 78.7 C
+2026-12-23T00:12:06Z resume pid 283162 at 67.2 C after 1.554 s
+2026-12-23T00:12:13Z pause pid 283162 at 78.2 C
+2026-12-23T00:12:15Z resume pid 283162 at 67.7 C after 2.069 s
+2026-12-23T00:12:33Z pause pid 283162 at 78.2 C
+2026-12-23T00:12:36Z resume pid 283162 at 66.6 C after 3.102 s
+2026-12-23T00:12:42Z pause pid 283162 at 78.2 C
+2026-12-23T00:12:45Z resume pid 283162 at 67.2 C after 2.070 s
+2026-12-23T00:12:51Z pause pid 283162 at 79.3 C
+2026-12-23T00:12:53Z resume pid 283162 at 67.2 C after 2.070 s
+2026-12-23T00:13:04Z pause pid 283162 at 78.7 C
+2026-12-23T00:13:06Z resume pid 283162 at 67.7 C after 2.070 s
+2026-12-23T00:13:10Z pause pid 283162 at 78.2 C
+2026-12-23T00:13:12Z resume pid 283162 at 67.7 C after 1.554 s
+2026-12-23T00:13:25Z pause pid 283162 at 78.2 C
+2026-12-23T00:13:27Z resume pid 283162 at 67.7 C after 2.070 s
+2026-12-23T00:13:35Z pause pid 283162 at 78.2 C
+2026-12-23T00:13:38Z resume pid 283162 at 67.7 C after 2.585 s
+2026-12-23T00:13:42Z pause pid 283162 at 78.2 C
+2026-12-23T00:13:44Z resume pid 283162 at 66.6 C after 2.586 s
+2026-12-23T00:13:51Z pause pid 283162 at 78.7 C
+2026-12-23T00:13:52Z resume pid 283162 at 67.2 C after 1.553 s
+2026-12-23T00:14:03Z pause pid 283162 at 78.2 C
+2026-12-23T00:14:05Z resume pid 283162 at 66.6 C after 2.585 s
+2026-12-23T00:14:26Z pause pid 283162 at 78.7 C
+2026-12-23T00:14:28Z resume pid 283162 at 67.2 C after 2.586 s
+2026-12-23T00:14:34Z pause pid 283162 at 78.2 C
+2026-12-23T00:14:37Z resume pid 283162 at 66.6 C after 2.585 s
+2026-12-23T00:14:45Z pause pid 283162 at 78.2 C
+2026-12-23T00:14:47Z resume pid 283162 at 67.2 C after 2.072 s
+2026-12-23T00:14:58Z pause pid 283162 at 78.2 C
+2026-12-23T00:15:00Z resume pid 283162 at 67.2 C after 2.070 s
+2026-12-23T00:15:06Z pause pid 283162 at 78.2 C
+2026-12-23T00:15:07Z resume pid 283162 at 67.2 C after 1.553 s
+2026-12-23T00:15:18Z pause pid 283162 at 78.2 C
+2026-12-23T00:15:20Z resume pid 283162 at 66.6 C after 2.069 s
+2026-12-23T00:15:27Z pause pid 283162 at 78.2 C
+2026-12-23T00:15:29Z resume pid 283162 at 67.7 C after 1.557 s
+2026-12-23T00:15:33Z pause pid 283162 at 78.7 C
+2026-12-23T00:15:35Z resume pid 283162 at 67.2 C after 1.560 s
+2026-12-23T00:15:40Z pause pid 283162 at 78.7 C
+2026-12-23T00:15:42Z resume pid 283162 at 67.2 C after 2.069 s
+2026-12-23T00:15:54Z pause pid 283162 at 78.2 C
+2026-12-23T00:15:56Z resume pid 283162 at 67.2 C after 2.068 s
+2026-12-23T00:16:02Z pause pid 283162 at 78.2 C
+2026-12-23T00:16:05Z resume pid 283162 at 67.2 C after 2.594 s
+2026-12-23T00:16:25Z pause pid 283162 at 78.7 C
+2026-12-23T00:16:27Z resume pid 283162 at 67.7 C after 2.586 s
+2026-12-23T00:16:34Z pause pid 283162 at 78.7 C
+2026-12-23T00:16:37Z resume pid 283162 at 66.6 C after 2.586 s
+2026-12-23T00:16:52Z pause pid 283162 at 78.2 C
+2026-12-23T00:16:54Z resume pid 283162 at 67.7 C after 2.074 s
+2026-12-23T00:17:10Z pause pid 283162 at 78.7 C
+2026-12-23T00:17:12Z resume pid 283162 at 67.2 C after 2.076 s
+2026-12-23T00:17:17Z pause pid 283162 at 78.2 C
+2026-12-23T00:17:20Z resume pid 283162 at 66.6 C after 2.588 s
+2026-12-23T00:17:30Z pause pid 283162 at 78.2 C
+2026-12-23T00:17:32Z resume pid 283162 at 67.2 C after 2.070 s
+2026-12-23T00:17:43Z pause pid 283162 at 78.2 C
+2026-12-23T00:17:45Z resume pid 283162 at 67.2 C after 2.070 s
+2026-12-23T00:18:02Z pause pid 283162 at 78.7 C
+2026-12-23T00:18:05Z resume pid 283162 at 67.2 C after 2.586 s
+2026-12-23T00:18:12Z pause pid 283162 at 78.2 C
+2026-12-23T00:18:15Z resume pid 283162 at 67.2 C after 2.587 s
+2026-12-23T00:18:27Z pause pid 283162 at 79.3 C
+2026-12-23T00:18:30Z resume pid 283162 at 67.2 C after 2.586 s
+2026-12-23T00:18:40Z pause pid 283162 at 79.3 C
+2026-12-23T00:18:43Z resume pid 283162 at 67.2 C after 2.585 s
+2026-12-23T00:18:49Z pause pid 283162 at 79.3 C
+2026-12-23T00:18:51Z resume pid 283162 at 67.7 C after 2.069 s
+2026-12-23T00:19:07Z pause pid 283162 at 78.2 C
+2026-12-23T00:19:11Z resume pid 283162 at 66.6 C after 3.102 s
+2026-12-23T00:19:18Z pause pid 283162 at 78.2 C
+2026-12-23T00:19:19Z resume pid 283162 at 67.7 C after 1.554 s
+2026-12-23T00:19:26Z pause pid 283162 at 78.2 C
+2026-12-23T00:19:28Z resume pid 283162 at 67.2 C after 2.069 s
+2026-12-23T00:19:41Z pause pid 283162 at 78.7 C
+2026-12-23T00:19:44Z resume pid 283162 at 67.7 C after 2.588 s
+2026-12-23T00:19:58Z pause pid 283162 at 78.2 C
+2026-12-23T00:20:01Z resume pid 283162 at 67.2 C after 2.586 s
+2026-12-23T00:20:08Z pause pid 283162 at 78.2 C
+2026-12-23T00:20:10Z resume pid 283162 at 67.7 C after 2.071 s
+2026-12-23T00:20:16Z pause pid 283162 at 78.2 C
+2026-12-23T00:20:17Z resume pid 283162 at 67.7 C after 1.560 s
+2026-12-23T00:20:24Z pause pid 283162 at 78.7 C
+2026-12-23T00:20:26Z resume pid 283162 at 67.7 C after 2.070 s
+2026-12-23T00:20:34Z pause pid 283162 at 78.2 C
+2026-12-23T00:20:37Z resume pid 283162 at 67.2 C after 2.592 s
+2026-12-23T00:20:57Z pause pid 283162 at 78.2 C
+2026-12-23T00:20:59Z resume pid 283162 at 67.7 C after 2.071 s
+2026-12-23T00:21:03Z pause pid 283162 at 78.7 C
+2026-12-23T00:21:05Z resume pid 283162 at 67.2 C after 2.069 s
+2026-12-23T00:21:09Z pause pid 283162 at 78.2 C
+2026-12-23T00:21:11Z resume pid 283162 at 66.6 C after 2.070 s
+2026-12-23T00:21:19Z pause pid 283162 at 78.7 C
+2026-12-23T00:21:21Z resume pid 283162 at 67.7 C after 2.070 s
+2026-12-23T00:21:32Z pause pid 283162 at 78.7 C
+2026-12-23T00:21:34Z resume pid 283162 at 67.2 C after 2.069 s
+2026-12-23T00:21:40Z pause pid 283162 at 78.2 C
+2026-12-23T00:21:42Z resume pid 283162 at 67.7 C after 2.073 s
+2026-12-23T00:21:54Z pause pid 283162 at 78.2 C
+2026-12-23T00:21:55Z resume pid 283162 at 67.7 C after 1.553 s
+2026-12-23T00:22:01Z pause pid 283162 at 78.2 C
+2026-12-23T00:22:03Z resume pid 283162 at 67.2 C after 2.589 s
+2026-12-23T00:22:10Z pause pid 283162 at 78.2 C
+2026-12-23T00:22:12Z resume pid 283162 at 67.2 C after 2.070 s
+2026-12-23T00:22:21Z pause pid 283162 at 78.2 C
+2026-12-23T00:22:22Z resume pid 283162 at 67.7 C after 1.554 s
+2026-12-23T00:22:29Z pause pid 283162 at 78.2 C
+2026-12-23T00:22:30Z resume pid 283162 at 67.7 C after 1.559 s
+2026-12-23T00:22:46Z pause pid 283162 at 78.2 C
+2026-12-23T00:22:48Z resume pid 283162 at 67.7 C after 2.589 s
+2026-12-23T00:22:55Z pause pid 283162 at 78.2 C
+2026-12-23T00:22:57Z resume pid 283162 at 67.2 C after 2.070 s
+2026-12-23T00:23:00Z pause pid 283162 at 78.2 C
+2026-12-23T00:23:02Z resume pid 283162 at 67.7 C after 1.554 s
+2026-12-23T00:23:10Z pause pid 283162 at 78.2 C
+2026-12-23T00:23:11Z resume pid 283162 at 67.7 C after 1.555 s
+2026-12-23T00:23:17Z pause pid 283162 at 78.2 C
+2026-12-23T00:23:20Z resume pid 283162 at 67.2 C after 2.586 s
+2026-12-23T00:23:28Z pause pid 283162 at 78.2 C
+2026-12-23T00:23:30Z resume pid 283162 at 67.7 C after 1.554 s
+2026-12-23T00:23:48Z pause pid 283162 at 78.2 C
+2026-12-23T00:23:51Z resume pid 283162 at 67.2 C after 3.102 s
+2026-12-23T00:23:56Z pause pid 283162 at 78.2 C
+2026-12-23T00:23:58Z resume pid 283162 at 67.2 C after 2.069 s
+2026-12-23T00:24:08Z pause pid 283162 at 78.2 C
+2026-12-23T00:24:10Z resume pid 283162 at 67.2 C after 2.590 s
+2026-12-23T00:24:24Z pause pid 283162 at 78.7 C
+2026-12-23T00:24:27Z resume pid 283162 at 67.7 C after 3.101 s
+2026-12-23T00:24:43Z pause pid 283162 at 78.2 C
+2026-12-23T00:24:47Z resume pid 283162 at 67.2 C after 3.105 s
+2026-12-23T00:24:54Z pause pid 283162 at 78.2 C
+2026-12-23T00:24:56Z resume pid 283162 at 66.6 C after 2.585 s
+2026-12-23T00:25:04Z pause pid 283162 at 78.2 C
+2026-12-23T00:25:05Z resume pid 283162 at 67.7 C after 1.042 s
+2026-12-23T00:25:12Z pause pid 283162 at 78.2 C
+2026-12-23T00:25:14Z resume pid 283162 at 67.7 C after 2.070 s
+2026-12-23T00:25:23Z pause pid 283162 at 78.2 C
+2026-12-23T00:25:25Z resume pid 283162 at 67.7 C after 2.074 s
+2026-12-23T00:25:45Z pause pid 283162 at 78.2 C
+2026-12-23T00:25:47Z resume pid 283162 at 67.2 C after 2.070 s
+2026-12-23T00:25:53Z pause pid 283162 at 78.7 C
+2026-12-23T00:25:55Z resume pid 283162 at 67.2 C after 2.070 s
+2026-12-23T00:26:02Z pause pid 283162 at 78.2 C
+2026-12-23T00:26:04Z resume pid 283162 at 67.7 C after 2.069 s
+2026-12-23T00:26:18Z pause pid 283162 at 78.2 C
+2026-12-23T00:26:20Z resume pid 283162 at 67.7 C after 2.070 s
+2026-12-23T00:26:35Z pause pid 283162 at 78.7 C
+2026-12-23T00:26:36Z resume pid 283162 at 67.2 C after 1.554 s
+2026-12-23T00:26:43Z pause pid 283162 at 78.2 C
+2026-12-23T00:26:45Z resume pid 283162 at 67.7 C after 2.074 s
+2026-12-23T00:26:50Z pause pid 283162 at 78.7 C
+2026-12-23T00:26:52Z resume pid 283162 at 66.1 C after 2.586 s
+2026-12-23T00:27:02Z pause pid 283162 at 78.2 C
+2026-12-23T00:27:04Z resume pid 283162 at 67.7 C after 2.074 s
+2026-12-23T00:27:19Z pause pid 283162 at 78.2 C
+2026-12-23T00:27:21Z resume pid 283162 at 67.2 C after 2.585 s
+2026-12-23T00:27:31Z pause pid 283162 at 78.2 C
+2026-12-23T00:27:33Z resume pid 283162 at 67.7 C after 2.071 s
+2026-12-23T00:27:42Z pause pid 283162 at 78.2 C
+2026-12-23T00:27:44Z resume pid 283162 at 67.7 C after 2.070 s
+2026-12-23T00:27:52Z pause pid 283162 at 78.2 C
+2026-12-23T00:27:54Z resume pid 283162 at 67.7 C after 1.553 s
+2026-12-23T00:28:06Z pause pid 283162 at 78.7 C
+2026-12-23T00:28:08Z resume pid 283162 at 67.7 C after 2.587 s
+2026-12-23T00:28:13Z pause pid 283162 at 78.2 C
+2026-12-23T00:28:15Z resume pid 283162 at 66.1 C after 1.554 s
+2026-12-23T00:28:26Z pause pid 283162 at 78.7 C
+2026-12-23T00:28:29Z resume pid 283162 at 66.6 C after 2.586 s
+2026-12-23T00:28:42Z pause pid 283162 at 78.7 C
+2026-12-23T00:28:44Z resume pid 283162 at 67.7 C after 2.070 s
+2026-12-23T00:28:50Z pause pid 283162 at 78.2 C
+2026-12-23T00:28:52Z resume pid 283162 at 67.7 C after 2.071 s
+2026-12-23T00:29:02Z pause pid 283162 at 78.7 C
+2026-12-23T00:29:04Z resume pid 283162 at 67.7 C after 2.589 s
+2026-12-23T00:29:24Z pause pid 283162 at 78.2 C
+2026-12-23T00:29:26Z resume pid 283162 at 67.7 C after 2.070 s
+2026-12-23T00:29:34Z pause pid 283162 at 78.2 C
+2026-12-23T00:29:36Z resume pid 283162 at 67.7 C after 2.075 s
+2026-12-23T00:29:45Z pause pid 283162 at 78.2 C
+2026-12-23T00:29:46Z resume pid 283162 at 66.6 C after 1.554 s
+2026-12-23T00:29:59Z pause pid 283162 at 78.2 C
+2026-12-23T00:30:02Z resume pid 283162 at 67.2 C after 2.586 s
+2026-12-23T00:30:16Z pause pid 283162 at 78.2 C
+2026-12-23T00:30:18Z resume pid 283162 at 67.2 C after 1.553 s
+2026-12-23T00:30:27Z pause pid 283162 at 78.2 C
+2026-12-23T00:30:29Z resume pid 283162 at 67.7 C after 2.069 s
+2026-12-23T00:30:35Z pause pid 283162 at 78.7 C
+2026-12-23T00:30:38Z resume pid 283162 at 67.2 C after 2.586 s
+2026-12-23T00:30:44Z pause pid 283162 at 78.7 C
+2026-12-23T00:30:46Z resume pid 283162 at 67.7 C after 2.071 s
+2026-12-23T00:30:54Z pause pid 283162 at 78.2 C
+2026-12-23T00:30:57Z resume pid 283162 at 67.2 C after 2.069 s
+2026-12-23T00:31:18Z pause pid 283162 at 79.3 C
+2026-12-23T00:31:20Z resume pid 283162 at 67.7 C after 2.073 s
+2026-12-23T00:31:25Z pause pid 283162 at 78.2 C
+2026-12-23T00:31:26Z resume pid 283162 at 67.7 C after 1.554 s
+2026-12-23T00:31:30Z pause pid 283162 at 78.2 C
+2026-12-23T00:31:33Z resume pid 283162 at 67.7 C after 2.592 s
+2026-12-23T00:31:39Z pause pid 283162 at 78.2 C
+2026-12-23T00:31:41Z resume pid 283162 at 66.6 C after 2.071 s
+2026-12-23T00:31:55Z pause pid 283162 at 78.2 C
+2026-12-23T00:31:57Z resume pid 283162 at 67.7 C after 2.070 s
+2026-12-23T00:32:14Z pause pid 283162 at 78.7 C
+2026-12-23T00:32:16Z resume pid 283162 at 67.2 C after 2.101 s
+2026-12-23T00:32:25Z pause pid 283162 at 78.2 C
+2026-12-23T00:32:27Z resume pid 283162 at 67.2 C after 1.586 s
+2026-12-23T00:32:35Z pause pid 283162 at 78.2 C
+2026-12-23T00:32:37Z resume pid 283162 at 67.2 C after 1.555 s
+2026-12-23T00:32:47Z pause pid 283162 at 78.2 C
+2026-12-23T00:32:49Z resume pid 283162 at 67.7 C after 2.070 s
+2026-12-23T00:33:05Z pause pid 283162 at 78.2 C
+2026-12-23T00:33:07Z resume pid 283162 at 67.7 C after 1.557 s
+2026-12-23T00:33:15Z pause pid 283162 at 78.2 C
+2026-12-23T00:33:17Z resume pid 283162 at 67.7 C after 1.554 s
+2026-12-23T00:33:19Z pause pid 283162 at 78.2 C
+2026-12-23T00:33:21Z resume pid 283162 at 67.7 C after 1.556 s
+2026-12-23T00:33:30Z pause pid 283162 at 78.2 C
+2026-12-23T00:33:32Z resume pid 283162 at 67.2 C after 2.070 s
+2026-12-23T00:33:42Z pause pid 283162 at 78.2 C
+2026-12-23T00:33:44Z resume pid 283162 at 67.7 C after 2.586 s
+2026-12-23T00:34:04Z pause pid 283162 at 78.2 C
+2026-12-23T00:34:05Z resume pid 283162 at 67.7 C after 1.554 s
+2026-12-23T00:34:16Z pause pid 283162 at 78.2 C
+2026-12-23T00:34:18Z resume pid 283162 at 66.6 C after 2.070 s
+2026-12-23T00:34:35Z pause pid 283162 at 79.3 C
+2026-12-23T00:34:38Z resume pid 283162 at 66.6 C after 2.585 s
+2026-12-23T00:34:54Z pause pid 283162 at 78.2 C
+2026-12-23T00:34:56Z resume pid 283162 at 67.2 C after 2.071 s
+2026-12-23T00:35:03Z pause pid 283162 at 78.2 C
+2026-12-23T00:35:05Z resume pid 283162 at 67.7 C after 1.554 s
+2026-12-23T00:35:13Z pause pid 283162 at 78.2 C
+2026-12-23T00:35:15Z resume pid 283162 at 67.2 C after 2.070 s
+2026-12-23T00:35:27Z pause pid 283162 at 78.2 C
+2026-12-23T00:35:29Z resume pid 283162 at 67.7 C after 1.559 s
+2026-12-23T00:35:47Z pause pid 283162 at 78.2 C
+2026-12-23T00:35:49Z resume pid 283162 at 67.7 C after 1.554 s
+2026-12-23T00:36:02Z pause pid 283162 at 78.2 C
+2026-12-23T00:36:04Z resume pid 283162 at 66.6 C after 2.590 s
+2026-12-23T00:36:11Z pause pid 283162 at 78.7 C
+2026-12-23T00:36:13Z resume pid 283162 at 67.2 C after 1.555 s
+2026-12-23T00:36:22Z pause pid 283162 at 78.2 C
+2026-12-23T00:36:24Z resume pid 283162 at 67.7 C after 1.554 s
+2026-12-23T00:36:40Z pause pid 283162 at 78.2 C
+2026-12-23T00:36:42Z resume pid 283162 at 67.2 C after 2.069 s
+2026-12-23T00:36:49Z pause pid 283162 at 78.2 C
+2026-12-23T00:36:52Z resume pid 283162 at 66.1 C after 2.586 s
+2026-12-23T00:37:03Z pause pid 283162 at 78.2 C
+2026-12-23T00:37:05Z resume pid 283162 at 67.2 C after 2.070 s
+2026-12-23T00:37:33Z pause pid 283162 at 78.2 C
+2026-12-23T00:37:34Z resume pid 283162 at 67.7 C after 1.554 s
+2026-12-23T00:37:46Z pause pid 283162 at 78.2 C
+2026-12-23T00:37:48Z resume pid 283162 at 67.7 C after 2.586 s
+2026-12-23T00:38:06Z pause pid 283162 at 78.2 C
+2026-12-23T00:38:09Z resume pid 283162 at 66.6 C after 3.103 s
+2026-12-23T00:38:35Z pause pid 283162 at 78.2 C
+2026-12-23T00:38:37Z resume pid 283162 at 67.7 C after 2.070 s
+2026-12-23T00:38:47Z pause pid 283162 at 78.7 C
+2026-12-23T00:38:50Z resume pid 283162 at 67.2 C after 2.588 s
+2026-12-23T00:38:57Z pause pid 283162 at 78.7 C
+2026-12-23T00:38:59Z resume pid 283162 at 67.2 C after 2.071 s
+2026-12-23T00:39:19Z pause pid 283162 at 78.2 C
+2026-12-23T00:39:21Z resume pid 283162 at 67.7 C after 2.071 s
+2026-12-23T00:39:28Z pause pid 283162 at 78.2 C
+2026-12-23T00:39:30Z resume pid 283162 at 67.7 C after 2.070 s
+2026-12-23T00:39:40Z pause pid 283162 at 78.2 C
+2026-12-23T00:39:42Z resume pid 283162 at 67.7 C after 1.558 s
+2026-12-23T00:39:52Z pause pid 283162 at 78.2 C
+2026-12-23T00:39:54Z resume pid 283162 at 67.2 C after 2.070 s
+2026-12-23T00:40:10Z pause pid 283162 at 78.7 C
+2026-12-23T00:40:13Z resume pid 283162 at 67.7 C after 2.071 s
+2026-12-23T00:40:19Z pause pid 283162 at 78.2 C
+2026-12-23T00:40:20Z resume pid 283162 at 67.7 C after 1.554 s
+2026-12-23T00:40:26Z pause pid 283162 at 78.2 C
+2026-12-23T00:40:28Z resume pid 283162 at 67.2 C after 2.071 s
+2026-12-23T00:40:32Z pause pid 283162 at 78.2 C
+2026-12-23T00:40:34Z resume pid 283162 at 66.6 C after 2.071 s
+2026-12-23T00:40:51Z pause pid 283162 at 78.2 C
+2026-12-23T00:40:53Z resume pid 283162 at 67.7 C after 2.072 s
+2026-12-23T00:41:13Z pause pid 283162 at 78.7 C
+2026-12-23T00:41:16Z resume pid 283162 at 67.7 C after 3.105 s
+2026-12-23T00:41:25Z pause pid 283162 at 78.2 C
+2026-12-23T00:41:26Z resume pid 283162 at 67.7 C after 1.560 s
+2026-12-23T00:41:40Z pause pid 283162 at 78.2 C
+2026-12-23T00:41:42Z resume pid 283162 at 67.7 C after 1.554 s
+2026-12-23T00:41:58Z pause pid 283162 at 78.2 C
+2026-12-23T00:42:00Z resume pid 283162 at 67.7 C after 2.071 s
+2026-12-23T00:42:09Z pause pid 283162 at 78.2 C
+2026-12-23T00:42:11Z resume pid 283162 at 67.7 C after 2.070 s
+2026-12-23T00:42:17Z pause pid 283162 at 78.2 C
+2026-12-23T00:42:19Z resume pid 283162 at 66.6 C after 1.554 s
+2026-12-23T00:42:37Z pause pid 283162 at 78.2 C
+2026-12-23T00:42:39Z resume pid 283162 at 67.7 C after 2.070 s
+2026-12-23T00:42:57Z pause pid 283162 at 78.2 C
+2026-12-23T00:42:59Z resume pid 283162 at 66.6 C after 2.071 s
+2026-12-23T00:43:25Z pause pid 283162 at 78.2 C
+2026-12-23T00:43:27Z resume pid 283162 at 67.2 C after 2.069 s
+2026-12-23T00:43:30Z pause pid 283162 at 78.2 C
+2026-12-23T00:43:32Z resume pid 283162 at 67.2 C after 1.555 s
+2026-12-23T00:43:45Z pause pid 283162 at 78.2 C
+2026-12-23T00:43:47Z resume pid 283162 at 67.2 C after 2.074 s
+2026-12-23T00:43:58Z pause pid 283162 at 78.2 C
+2026-12-23T00:44:00Z resume pid 283162 at 67.7 C after 2.072 s
+2026-12-23T00:44:08Z pause pid 283162 at 78.2 C
+2026-12-23T00:44:10Z resume pid 283162 at 67.7 C after 2.070 s
+2026-12-23T00:44:36Z pause pid 283162 at 78.2 C
+2026-12-23T00:44:38Z resume pid 283162 at 67.2 C after 2.071 s
+2026-12-23T00:44:51Z pause pid 283162 at 78.7 C
+2026-12-23T00:44:53Z resume pid 283162 at 67.2 C after 2.075 s
+2026-12-23T00:45:13Z pause pid 283162 at 78.2 C
+2026-12-23T00:45:15Z resume pid 283162 at 67.7 C after 1.554 s
+2026-12-23T00:45:34Z pause pid 283162 at 78.2 C
+2026-12-23T00:45:36Z resume pid 283162 at 66.6 C after 2.070 s
+2026-12-23T00:45:46Z pause pid 283162 at 78.2 C
+2026-12-23T00:45:48Z resume pid 283162 at 67.7 C after 2.075 s
+2026-12-23T00:46:05Z pause pid 283162 at 78.2 C
+2026-12-23T00:46:06Z resume pid 283162 at 67.2 C after 1.554 s
+2026-12-23T00:46:20Z pause pid 283162 at 78.2 C
+2026-12-23T00:46:22Z resume pid 283162 at 67.7 C after 2.072 s
+2026-12-23T00:46:33Z pause pid 283162 at 78.2 C
+2026-12-23T00:46:35Z resume pid 283162 at 66.1 C after 2.070 s
+2026-12-23T00:46:42Z pause pid 283162 at 78.7 C
+2026-12-23T00:46:43Z resume pid 283162 at 67.7 C after 1.553 s
+2026-12-23T00:47:00Z pause pid 283162 at 78.2 C
+2026-12-23T00:47:01Z resume pid 283162 at 67.2 C after 1.559 s
+2026-12-23T00:47:20Z pause pid 283162 at 78.2 C
+2026-12-23T00:47:23Z resume pid 283162 at 67.2 C after 2.076 s
+2026-12-23T00:47:43Z pause pid 283162 at 78.2 C
+2026-12-23T00:47:44Z resume pid 283162 at 67.7 C after 1.556 s
+2026-12-23T00:48:04Z pause pid 283162 at 78.7 C
+2026-12-23T00:48:05Z resume pid 283162 at 67.2 C after 1.559 s
+2026-12-23T00:48:14Z pause pid 283162 at 78.2 C
+2026-12-23T00:48:16Z resume pid 283162 at 67.7 C after 1.554 s
+2026-12-23T00:48:24Z pause pid 283162 at 78.2 C
+2026-12-23T00:48:26Z resume pid 283162 at 67.7 C after 2.071 s
+2026-12-23T00:48:40Z pause pid 283162 at 78.2 C
+2026-12-23T00:48:42Z resume pid 283162 at 67.2 C after 1.554 s
+2026-12-23T00:48:59Z pause pid 283162 at 78.2 C
+2026-12-23T00:49:01Z resume pid 283162 at 67.7 C after 2.070 s
+2026-12-23T00:49:07Z pause pid 283162 at 78.2 C
+2026-12-23T00:49:10Z resume pid 283162 at 66.6 C after 2.587 s
+2026-12-23T00:49:16Z pause pid 283162 at 79.3 C
+2026-12-23T00:49:17Z resume pid 283162 at 67.2 C after 1.554 s
+2026-12-23T00:49:21Z pause pid 283162 at 78.7 C
+2026-12-23T00:49:23Z resume pid 283162 at 67.2 C after 2.073 s
+2026-12-23T00:49:34Z pause pid 283162 at 78.2 C
+2026-12-23T00:49:36Z resume pid 283162 at 67.7 C after 2.073 s
+2026-12-23T00:49:52Z pause pid 283162 at 78.7 C
+2026-12-23T00:49:54Z resume pid 283162 at 67.2 C after 1.554 s
+2026-12-23T00:49:58Z pause pid 283162 at 78.7 C
+2026-12-23T00:50:00Z resume pid 283162 at 67.7 C after 2.071 s
+2026-12-23T00:50:09Z pause pid 283162 at 78.2 C
+2026-12-23T00:50:11Z resume pid 283162 at 67.7 C after 2.073 s
+2026-12-23T00:50:18Z pause pid 283162 at 78.2 C
+2026-12-23T00:50:20Z resume pid 283162 at 66.1 C after 2.587 s
+2026-12-23T00:50:31Z pause pid 283162 at 78.2 C
+2026-12-23T00:50:33Z resume pid 283162 at 66.6 C after 2.070 s
+2026-12-23T00:50:54Z pause pid 283162 at 78.2 C
+2026-12-23T00:50:56Z resume pid 283162 at 67.7 C after 2.070 s
+2026-12-23T00:51:03Z pause pid 283162 at 78.2 C
+2026-12-23T00:51:06Z resume pid 283162 at 67.2 C after 2.587 s
+2026-12-23T00:51:28Z pause pid 283162 at 78.2 C
+2026-12-23T00:51:30Z resume pid 283162 at 67.7 C after 2.071 s
+2026-12-23T00:51:47Z pause pid 283162 at 78.2 C
+2026-12-23T00:51:49Z resume pid 283162 at 66.1 C after 2.070 s
+2026-12-23T00:51:59Z pause pid 283162 at 78.2 C
+2026-12-23T00:52:01Z resume pid 283162 at 67.7 C after 2.070 s
+2026-12-23T00:52:19Z pause pid 283162 at 78.2 C
+2026-12-23T00:52:22Z resume pid 283162 at 65.0 C after 3.103 s
+2026-12-23T00:52:41Z pause pid 283162 at 78.2 C
+2026-12-23T00:52:43Z resume pid 283162 at 67.7 C after 2.076 s
+2026-12-23T00:52:56Z pause pid 283162 at 78.7 C
+2026-12-23T00:52:58Z resume pid 283162 at 67.7 C after 2.070 s
+2026-12-23T00:53:09Z pause pid 283162 at 79.3 C
+2026-12-23T00:53:10Z resume pid 283162 at 67.7 C after 1.555 s
+2026-12-23T00:53:15Z pause pid 283162 at 78.2 C
+2026-12-23T00:53:17Z resume pid 283162 at 67.7 C after 1.039 s
+2026-12-23T00:53:32Z pause pid 283162 at 78.2 C
+2026-12-23T00:53:34Z resume pid 283162 at 67.7 C after 2.070 s
+2026-12-23T00:53:44Z pause pid 283162 at 78.2 C
+2026-12-23T00:53:45Z resume pid 283162 at 67.7 C after 1.554 s
+2026-12-23T00:54:03Z pause pid 283162 at 78.2 C
+2026-12-23T00:54:05Z resume pid 283162 at 67.2 C after 1.555 s
+2026-12-23T00:54:22Z pause pid 283162 at 78.2 C
+2026-12-23T00:54:24Z resume pid 283162 at 67.7 C after 1.553 s
+2026-12-23T00:54:33Z pause pid 283162 at 78.2 C
+2026-12-23T00:54:35Z resume pid 283162 at 67.2 C after 1.555 s
+2026-12-23T00:54:54Z pause pid 283162 at 78.7 C
+2026-12-23T00:54:57Z resume pid 283162 at 66.6 C after 2.586 s
+2026-12-23T00:55:12Z pause pid 283162 at 78.2 C
+2026-12-23T00:55:13Z resume pid 283162 at 67.2 C after 1.559 s
+2026-12-23T00:55:23Z pause pid 283162 at 78.2 C
+2026-12-23T00:55:24Z resume pid 283162 at 67.7 C after 1.559 s
+2026-12-23T00:55:43Z pause pid 283162 at 78.2 C
+2026-12-23T00:55:44Z resume pid 283162 at 67.7 C after 1.555 s
+2026-12-23T00:56:14Z pause pid 283162 at 78.2 C
+2026-12-23T00:56:16Z resume pid 283162 at 67.7 C after 2.070 s
+2026-12-23T00:56:23Z pause pid 283162 at 78.2 C
+2026-12-23T00:56:24Z resume pid 283162 at 67.7 C after 1.554 s
+2026-12-23T00:56:36Z pause pid 283162 at 78.2 C
+2026-12-23T00:56:37Z resume pid 283162 at 67.7 C after 1.554 s
+2026-12-23T00:56:55Z pause pid 283162 at 78.7 C
+2026-12-23T00:56:56Z resume pid 283162 at 67.7 C after 1.558 s
+2026-12-23T00:57:02Z pause pid 283162 at 78.2 C
+2026-12-23T00:57:03Z resume pid 283162 at 67.7 C after 1.038 s
+2026-12-23T00:57:11Z pause pid 283162 at 78.7 C
+2026-12-23T00:57:14Z resume pid 283162 at 66.6 C after 2.071 s
+2026-12-23T00:57:28Z pause pid 283162 at 78.2 C
+2026-12-23T00:57:30Z resume pid 283162 at 67.2 C after 2.593 s
+2026-12-23T00:57:50Z pause pid 283162 at 78.2 C
+2026-12-23T00:57:52Z resume pid 283162 at 67.2 C after 2.070 s
+2026-12-23T00:58:08Z pause pid 283162 at 78.7 C
+2026-12-23T00:58:10Z resume pid 283162 at 67.7 C after 1.555 s
+2026-12-23T00:58:22Z pause pid 283162 at 78.2 C
+2026-12-23T00:58:24Z resume pid 283162 at 67.7 C after 2.070 s
+2026-12-23T00:58:44Z pause pid 283162 at 78.2 C
+2026-12-23T00:58:45Z resume pid 283162 at 67.2 C after 1.556 s
+2026-12-23T00:58:58Z pause pid 283162 at 78.2 C
+2026-12-23T00:59:00Z resume pid 283162 at 67.7 C after 1.554 s
+2026-12-23T00:59:07Z pause pid 283162 at 78.7 C
+2026-12-23T00:59:09Z resume pid 283162 at 67.2 C after 1.553 s
+2026-12-23T00:59:35Z pause pid 283162 at 78.2 C
+2026-12-23T00:59:37Z resume pid 283162 at 67.2 C after 2.070 s
+2026-12-23T00:59:43Z pause pid 283162 at 78.2 C
+2026-12-23T00:59:45Z resume pid 283162 at 67.2 C after 1.558 s
+2026-12-23T01:00:00Z pause pid 283162 at 78.2 C
+2026-12-23T01:00:02Z resume pid 283162 at 67.2 C after 2.587 s
+2026-12-23T01:00:27Z pause pid 283162 at 78.7 C
+2026-12-23T01:00:29Z resume pid 283162 at 67.7 C after 1.555 s
+2026-12-23T01:00:40Z pause pid 283162 at 78.2 C
+2026-12-23T01:00:42Z resume pid 283162 at 67.7 C after 1.555 s
+2026-12-23T01:01:11Z pause pid 283162 at 78.2 C
+2026-12-23T01:01:14Z resume pid 283162 at 67.7 C after 2.586 s
+2026-12-23T01:01:25Z pause pid 283162 at 78.2 C
+2026-12-23T01:01:27Z resume pid 283162 at 66.6 C after 1.555 s
+2026-12-23T01:01:42Z pause pid 283162 at 78.7 C
+2026-12-23T01:01:44Z resume pid 283162 at 67.7 C after 1.557 s
+2026-12-23T01:01:49Z pause pid 283162 at 78.2 C
+2026-12-23T01:01:51Z resume pid 283162 at 67.2 C after 2.070 s
+2026-12-23T01:02:17Z pause pid 283162 at 78.7 C
+2026-12-23T01:02:19Z resume pid 283162 at 67.2 C after 1.556 s
+2026-12-23T01:02:34Z pause pid 283162 at 79.3 C
+2026-12-23T01:02:36Z resume pid 283162 at 67.2 C after 2.070 s
+2026-12-23T01:03:01Z pause pid 283162 at 78.2 C
+2026-12-23T01:03:03Z resume pid 283162 at 67.2 C after 2.071 s
+2026-12-23T01:03:14Z pause pid 283162 at 78.2 C
+2026-12-23T01:03:15Z resume pid 283162 at 67.2 C after 1.066 s
+2026-12-23T01:03:42Z pause pid 388896 at 78.7 C
+2026-12-23T01:03:44Z resume pid 388896 at 66.6 C after 2.071 s
+2026-12-23T01:03:48Z pause pid 388896 at 78.2 C
+2026-12-23T01:03:50Z resume pid 388896 at 67.2 C after 1.558 s
+2026-12-23T01:03:55Z pause pid 388896 at 78.2 C
+2026-12-23T01:03:56Z resume pid 388896 at 67.2 C after 1.554 s
+2026-12-23T01:04:00Z pause pid 388896 at 79.8 C
+2026-12-23T01:04:02Z resume pid 388896 at 67.2 C after 1.553 s
+2026-12-23T01:04:06Z pause pid 388896 at 79.3 C
+2026-12-23T01:04:08Z resume pid 388896 at 66.6 C after 2.073 s
+2026-12-23T01:04:13Z pause pid 388896 at 78.7 C
+2026-12-23T01:04:14Z resume pid 388896 at 67.7 C after 1.557 s
+2026-12-23T01:04:19Z pause pid 388896 at 78.7 C
+2026-12-23T01:04:20Z resume pid 388896 at 67.2 C after 1.559 s
+2026-12-23T01:04:24Z pause pid 388896 at 78.2 C
+2026-12-23T01:04:26Z resume pid 388896 at 67.7 C after 1.553 s
+2026-12-23T01:04:28Z pause pid 388896 at 78.2 C
+2026-12-23T01:04:30Z resume pid 388896 at 67.7 C after 1.553 s
+2026-12-23T01:04:33Z pause pid 388896 at 78.2 C
+2026-12-23T01:04:34Z resume pid 388896 at 67.2 C after 1.557 s
+2026-12-23T01:04:40Z pause pid 388896 at 78.7 C
+2026-12-23T01:04:42Z resume pid 388896 at 67.2 C after 2.070 s
+2026-12-23T01:04:46Z pause pid 388896 at 78.2 C
+2026-12-23T01:04:48Z resume pid 388896 at 66.6 C after 2.069 s
+2026-12-23T01:04:51Z pause pid 388896 at 78.2 C
+2026-12-23T01:04:52Z resume pid 388896 at 67.2 C after 1.554 s
+2026-12-23T01:04:55Z pause pid 388896 at 78.2 C
+2026-12-23T01:04:57Z resume pid 388896 at 67.2 C after 1.558 s
+2026-12-23T01:05:03Z pause pid 388896 at 78.2 C
+2026-12-23T01:05:05Z resume pid 388896 at 67.2 C after 2.075 s
+2026-12-23T01:05:08Z pause pid 388896 at 78.7 C
+2026-12-23T01:05:10Z resume pid 388896 at 66.6 C after 2.073 s
+2026-12-23T01:05:16Z pause pid 388896 at 78.7 C
+2026-12-23T01:05:18Z resume pid 388896 at 66.6 C after 2.075 s
+2026-12-23T01:05:24Z pause pid 388896 at 78.7 C
+2026-12-23T01:05:25Z resume pid 388896 at 67.7 C after 1.554 s
+2026-12-23T01:05:28Z pause pid 388896 at 78.2 C
+2026-12-23T01:05:31Z resume pid 388896 at 66.1 C after 2.587 s
+2026-12-23T01:05:38Z pause pid 388896 at 78.7 C
+2026-12-23T01:05:40Z resume pid 388896 at 67.7 C after 2.070 s
+2026-12-23T01:05:43Z pause pid 388896 at 78.7 C
+2026-12-23T01:05:45Z resume pid 388896 at 67.7 C after 1.553 s
+2026-12-23T01:05:48Z pause pid 388896 at 78.7 C
+2026-12-23T01:05:50Z resume pid 388896 at 67.7 C after 2.071 s
+2026-12-23T01:05:55Z pause pid 388896 at 78.2 C
+2026-12-23T01:05:57Z resume pid 388896 at 67.7 C after 2.069 s
+2026-12-23T01:06:03Z pause pid 388896 at 78.2 C
+2026-12-23T01:06:05Z resume pid 388896 at 67.7 C after 2.069 s
+2026-12-23T01:06:08Z pause pid 388896 at 78.7 C
+2026-12-23T01:06:09Z resume pid 388896 at 67.7 C after 1.553 s
+2026-12-23T01:06:13Z pause pid 388896 at 78.7 C
+2026-12-23T01:06:15Z resume pid 388896 at 67.2 C after 1.556 s
+2026-12-23T01:06:21Z pause pid 388896 at 78.2 C
+2026-12-23T01:06:23Z resume pid 388896 at 67.7 C after 2.071 s
+2026-12-23T01:06:26Z pause pid 388896 at 78.2 C
+2026-12-23T01:06:27Z resume pid 388896 at 67.2 C after 1.553 s
+2026-12-23T01:06:34Z pause pid 388896 at 79.3 C
+2026-12-23T01:06:36Z resume pid 388896 at 67.7 C after 2.072 s
+2026-12-23T01:06:39Z pause pid 388896 at 78.2 C
+2026-12-23T01:06:42Z resume pid 388896 at 66.6 C after 2.592 s
+2026-12-23T01:06:47Z pause pid 388896 at 78.7 C
+2026-12-23T01:06:49Z resume pid 388896 at 67.7 C after 1.553 s
+2026-12-23T01:06:53Z pause pid 388896 at 78.2 C
+2026-12-23T01:06:55Z resume pid 388896 at 67.2 C after 2.072 s
+2026-12-23T01:07:00Z pause pid 388896 at 78.2 C
+2026-12-23T01:07:01Z resume pid 388896 at 67.7 C after 1.554 s
+2026-12-23T01:07:05Z pause pid 388896 at 79.8 C
+2026-12-23T01:07:07Z resume pid 388896 at 67.2 C after 2.074 s
+2026-12-23T01:07:13Z pause pid 388896 at 78.2 C
+2026-12-23T01:07:15Z resume pid 388896 at 67.2 C after 2.074 s
+2026-12-23T01:07:20Z pause pid 388896 at 78.2 C
+2026-12-23T01:07:22Z resume pid 388896 at 67.2 C after 2.069 s
+2026-12-23T01:07:27Z pause pid 388896 at 78.2 C
+2026-12-23T01:07:29Z resume pid 388896 at 67.7 C after 2.069 s
+2026-12-23T01:07:34Z pause pid 388896 at 78.2 C
+2026-12-23T01:07:37Z resume pid 388896 at 67.7 C after 3.109 s
+2026-12-23T01:07:40Z pause pid 388896 at 78.2 C
+2026-12-23T01:07:41Z resume pid 388896 at 67.7 C after 1.041 s
+2026-12-23T01:07:46Z pause pid 388896 at 79.3 C
+2026-12-23T01:07:49Z resume pid 388896 at 66.1 C after 2.585 s
+2026-12-23T01:07:56Z pause pid 388896 at 78.7 C
+2026-12-23T01:07:58Z resume pid 388896 at 67.2 C after 2.071 s
+2026-12-23T01:08:02Z pause pid 388896 at 78.2 C
+2026-12-23T01:08:04Z resume pid 388896 at 66.6 C after 2.591 s
+2026-12-23T01:08:09Z pause pid 388896 at 78.2 C
+2026-12-23T01:08:10Z resume pid 388896 at 67.7 C after 1.556 s
+2026-12-23T01:08:13Z pause pid 388896 at 78.2 C
+2026-12-23T01:08:16Z resume pid 388896 at 67.2 C after 2.072 s
+2026-12-23T01:08:21Z pause pid 388896 at 78.2 C
+2026-12-23T01:08:24Z resume pid 388896 at 67.7 C after 2.069 s
+2026-12-23T01:08:27Z pause pid 388896 at 78.2 C
+2026-12-23T01:08:30Z resume pid 388896 at 67.7 C after 2.074 s
+2026-12-23T01:08:35Z pause pid 388896 at 78.2 C
+2026-12-23T01:08:37Z resume pid 388896 at 67.2 C after 2.069 s
+2026-12-23T01:08:43Z pause pid 388896 at 78.7 C
+2026-12-23T01:08:46Z resume pid 388896 at 67.7 C after 2.586 s
+2026-12-23T01:08:49Z pause pid 388896 at 78.2 C
+2026-12-23T01:08:52Z resume pid 388896 at 66.6 C after 2.073 s
+2026-12-23T01:08:56Z pause pid 388896 at 78.7 C
+2026-12-23T01:08:58Z resume pid 388896 at 67.2 C after 2.071 s
+2026-12-23T01:09:01Z pause pid 388896 at 78.2 C
+2026-12-23T01:09:03Z resume pid 388896 at 66.6 C after 2.587 s
+2026-12-23T01:09:08Z pause pid 388896 at 78.2 C
+2026-12-23T01:09:10Z resume pid 388896 at 67.7 C after 2.071 s
+2026-12-23T01:09:15Z pause pid 388896 at 78.2 C
+2026-12-23T01:09:17Z resume pid 388896 at 66.6 C after 2.079 s
+2026-12-23T01:09:22Z pause pid 388896 at 78.7 C
+2026-12-23T01:09:24Z resume pid 388896 at 67.2 C after 2.074 s
+2026-12-23T01:09:26Z pause pid 388896 at 78.2 C
+2026-12-23T01:09:28Z resume pid 388896 at 66.6 C after 2.072 s
+2026-12-23T01:09:34Z pause pid 388896 at 79.3 C
+2026-12-23T01:09:36Z resume pid 388896 at 67.2 C after 2.075 s
+2026-12-23T01:09:41Z pause pid 388896 at 78.7 C
+2026-12-23T01:09:42Z resume pid 388896 at 67.7 C after 1.559 s
+2026-12-23T01:09:46Z pause pid 388896 at 78.7 C
+2026-12-23T01:09:48Z resume pid 388896 at 67.2 C after 2.071 s
+2026-12-23T01:09:51Z pause pid 388896 at 78.2 C
+2026-12-23T01:09:53Z resume pid 388896 at 67.2 C after 2.587 s
+2026-12-23T01:09:59Z pause pid 388896 at 78.7 C
+2026-12-23T01:10:01Z resume pid 388896 at 67.2 C after 2.072 s
+2026-12-23T01:10:05Z pause pid 388896 at 78.2 C
+2026-12-23T01:10:07Z resume pid 388896 at 67.7 C after 2.070 s
+2026-12-23T01:10:12Z pause pid 388896 at 78.2 C
+2026-12-23T01:10:14Z resume pid 388896 at 67.7 C after 2.071 s
+2026-12-23T01:10:17Z pause pid 388896 at 78.2 C
+2026-12-23T01:10:19Z resume pid 388896 at 66.1 C after 2.585 s
+2026-12-23T01:10:26Z pause pid 388896 at 78.2 C
+2026-12-23T01:10:27Z resume pid 388896 at 67.7 C after 1.557 s
+2026-12-23T01:10:30Z pause pid 388896 at 78.2 C
+2026-12-23T01:10:32Z resume pid 388896 at 67.7 C after 2.069 s
+2026-12-23T01:10:36Z pause pid 388896 at 78.7 C
+2026-12-23T01:10:38Z resume pid 388896 at 67.7 C after 1.554 s
+2026-12-23T01:10:42Z pause pid 388896 at 79.3 C
+2026-12-23T01:10:44Z resume pid 388896 at 67.2 C after 2.069 s
+2026-12-23T01:10:50Z pause pid 388896 at 78.7 C
+2026-12-23T01:10:52Z resume pid 388896 at 67.7 C after 2.069 s
+2026-12-23T01:10:56Z pause pid 388896 at 78.2 C
+2026-12-23T01:10:58Z resume pid 388896 at 67.2 C after 2.070 s
+2026-12-23T01:11:02Z pause pid 388896 at 78.7 C
+2026-12-23T01:11:04Z resume pid 388896 at 67.2 C after 2.070 s
+2026-12-23T01:11:08Z pause pid 388896 at 78.2 C
+2026-12-23T01:11:09Z resume pid 388896 at 67.7 C after 1.038 s
+2026-12-23T01:11:11Z pause pid 388896 at 78.7 C
+2026-12-23T01:11:13Z resume pid 388896 at 67.7 C after 1.559 s
+2026-12-23T01:11:16Z pause pid 388896 at 78.7 C
+2026-12-23T01:11:18Z resume pid 388896 at 67.7 C after 2.075 s
+2026-12-23T01:11:22Z pause pid 388896 at 78.7 C
+2026-12-23T01:11:24Z resume pid 388896 at 66.6 C after 2.071 s
+2026-12-23T01:11:28Z pause pid 388896 at 78.2 C
+2026-12-23T01:11:30Z resume pid 388896 at 67.2 C after 2.070 s
+2026-12-23T01:11:36Z pause pid 388896 at 78.7 C
+2026-12-23T01:11:37Z resume pid 388896 at 67.7 C after 1.560 s
+2026-12-23T01:11:42Z pause pid 388896 at 78.2 C
+2026-12-23T01:11:44Z resume pid 388896 at 67.2 C after 2.073 s
+2026-12-23T01:11:48Z pause pid 388896 at 79.3 C
+2026-12-23T01:11:50Z resume pid 388896 at 67.2 C after 2.074 s
+2026-12-23T01:11:57Z pause pid 388896 at 78.2 C
+2026-12-23T01:11:59Z resume pid 388896 at 66.6 C after 2.591 s
+2026-12-23T01:12:04Z pause pid 388896 at 78.2 C
+2026-12-23T01:12:06Z resume pid 388896 at 67.7 C after 1.558 s
+2026-12-23T01:12:10Z pause pid 388896 at 78.2 C
+2026-12-23T01:12:13Z resume pid 388896 at 67.2 C after 2.591 s
+2026-12-23T01:12:17Z pause pid 388896 at 78.2 C
+2026-12-23T01:12:19Z resume pid 388896 at 67.2 C after 2.070 s
+2026-12-23T01:12:23Z pause pid 388896 at 78.7 C
+2026-12-23T01:12:26Z resume pid 388896 at 67.2 C after 2.070 s
+2026-12-23T01:12:33Z pause pid 388896 at 78.7 C
+2026-12-23T01:12:36Z resume pid 388896 at 67.2 C after 2.586 s
+2026-12-23T01:12:38Z pause pid 388896 at 78.2 C
+2026-12-23T01:12:39Z resume pid 388896 at 67.7 C after 1.558 s
+2026-12-23T01:12:42Z pause pid 388896 at 78.2 C
+2026-12-23T01:12:43Z resume pid 388896 at 67.2 C after 1.554 s
+2026-12-23T01:12:50Z pause pid 388896 at 78.7 C
+2026-12-23T01:12:53Z resume pid 388896 at 67.2 C after 3.103 s
+2026-12-23T01:12:58Z pause pid 388896 at 78.7 C
+2026-12-23T01:13:00Z resume pid 388896 at 67.2 C after 2.074 s
+2026-12-23T01:13:05Z pause pid 388896 at 79.8 C
+2026-12-23T01:13:07Z resume pid 388896 at 66.6 C after 2.585 s
+2026-12-23T01:13:12Z pause pid 388896 at 78.2 C
+2026-12-23T01:13:13Z resume pid 388896 at 67.7 C after 1.043 s
+2026-12-23T01:13:18Z pause pid 388896 at 78.2 C
+2026-12-23T01:13:20Z resume pid 388896 at 67.7 C after 2.075 s
+2026-12-23T01:13:23Z pause pid 388896 at 78.2 C
+2026-12-23T01:13:25Z resume pid 388896 at 66.6 C after 2.070 s
+2026-12-23T01:13:28Z pause pid 388896 at 78.2 C
+2026-12-23T01:13:31Z resume pid 388896 at 66.6 C after 2.587 s
+2026-12-23T01:13:38Z pause pid 388896 at 79.8 C
+2026-12-23T01:13:41Z resume pid 388896 at 67.7 C after 3.106 s
+2026-12-23T01:13:47Z pause pid 388896 at 79.8 C
+2026-12-23T01:13:49Z resume pid 388896 at 67.2 C after 2.075 s
+2026-12-23T01:13:54Z pause pid 388896 at 78.2 C
+2026-12-23T01:13:56Z resume pid 388896 at 66.6 C after 2.070 s
+2026-12-23T01:14:00Z pause pid 388896 at 78.7 C
+2026-12-23T01:14:03Z resume pid 388896 at 67.7 C after 3.106 s
+2026-12-23T01:14:06Z pause pid 388896 at 78.2 C
+2026-12-23T01:14:08Z resume pid 388896 at 67.2 C after 1.560 s
+2026-12-23T01:14:11Z pause pid 388896 at 78.2 C
+2026-12-23T01:14:13Z resume pid 388896 at 67.7 C after 1.559 s
+2026-12-23T01:14:16Z pause pid 388896 at 78.2 C
+2026-12-23T01:14:18Z resume pid 388896 at 67.7 C after 2.075 s
+2026-12-23T01:14:25Z pause pid 388896 at 79.3 C
+2026-12-23T01:14:27Z resume pid 388896 at 67.7 C after 2.071 s
+2026-12-23T01:14:31Z pause pid 388896 at 78.7 C
+2026-12-23T01:14:34Z resume pid 388896 at 66.6 C after 2.589 s
+2026-12-23T01:14:37Z pause pid 388896 at 78.7 C
+2026-12-23T01:14:39Z resume pid 388896 at 67.7 C after 1.558 s
+2026-12-23T01:14:44Z pause pid 388896 at 78.2 C
+2026-12-23T01:14:46Z resume pid 388896 at 67.2 C after 2.070 s
+2026-12-23T01:14:49Z pause pid 388896 at 78.2 C
+2026-12-23T01:14:51Z resume pid 388896 at 67.2 C after 2.070 s
+2026-12-23T01:14:56Z pause pid 388896 at 78.7 C
+2026-12-23T01:14:59Z resume pid 388896 at 67.2 C after 2.586 s
+2026-12-23T01:15:03Z pause pid 388896 at 78.7 C
+2026-12-23T01:15:05Z resume pid 388896 at 66.6 C after 2.591 s
+2026-12-23T01:15:10Z pause pid 388896 at 78.2 C
+2026-12-23T01:15:12Z resume pid 388896 at 67.2 C after 2.077 s
+2026-12-23T01:15:16Z pause pid 388896 at 78.2 C
+2026-12-23T01:15:18Z resume pid 388896 at 67.2 C after 2.075 s
+2026-12-23T01:15:23Z pause pid 388896 at 78.2 C
+2026-12-23T01:15:25Z resume pid 388896 at 66.1 C after 2.586 s
+2026-12-23T01:15:29Z pause pid 388896 at 78.2 C
+2026-12-23T01:15:31Z resume pid 388896 at 67.2 C after 1.554 s
+2026-12-23T01:15:35Z pause pid 388896 at 78.2 C
+2026-12-23T01:15:37Z resume pid 388896 at 67.2 C after 1.554 s
+2026-12-23T01:15:39Z pause pid 388896 at 78.2 C
+2026-12-23T01:15:41Z resume pid 388896 at 66.6 C after 2.078 s
+2026-12-23T01:15:44Z pause pid 388896 at 78.2 C
+2026-12-23T01:15:46Z resume pid 388896 at 67.2 C after 1.557 s
+2026-12-23T01:15:50Z pause pid 388896 at 78.2 C
+2026-12-23T01:15:51Z resume pid 388896 at 67.7 C after 1.554 s
+2026-12-23T01:15:55Z pause pid 388896 at 79.3 C
+2026-12-23T01:15:56Z resume pid 388896 at 67.7 C after 1.559 s
+2026-12-23T01:16:00Z pause pid 388896 at 78.2 C
+2026-12-23T01:16:02Z resume pid 388896 at 66.6 C after 2.075 s
+2026-12-23T01:16:06Z pause pid 388896 at 78.7 C
+2026-12-23T01:16:08Z resume pid 388896 at 67.7 C after 1.560 s
+2026-12-23T01:16:11Z pause pid 388896 at 78.2 C
+2026-12-23T01:16:13Z resume pid 388896 at 66.6 C after 2.075 s
+2026-12-23T01:16:18Z pause pid 388896 at 78.2 C
+2026-12-23T01:16:21Z resume pid 388896 at 67.2 C after 2.591 s
+2026-12-23T01:16:26Z pause pid 388896 at 79.3 C
+2026-12-23T01:16:27Z resume pid 388896 at 67.2 C after 1.559 s
+2026-12-23T01:16:31Z pause pid 388896 at 79.3 C
+2026-12-23T01:16:34Z resume pid 388896 at 66.6 C after 2.589 s
+2026-12-23T01:16:39Z pause pid 388896 at 78.2 C
+2026-12-23T01:16:41Z resume pid 388896 at 67.2 C after 2.073 s
+2026-12-23T01:16:46Z pause pid 388896 at 78.2 C
+2026-12-23T01:16:47Z resume pid 388896 at 67.7 C after 1.560 s
+2026-12-23T01:16:50Z pause pid 388896 at 78.7 C
+2026-12-23T01:16:51Z resume pid 388896 at 67.7 C after 1.043 s
+2026-12-23T01:16:53Z pause pid 388896 at 78.2 C
+2026-12-23T01:16:55Z resume pid 388896 at 67.7 C after 1.558 s
+2026-12-23T01:16:58Z pause pid 388896 at 78.7 C
+2026-12-23T01:17:00Z resume pid 388896 at 67.7 C after 1.553 s
+2026-12-23T01:17:03Z pause pid 388896 at 78.7 C
+2026-12-23T01:17:05Z resume pid 388896 at 67.2 C after 1.553 s
+2026-12-23T01:17:10Z pause pid 388896 at 78.7 C
+2026-12-23T01:17:12Z resume pid 388896 at 67.2 C after 2.591 s
+2026-12-23T01:17:16Z pause pid 388896 at 78.7 C
+2026-12-23T01:17:17Z resume pid 388896 at 67.2 C after 1.560 s
+2026-12-23T01:17:23Z pause pid 388896 at 79.8 C
+2026-12-23T01:17:26Z resume pid 388896 at 67.2 C after 2.591 s
+2026-12-23T01:17:28Z pause pid 388896 at 78.2 C
+2026-12-23T01:17:29Z resume pid 388896 at 66.6 C after 1.558 s
+2026-12-23T01:17:35Z pause pid 388896 at 78.7 C
+2026-12-23T01:17:37Z resume pid 388896 at 67.2 C after 2.069 s
+2026-12-23T01:17:40Z pause pid 388896 at 78.2 C
+2026-12-23T01:17:42Z resume pid 388896 at 67.7 C after 2.079 s
+2026-12-23T01:17:47Z pause pid 388896 at 78.2 C
+2026-12-23T01:17:50Z resume pid 388896 at 66.6 C after 2.591 s
+2026-12-23T01:17:54Z pause pid 388896 at 78.2 C
+2026-12-23T01:17:57Z resume pid 388896 at 66.6 C after 3.106 s
+2026-12-23T01:18:02Z pause pid 388896 at 78.7 C
+2026-12-23T01:18:04Z resume pid 388896 at 66.6 C after 2.074 s
+2026-12-23T01:18:07Z pause pid 388896 at 78.2 C
+2026-12-23T01:18:08Z resume pid 388896 at 67.7 C after 1.559 s
+2026-12-23T01:18:10Z pause pid 388896 at 78.2 C
+2026-12-23T01:18:12Z resume pid 388896 at 67.2 C after 1.560 s
+2026-12-23T01:18:16Z pause pid 388896 at 78.2 C
+2026-12-23T01:18:18Z resume pid 388896 at 67.7 C after 2.075 s
+2026-12-23T01:18:21Z pause pid 388896 at 78.2 C
+2026-12-23T01:18:24Z resume pid 388896 at 67.7 C after 2.592 s
+2026-12-23T01:18:29Z pause pid 388896 at 80.4 C
+2026-12-23T01:18:31Z resume pid 388896 at 67.2 C after 2.069 s
+2026-12-23T01:18:35Z pause pid 388896 at 78.2 C
+2026-12-23T01:18:37Z resume pid 388896 at 66.6 C after 2.069 s
+2026-12-23T01:18:44Z pause pid 388896 at 78.2 C
+2026-12-23T01:18:46Z resume pid 388896 at 67.7 C after 1.559 s
+2026-12-23T01:18:50Z pause pid 388896 at 78.2 C
+2026-12-23T01:18:52Z resume pid 388896 at 67.2 C after 2.070 s
+2026-12-23T01:18:56Z pause pid 388896 at 79.3 C
+2026-12-23T01:18:58Z resume pid 388896 at 67.7 C after 2.075 s
+2026-12-23T01:19:02Z pause pid 388896 at 78.7 C
+2026-12-23T01:19:04Z resume pid 388896 at 67.7 C after 2.069 s
+2026-12-23T01:19:07Z pause pid 388896 at 78.2 C
+2026-12-23T01:19:10Z resume pid 388896 at 66.6 C after 2.587 s
+2026-12-23T01:19:15Z pause pid 388896 at 78.2 C
+2026-12-23T01:19:18Z resume pid 388896 at 67.7 C after 2.071 s
+2026-12-23T01:19:21Z pause pid 388896 at 78.7 C
+2026-12-23T01:19:22Z resume pid 388896 at 67.7 C after 1.558 s
+2026-12-23T01:19:28Z pause pid 388896 at 79.3 C
+2026-12-23T01:19:31Z resume pid 388896 at 67.2 C after 2.590 s
+2026-12-23T01:19:34Z pause pid 388896 at 78.2 C
+2026-12-23T01:19:35Z resume pid 388896 at 67.2 C after 1.560 s
+2026-12-23T01:19:40Z pause pid 388896 at 79.8 C
+2026-12-23T01:19:42Z resume pid 388896 at 67.7 C after 2.073 s
+2026-12-23T01:19:47Z pause pid 388896 at 78.7 C
+2026-12-23T01:19:49Z resume pid 388896 at 67.2 C after 2.075 s
+2026-12-23T01:19:53Z pause pid 388896 at 78.2 C
+2026-12-23T01:19:56Z resume pid 388896 at 66.6 C after 2.586 s
+2026-12-23T01:20:00Z pause pid 388896 at 79.3 C
+2026-12-23T01:20:02Z resume pid 388896 at 66.6 C after 2.589 s
+2026-12-23T01:20:07Z pause pid 388896 at 78.7 C
+2026-12-23T01:20:09Z resume pid 388896 at 67.2 C after 2.075 s
+2026-12-23T01:20:12Z pause pid 388896 at 79.3 C
+2026-12-23T01:20:15Z resume pid 388896 at 67.2 C after 2.070 s
+2026-12-23T01:20:19Z pause pid 388896 at 78.2 C
+2026-12-23T01:20:22Z resume pid 388896 at 67.2 C after 2.074 s
+2026-12-23T01:20:27Z pause pid 388896 at 78.7 C
+2026-12-23T01:20:29Z resume pid 388896 at 67.7 C after 2.075 s
+2026-12-23T01:20:32Z pause pid 388896 at 78.7 C
+2026-12-23T01:20:33Z resume pid 388896 at 67.7 C after 1.559 s
+2026-12-23T01:20:36Z pause pid 388896 at 78.2 C
+2026-12-23T01:20:38Z resume pid 388896 at 67.2 C after 2.075 s
+2026-12-23T01:20:42Z pause pid 388896 at 78.2 C
+2026-12-23T01:20:44Z resume pid 388896 at 67.7 C after 1.559 s
+2026-12-23T01:20:46Z pause pid 388896 at 78.7 C
+2026-12-23T01:20:48Z resume pid 388896 at 67.2 C after 1.554 s
+2026-12-23T01:20:54Z pause pid 388896 at 78.2 C
+2026-12-23T01:20:57Z resume pid 388896 at 67.7 C after 2.076 s
+2026-12-23T01:20:59Z pause pid 388896 at 78.7 C
+2026-12-23T01:21:01Z resume pid 388896 at 67.7 C after 1.563 s
+2026-12-23T01:21:06Z pause pid 388896 at 78.2 C
+2026-12-23T01:21:08Z resume pid 388896 at 67.7 C after 2.071 s
+2026-12-23T01:21:14Z pause pid 388896 at 78.7 C
+2026-12-23T01:21:16Z resume pid 388896 at 67.2 C after 2.070 s
+2026-12-23T01:21:19Z pause pid 388896 at 78.2 C
+2026-12-23T01:21:21Z resume pid 388896 at 67.2 C after 2.070 s
+2026-12-23T01:21:24Z pause pid 388896 at 78.2 C
+2026-12-23T01:21:27Z resume pid 388896 at 66.6 C after 2.619 s
+2026-12-23T01:21:32Z pause pid 388896 at 78.2 C
+2026-12-23T01:21:34Z resume pid 388896 at 66.6 C after 2.591 s
+2026-12-23T01:21:39Z pause pid 388896 at 79.3 C
+2026-12-23T01:21:41Z resume pid 388896 at 67.2 C after 2.070 s
+2026-12-23T01:21:45Z pause pid 388896 at 78.2 C
+2026-12-23T01:21:47Z resume pid 388896 at 67.2 C after 2.070 s
+2026-12-23T01:21:53Z pause pid 388896 at 78.2 C
+2026-12-23T01:21:55Z resume pid 388896 at 67.7 C after 2.070 s
+2026-12-23T01:21:58Z pause pid 388896 at 78.2 C
+2026-12-23T01:22:00Z resume pid 388896 at 66.6 C after 2.591 s
+2026-12-23T01:22:03Z pause pid 388896 at 78.2 C
+2026-12-23T01:22:05Z resume pid 388896 at 67.7 C after 1.554 s
+2026-12-23T01:22:10Z pause pid 388896 at 79.8 C
+2026-12-23T01:22:12Z resume pid 388896 at 67.7 C after 1.554 s
+2026-12-23T01:22:15Z pause pid 388896 at 78.2 C
+2026-12-23T01:22:17Z resume pid 388896 at 67.2 C after 2.585 s
+2026-12-23T01:22:23Z pause pid 388896 at 79.8 C
+2026-12-23T01:22:25Z resume pid 388896 at 67.2 C after 2.591 s
+2026-12-23T01:22:31Z pause pid 388896 at 78.7 C
+2026-12-23T01:22:33Z resume pid 388896 at 67.7 C after 2.070 s
+2026-12-23T01:22:37Z pause pid 388896 at 78.2 C
+2026-12-23T01:22:39Z resume pid 388896 at 67.7 C after 1.554 s
+2026-12-23T01:22:43Z pause pid 388896 at 78.2 C
+2026-12-23T01:22:45Z resume pid 388896 at 65.5 C after 2.071 s
+2026-12-23T01:22:47Z pause pid 388896 at 78.2 C
+2026-12-23T01:22:49Z resume pid 388896 at 67.7 C after 2.070 s
+2026-12-23T01:22:52Z pause pid 388896 at 78.7 C
+2026-12-23T01:22:54Z resume pid 388896 at 66.6 C after 2.076 s
+2026-12-23T01:22:57Z pause pid 388896 at 78.2 C
+2026-12-23T01:22:59Z resume pid 388896 at 67.7 C after 1.554 s
+2026-12-23T01:23:01Z pause pid 388896 at 78.7 C
+2026-12-23T01:23:04Z resume pid 388896 at 67.2 C after 2.072 s
+2026-12-23T01:23:08Z pause pid 388896 at 78.2 C
+2026-12-23T01:23:10Z resume pid 388896 at 67.7 C after 1.556 s
+2026-12-23T01:23:13Z pause pid 388896 at 78.7 C
+2026-12-23T01:23:15Z resume pid 388896 at 67.7 C after 1.564 s
+2026-12-23T01:23:20Z pause pid 388896 at 79.3 C
+2026-12-23T01:23:22Z resume pid 388896 at 67.2 C after 2.073 s
+2026-12-23T01:23:26Z pause pid 388896 at 78.2 C
+2026-12-23T01:23:28Z resume pid 388896 at 67.2 C after 1.560 s
+2026-12-23T01:23:33Z pause pid 388896 at 79.3 C
+2026-12-23T01:23:35Z resume pid 388896 at 67.7 C after 2.078 s
+2026-12-23T01:23:39Z pause pid 388896 at 78.2 C
+2026-12-23T01:23:42Z resume pid 388896 at 67.2 C after 2.584 s
+2026-12-23T01:23:48Z pause pid 388896 at 78.2 C
+2026-12-23T01:23:50Z resume pid 388896 at 67.2 C after 2.586 s
+2026-12-23T01:23:56Z pause pid 388896 at 78.7 C
+2026-12-23T01:23:58Z resume pid 388896 at 66.6 C after 2.589 s
+2026-12-23T01:24:02Z pause pid 388896 at 78.7 C
+2026-12-23T01:24:03Z resume pid 388896 at 67.7 C after 1.554 s
+2026-12-23T01:24:09Z pause pid 388896 at 79.3 C
+2026-12-23T01:24:11Z resume pid 388896 at 67.7 C after 2.073 s
+2026-12-23T01:24:14Z pause pid 388896 at 78.2 C
+2026-12-23T01:24:16Z resume pid 388896 at 67.2 C after 2.588 s
+2026-12-23T01:24:20Z pause pid 388896 at 78.2 C
+2026-12-23T01:24:22Z resume pid 388896 at 67.7 C after 1.557 s
+2026-12-23T01:24:25Z pause pid 388896 at 78.2 C
+2026-12-23T01:24:27Z resume pid 388896 at 67.7 C after 2.075 s
+2026-12-23T01:24:32Z pause pid 388896 at 78.7 C
+2026-12-23T01:24:34Z resume pid 388896 at 66.6 C after 2.591 s
+2026-12-23T01:24:38Z pause pid 388896 at 78.7 C
+2026-12-23T01:24:41Z resume pid 388896 at 67.2 C after 2.586 s
+2026-12-23T01:24:45Z pause pid 388896 at 78.2 C
+2026-12-23T01:24:47Z resume pid 388896 at 67.2 C after 2.075 s
+2026-12-23T01:24:51Z pause pid 388896 at 78.2 C
+2026-12-23T01:24:52Z resume pid 388896 at 67.7 C after 1.559 s
+2026-12-23T01:24:54Z pause pid 388896 at 78.7 C
+2026-12-23T01:24:56Z resume pid 388896 at 67.2 C after 2.074 s
+2026-12-23T01:25:01Z pause pid 388896 at 78.2 C
+2026-12-23T01:25:03Z resume pid 388896 at 67.2 C after 2.591 s
+2026-12-23T01:25:08Z pause pid 388896 at 78.2 C
+2026-12-23T01:25:09Z resume pid 388896 at 67.7 C after 1.560 s
+2026-12-23T01:25:13Z pause pid 388896 at 78.2 C
+2026-12-23T01:25:15Z resume pid 388896 at 66.6 C after 1.555 s
+2026-12-23T01:25:17Z pause pid 388896 at 78.2 C
+2026-12-23T01:25:19Z resume pid 388896 at 67.7 C after 1.559 s
+2026-12-23T01:25:24Z pause pid 388896 at 78.7 C
+2026-12-23T01:25:26Z resume pid 388896 at 67.2 C after 2.076 s
+2026-12-23T01:25:29Z pause pid 388896 at 78.2 C
+2026-12-23T01:25:31Z resume pid 388896 at 67.2 C after 2.072 s
+2026-12-23T01:25:35Z pause pid 388896 at 78.2 C
+2026-12-23T01:25:37Z resume pid 388896 at 67.2 C after 2.071 s
+2026-12-23T01:25:42Z pause pid 388896 at 78.2 C
+2026-12-23T01:25:43Z resume pid 388896 at 67.7 C after 1.554 s
+2026-12-23T01:25:48Z pause pid 388896 at 78.7 C
+2026-12-23T01:25:50Z resume pid 388896 at 66.6 C after 2.071 s
+2026-12-23T01:25:54Z pause pid 388896 at 78.7 C
+2026-12-23T01:25:56Z resume pid 388896 at 67.7 C after 2.070 s
+2026-12-23T01:26:01Z pause pid 388896 at 78.2 C
+2026-12-23T01:26:02Z resume pid 388896 at 67.7 C after 1.559 s
+2026-12-23T01:26:06Z pause pid 388896 at 79.3 C
+2026-12-23T01:26:09Z resume pid 388896 at 66.6 C after 2.585 s
+2026-12-23T01:26:12Z pause pid 388896 at 78.2 C
+2026-12-23T01:26:15Z resume pid 388896 at 67.7 C after 2.072 s
+2026-12-23T01:26:18Z pause pid 388896 at 78.2 C
+2026-12-23T01:26:21Z resume pid 388896 at 66.1 C after 2.590 s
+2026-12-23T01:26:26Z pause pid 388896 at 78.2 C
+2026-12-23T01:26:28Z resume pid 388896 at 66.6 C after 2.070 s
+2026-12-23T01:26:32Z pause pid 388896 at 78.7 C
+2026-12-23T01:26:34Z resume pid 388896 at 66.6 C after 2.074 s
+2026-12-23T01:26:39Z pause pid 388896 at 79.8 C
+2026-12-23T01:26:41Z resume pid 388896 at 67.2 C after 2.072 s
+2026-12-23T01:26:44Z pause pid 388896 at 78.2 C
+2026-12-23T01:26:45Z resume pid 388896 at 66.6 C after 1.554 s
+2026-12-23T01:26:51Z pause pid 388896 at 78.2 C
+2026-12-23T01:26:53Z resume pid 388896 at 67.7 C after 2.072 s
+2026-12-23T01:26:57Z pause pid 388896 at 78.2 C
+2026-12-23T01:26:59Z resume pid 388896 at 67.7 C after 1.553 s
+2026-12-23T01:27:03Z pause pid 388896 at 78.2 C
+2026-12-23T01:27:06Z resume pid 388896 at 67.7 C after 2.586 s
+2026-12-23T01:27:08Z pause pid 388896 at 78.2 C
+2026-12-23T01:27:10Z resume pid 388896 at 67.7 C after 1.554 s
+2026-12-23T01:27:14Z pause pid 388896 at 78.2 C
+2026-12-23T01:27:17Z resume pid 388896 at 66.6 C after 2.591 s
+2026-12-23T01:27:21Z pause pid 388896 at 78.2 C
+2026-12-23T01:27:23Z resume pid 388896 at 67.7 C after 2.070 s
+2026-12-23T01:27:27Z pause pid 388896 at 78.2 C
+2026-12-23T01:27:29Z resume pid 388896 at 67.2 C after 1.555 s
+2026-12-23T01:27:33Z pause pid 388896 at 78.2 C
+2026-12-23T01:27:35Z resume pid 388896 at 67.7 C after 2.076 s
+2026-12-23T01:27:41Z pause pid 388896 at 78.2 C
+2026-12-23T01:27:43Z resume pid 388896 at 67.7 C after 2.077 s
+2026-12-23T01:27:45Z pause pid 388896 at 78.2 C
+2026-12-23T01:27:46Z resume pid 388896 at 67.2 C after 1.556 s
+2026-12-23T01:27:53Z pause pid 388896 at 78.7 C
+2026-12-23T01:27:55Z resume pid 388896 at 67.2 C after 2.072 s
+2026-12-23T01:27:58Z pause pid 388896 at 78.7 C
+2026-12-23T01:28:01Z resume pid 388896 at 66.6 C after 2.592 s
+2026-12-23T01:28:06Z pause pid 388896 at 78.7 C
+2026-12-23T01:28:09Z resume pid 388896 at 67.7 C after 2.617 s
+2026-12-23T01:28:16Z pause pid 388896 at 78.2 C
+2026-12-23T01:28:18Z resume pid 388896 at 67.7 C after 2.076 s
+2026-12-23T01:28:22Z pause pid 388896 at 78.7 C
+2026-12-23T01:28:24Z resume pid 388896 at 67.2 C after 2.588 s
+2026-12-23T01:28:30Z pause pid 388896 at 78.7 C
+2026-12-23T01:28:32Z resume pid 388896 at 67.7 C after 2.070 s
+2026-12-23T01:28:37Z pause pid 388896 at 78.7 C
+2026-12-23T01:28:39Z resume pid 388896 at 67.7 C after 1.555 s
+2026-12-23T01:28:42Z pause pid 388896 at 78.2 C
+2026-12-23T01:28:44Z resume pid 388896 at 67.2 C after 2.071 s
+2026-12-23T01:28:46Z pause pid 388896 at 78.7 C
+2026-12-23T01:28:48Z resume pid 388896 at 67.2 C after 1.560 s
+2026-12-23T01:28:52Z pause pid 388896 at 78.7 C
+2026-12-23T01:28:54Z resume pid 388896 at 67.2 C after 2.071 s
+2026-12-23T01:29:00Z pause pid 388896 at 78.7 C
+2026-12-23T01:29:02Z resume pid 388896 at 67.7 C after 1.563 s
+2026-12-23T01:29:04Z pause pid 388896 at 78.7 C
+2026-12-23T01:29:06Z resume pid 388896 at 66.6 C after 2.069 s
+2026-12-23T01:29:10Z pause pid 388896 at 79.8 C
+2026-12-23T01:29:12Z resume pid 388896 at 67.2 C after 2.069 s
+2026-12-23T01:29:16Z pause pid 388896 at 78.2 C
+2026-12-23T01:29:18Z resume pid 388896 at 67.7 C after 1.553 s
+2026-12-23T01:29:20Z pause pid 388896 at 78.2 C
+2026-12-23T01:29:22Z resume pid 388896 at 67.2 C after 2.074 s
+2026-12-23T01:29:28Z pause pid 388896 at 78.7 C
+2026-12-23T01:29:29Z resume pid 388896 at 67.2 C after 1.559 s
+2026-12-23T01:29:32Z pause pid 388896 at 78.2 C
+2026-12-23T01:29:34Z resume pid 388896 at 66.1 C after 2.586 s
+2026-12-23T01:29:40Z pause pid 388896 at 78.7 C
+2026-12-23T01:29:42Z resume pid 388896 at 67.2 C after 2.070 s
+2026-12-23T01:29:45Z pause pid 388896 at 78.2 C
+2026-12-23T01:29:47Z resume pid 388896 at 67.7 C after 1.554 s
+2026-12-23T01:29:52Z pause pid 388896 at 78.7 C
+2026-12-23T01:29:54Z resume pid 388896 at 67.7 C after 1.555 s
+2026-12-23T01:29:56Z pause pid 388896 at 79.3 C
+2026-12-23T01:29:58Z resume pid 388896 at 67.7 C after 1.554 s
+2026-12-23T01:30:00Z pause pid 388896 at 78.2 C
+2026-12-23T01:30:01Z resume pid 388896 at 67.2 C after 1.558 s
+2026-12-23T01:30:06Z pause pid 388896 at 78.2 C
+2026-12-23T01:30:08Z resume pid 388896 at 67.7 C after 2.590 s
+2026-12-23T01:30:16Z pause pid 388896 at 78.7 C
+2026-12-23T01:30:18Z resume pid 388896 at 66.6 C after 2.591 s
+2026-12-23T01:30:21Z pause pid 388896 at 78.2 C
+2026-12-23T01:30:23Z resume pid 388896 at 66.6 C after 2.075 s
+2026-12-23T01:30:28Z pause pid 388896 at 78.7 C
+2026-12-23T01:30:31Z resume pid 388896 at 66.6 C after 2.590 s
+2026-12-23T01:30:34Z pause pid 388896 at 78.2 C
+2026-12-23T01:30:35Z resume pid 388896 at 67.7 C after 1.554 s
+2026-12-23T01:30:37Z pause pid 388896 at 78.7 C
+2026-12-23T01:30:39Z resume pid 388896 at 67.7 C after 1.554 s
+2026-12-23T01:30:44Z pause pid 388896 at 79.3 C
+2026-12-23T01:30:46Z resume pid 388896 at 67.7 C after 2.074 s
+2026-12-23T01:30:48Z pause pid 388896 at 78.7 C
+2026-12-23T01:30:50Z resume pid 388896 at 67.7 C after 1.559 s
+2026-12-23T01:30:54Z pause pid 388896 at 78.2 C
+2026-12-23T01:30:57Z resume pid 388896 at 66.6 C after 2.586 s
+2026-12-23T01:31:00Z pause pid 388896 at 78.2 C
+2026-12-23T01:31:03Z resume pid 388896 at 66.6 C after 2.586 s
+2026-12-23T01:31:07Z pause pid 388896 at 79.3 C
+2026-12-23T01:31:09Z resume pid 388896 at 66.6 C after 2.076 s
+2026-12-23T01:31:12Z pause pid 388896 at 78.2 C
+2026-12-23T01:31:13Z resume pid 388896 at 67.7 C after 1.043 s
+2026-12-23T01:31:18Z pause pid 388896 at 78.2 C
+2026-12-23T01:31:20Z resume pid 388896 at 67.2 C after 2.074 s
+2026-12-23T01:31:25Z pause pid 388896 at 79.3 C
+2026-12-23T01:31:28Z resume pid 388896 at 67.2 C after 2.598 s
+2026-12-23T01:31:31Z pause pid 388896 at 78.7 C
+2026-12-23T01:31:33Z resume pid 388896 at 67.2 C after 1.559 s
+2026-12-23T01:31:36Z pause pid 388896 at 78.7 C
+2026-12-23T01:31:38Z resume pid 388896 at 67.2 C after 1.554 s
+2026-12-23T01:31:41Z pause pid 388896 at 78.2 C
+2026-12-23T01:31:42Z resume pid 388896 at 67.2 C after 1.554 s
+2026-12-23T01:31:48Z pause pid 388896 at 79.3 C
+2026-12-23T01:31:50Z resume pid 388896 at 67.7 C after 2.075 s
+2026-12-23T01:31:53Z pause pid 388896 at 78.2 C
+2026-12-23T01:31:55Z resume pid 388896 at 67.2 C after 2.069 s
+2026-12-23T01:32:00Z pause pid 388896 at 78.2 C
+2026-12-23T01:32:02Z resume pid 388896 at 67.7 C after 2.070 s
+2026-12-23T01:32:07Z pause pid 388896 at 78.7 C
+2026-12-23T01:32:10Z resume pid 388896 at 67.7 C after 2.586 s
+2026-12-23T01:32:14Z pause pid 388896 at 78.2 C
+2026-12-23T01:32:17Z resume pid 388896 at 66.6 C after 2.585 s
+2026-12-23T01:32:22Z pause pid 388896 at 78.2 C
+2026-12-23T01:32:25Z resume pid 388896 at 67.2 C after 2.586 s
+2026-12-23T01:32:30Z pause pid 388896 at 78.7 C
+2026-12-23T01:32:32Z resume pid 388896 at 67.2 C after 2.070 s
+2026-12-23T01:32:37Z pause pid 388896 at 78.2 C
+2026-12-23T01:32:39Z resume pid 388896 at 66.6 C after 2.586 s
+2026-12-23T01:32:45Z pause pid 388896 at 78.7 C
+2026-12-23T01:32:47Z resume pid 388896 at 67.2 C after 2.073 s
+2026-12-23T01:32:51Z pause pid 388896 at 78.2 C
+2026-12-23T01:32:53Z resume pid 388896 at 67.7 C after 2.070 s
+2026-12-23T01:32:56Z pause pid 388896 at 78.2 C
+2026-12-23T01:32:58Z resume pid 388896 at 66.6 C after 2.076 s
+2026-12-23T01:33:03Z pause pid 388896 at 79.8 C
+2026-12-23T01:33:05Z resume pid 388896 at 67.7 C after 2.070 s
+2026-12-23T01:33:09Z pause pid 388896 at 78.7 C
+2026-12-23T01:33:11Z resume pid 388896 at 67.2 C after 2.075 s
+2026-12-23T01:33:14Z pause pid 388896 at 78.7 C
+2026-12-23T01:33:16Z resume pid 388896 at 67.2 C after 2.075 s
+2026-12-23T01:33:20Z pause pid 388896 at 78.2 C
+2026-12-23T01:33:22Z resume pid 388896 at 67.7 C after 1.560 s
+2026-12-23T01:33:27Z pause pid 388896 at 78.2 C
+2026-12-23T01:33:29Z resume pid 388896 at 67.7 C after 2.076 s
+2026-12-23T01:33:32Z pause pid 388896 at 78.2 C
+2026-12-23T01:33:35Z resume pid 388896 at 67.7 C after 2.588 s
+2026-12-23T01:33:38Z pause pid 388896 at 78.2 C
+2026-12-23T01:33:40Z resume pid 388896 at 67.2 C after 1.560 s
+2026-12-23T01:33:46Z pause pid 388896 at 78.2 C
+2026-12-23T01:33:49Z resume pid 388896 at 66.6 C after 2.591 s
+2026-12-23T01:33:52Z pause pid 388896 at 78.2 C
+2026-12-23T01:33:55Z resume pid 388896 at 67.7 C after 2.073 s
+2026-12-23T01:33:59Z pause pid 388896 at 78.2 C
+2026-12-23T01:34:01Z resume pid 388896 at 67.7 C after 2.069 s
+2026-12-23T01:34:05Z pause pid 388896 at 78.2 C
+2026-12-23T01:34:07Z resume pid 388896 at 67.2 C after 2.074 s
+2026-12-23T01:34:11Z pause pid 388896 at 78.7 C
+2026-12-23T01:34:13Z resume pid 388896 at 67.2 C after 2.071 s
+2026-12-23T01:34:17Z pause pid 388896 at 78.2 C
+2026-12-23T01:34:19Z resume pid 388896 at 67.2 C after 2.070 s
+2026-12-23T01:34:23Z pause pid 388896 at 78.2 C
+2026-12-23T01:34:25Z resume pid 388896 at 67.2 C after 1.554 s
+2026-12-23T01:34:29Z pause pid 388896 at 78.2 C
+2026-12-23T01:34:31Z resume pid 388896 at 66.6 C after 2.074 s
+2026-12-23T01:34:35Z pause pid 388896 at 78.2 C
+2026-12-23T01:34:37Z resume pid 388896 at 67.2 C after 1.554 s
+2026-12-23T01:34:40Z pause pid 388896 at 78.7 C
+2026-12-23T01:34:41Z resume pid 388896 at 67.7 C after 1.560 s
+2026-12-23T01:34:46Z pause pid 388896 at 78.7 C
+2026-12-23T01:34:48Z resume pid 388896 at 67.7 C after 2.074 s
+2026-12-23T01:34:52Z pause pid 388896 at 78.2 C
+2026-12-23T01:34:54Z resume pid 388896 at 67.2 C after 2.076 s
+2026-12-23T01:34:59Z pause pid 388896 at 78.7 C
+2026-12-23T01:35:01Z resume pid 388896 at 67.2 C after 2.072 s
+2026-12-23T01:35:06Z pause pid 388896 at 78.2 C
+2026-12-23T01:35:08Z resume pid 388896 at 67.2 C after 2.070 s
+2026-12-23T01:35:11Z pause pid 388896 at 78.2 C
+2026-12-23T01:35:13Z resume pid 388896 at 67.2 C after 1.560 s
+2026-12-23T01:35:19Z pause pid 388896 at 78.7 C
+2026-12-23T01:35:21Z resume pid 388896 at 67.2 C after 2.070 s
+2026-12-23T01:35:26Z pause pid 388896 at 79.3 C
+2026-12-23T01:35:28Z resume pid 388896 at 67.7 C after 2.075 s
+2026-12-23T01:35:31Z pause pid 388896 at 78.7 C
+2026-12-23T01:35:34Z resume pid 388896 at 66.6 C after 2.076 s
+2026-12-23T01:35:37Z pause pid 388896 at 78.7 C
+2026-12-23T01:35:39Z resume pid 388896 at 67.2 C after 2.070 s
+2026-12-23T01:35:45Z pause pid 388896 at 79.3 C
+2026-12-23T01:35:48Z resume pid 388896 at 67.7 C after 2.070 s
+2026-12-23T01:35:54Z pause pid 388896 at 78.2 C
+2026-12-23T01:35:57Z resume pid 388896 at 66.6 C after 2.592 s
+2026-12-23T01:36:00Z pause pid 388896 at 78.2 C
+2026-12-23T01:36:03Z resume pid 388896 at 67.7 C after 2.075 s
+2026-12-23T01:36:06Z pause pid 388896 at 78.2 C
+2026-12-23T01:36:09Z resume pid 388896 at 66.6 C after 2.587 s
+2026-12-23T01:36:14Z pause pid 388896 at 78.7 C
+2026-12-23T01:36:16Z resume pid 388896 at 66.6 C after 2.586 s
+2026-12-23T01:36:23Z pause pid 388896 at 78.7 C
+2026-12-23T01:36:25Z resume pid 388896 at 67.2 C after 2.071 s
+2026-12-23T01:36:28Z pause pid 388896 at 78.2 C
+2026-12-23T01:36:30Z resume pid 388896 at 67.7 C after 2.071 s
+2026-12-23T01:36:35Z pause pid 388896 at 78.2 C
+2026-12-23T01:36:37Z resume pid 388896 at 67.2 C after 2.071 s
+2026-12-23T01:36:40Z pause pid 388896 at 78.2 C
+2026-12-23T01:36:43Z resume pid 388896 at 67.2 C after 2.588 s
+2026-12-23T01:36:47Z pause pid 388896 at 78.2 C
+2026-12-23T01:36:49Z resume pid 388896 at 67.7 C after 2.071 s
+2026-12-23T01:36:54Z pause pid 388896 at 78.2 C
+2026-12-23T01:36:56Z resume pid 388896 at 67.7 C after 2.070 s
+2026-12-23T01:37:00Z pause pid 388896 at 78.7 C
+2026-12-23T01:37:02Z resume pid 388896 at 66.6 C after 2.071 s
+2026-12-23T01:37:05Z pause pid 388896 at 78.7 C
+2026-12-23T01:37:08Z resume pid 388896 at 67.2 C after 2.587 s
+2026-12-23T01:37:13Z pause pid 388896 at 78.2 C
+2026-12-23T01:37:16Z resume pid 388896 at 67.7 C after 2.075 s
+2026-12-23T01:37:19Z pause pid 388896 at 78.2 C
+2026-12-23T01:37:21Z resume pid 388896 at 67.7 C after 2.070 s
+2026-12-23T01:37:25Z pause pid 388896 at 78.2 C
+2026-12-23T01:37:28Z resume pid 388896 at 67.2 C after 2.590 s
+2026-12-23T01:37:35Z pause pid 388896 at 78.7 C
+2026-12-23T01:37:37Z resume pid 388896 at 67.2 C after 2.586 s
+2026-12-23T01:37:41Z pause pid 388896 at 78.7 C
+2026-12-23T01:37:43Z resume pid 388896 at 67.2 C after 2.071 s
+2026-12-23T01:37:48Z pause pid 388896 at 79.3 C
+2026-12-23T01:37:50Z resume pid 388896 at 65.5 C after 2.591 s
+2026-12-23T01:37:57Z pause pid 388896 at 78.2 C
+2026-12-23T01:38:00Z resume pid 388896 at 67.2 C after 2.591 s
+2026-12-23T01:38:04Z pause pid 388896 at 78.7 C
+2026-12-23T01:38:06Z resume pid 388896 at 66.6 C after 2.592 s
+2026-12-23T01:38:11Z pause pid 388896 at 78.2 C
+2026-12-23T01:38:12Z resume pid 388896 at 67.7 C after 1.560 s
+2026-12-23T01:38:16Z pause pid 388896 at 78.7 C
+2026-12-23T01:38:18Z resume pid 388896 at 67.2 C after 2.070 s
+2026-12-23T01:38:22Z pause pid 388896 at 78.2 C
+2026-12-23T01:38:25Z resume pid 388896 at 67.7 C after 2.070 s
+2026-12-23T01:38:28Z pause pid 388896 at 78.7 C
+2026-12-23T01:38:30Z resume pid 388896 at 67.2 C after 2.076 s
+2026-12-23T01:38:34Z pause pid 388896 at 78.2 C
+2026-12-23T01:38:35Z resume pid 388896 at 67.7 C after 1.557 s
+2026-12-23T01:38:39Z pause pid 388896 at 78.7 C
+2026-12-23T01:38:41Z resume pid 388896 at 67.2 C after 2.098 s
+2026-12-23T01:38:44Z pause pid 388896 at 78.2 C
+2026-12-23T01:38:48Z resume pid 388896 at 66.6 C after 3.618 s
+2026-12-23T01:38:54Z pause pid 388896 at 78.2 C
+2026-12-23T01:38:57Z resume pid 388896 at 67.2 C after 2.590 s
+2026-12-23T01:39:03Z pause pid 388896 at 79.3 C
+2026-12-23T01:39:05Z resume pid 388896 at 67.7 C after 2.077 s
+2026-12-23T01:39:08Z pause pid 388896 at 78.2 C
+2026-12-23T01:39:10Z resume pid 388896 at 67.2 C after 2.072 s
+2026-12-23T01:39:15Z pause pid 388896 at 78.2 C
+2026-12-23T01:39:17Z resume pid 388896 at 67.2 C after 2.070 s
+2026-12-23T01:39:19Z pause pid 388896 at 78.2 C
+2026-12-23T01:39:21Z resume pid 388896 at 66.6 C after 2.076 s
+2026-12-23T01:39:28Z pause pid 388896 at 79.3 C
+2026-12-23T01:39:31Z resume pid 388896 at 67.2 C after 2.591 s
+2026-12-23T01:39:33Z pause pid 388896 at 78.2 C
+2026-12-23T01:39:35Z resume pid 388896 at 67.7 C after 2.070 s
+2026-12-23T01:39:41Z pause pid 388896 at 78.7 C
+2026-12-23T01:39:43Z resume pid 388896 at 67.2 C after 2.075 s
+2026-12-23T01:39:46Z pause pid 388896 at 79.8 C
+2026-12-23T01:39:47Z resume pid 388896 at 67.7 C after 1.559 s
+2026-12-23T01:39:51Z pause pid 388896 at 78.2 C
+2026-12-23T01:39:54Z resume pid 388896 at 66.6 C after 2.589 s
+2026-12-23T01:39:59Z pause pid 388896 at 79.8 C
+2026-12-23T01:40:01Z resume pid 388896 at 67.7 C after 2.071 s
+2026-12-23T01:40:05Z pause pid 388896 at 78.2 C
+2026-12-23T01:40:07Z resume pid 388896 at 67.2 C after 1.555 s
+2026-12-23T01:40:08Z pause pid 388896 at 78.2 C
+2026-12-23T01:40:11Z resume pid 388896 at 66.6 C after 2.592 s
+2026-12-23T01:40:17Z pause pid 388896 at 78.2 C
+2026-12-23T01:40:19Z resume pid 388896 at 67.7 C after 2.071 s
+2026-12-23T01:40:22Z pause pid 388896 at 79.3 C
+2026-12-23T01:40:23Z resume pid 388896 at 67.7 C after 1.554 s
+2026-12-23T01:40:27Z pause pid 388896 at 78.2 C
+2026-12-23T01:40:30Z resume pid 388896 at 66.6 C after 2.587 s
+2026-12-23T01:40:34Z pause pid 388896 at 78.7 C
+2026-12-23T01:40:36Z resume pid 388896 at 66.6 C after 2.074 s
+2026-12-23T01:40:40Z pause pid 388896 at 78.2 C
+2026-12-23T01:40:42Z resume pid 388896 at 67.7 C after 1.556 s
+2026-12-23T01:40:44Z pause pid 388896 at 78.2 C
+2026-12-23T01:40:46Z resume pid 388896 at 67.2 C after 1.558 s
+2026-12-23T01:40:49Z pause pid 388896 at 78.2 C
+2026-12-23T01:40:51Z resume pid 388896 at 67.7 C after 2.073 s
+2026-12-23T01:40:56Z pause pid 388896 at 78.7 C
+2026-12-23T01:40:59Z resume pid 388896 at 67.7 C after 2.588 s
+2026-12-23T01:41:02Z pause pid 388896 at 78.2 C
+2026-12-23T01:41:04Z resume pid 388896 at 67.7 C after 2.079 s
+2026-12-23T01:41:10Z pause pid 388896 at 78.2 C
+2026-12-23T01:41:12Z resume pid 388896 at 67.2 C after 2.590 s
+2026-12-23T01:41:18Z pause pid 388896 at 79.3 C
+2026-12-23T01:41:20Z resume pid 388896 at 67.7 C after 2.071 s
+2026-12-23T01:41:23Z pause pid 388896 at 78.7 C
+2026-12-23T01:41:25Z resume pid 388896 at 67.2 C after 2.071 s
+2026-12-23T01:41:28Z pause pid 388896 at 78.2 C
+2026-12-23T01:41:30Z resume pid 388896 at 66.6 C after 2.070 s
+2026-12-23T01:41:34Z pause pid 388896 at 78.2 C
+2026-12-23T01:41:37Z resume pid 388896 at 66.1 C after 2.586 s
+2026-12-23T01:41:40Z pause pid 388896 at 78.2 C
+2026-12-23T01:41:42Z resume pid 388896 at 67.2 C after 2.070 s
+2026-12-23T01:41:47Z pause pid 388896 at 78.2 C
+2026-12-23T01:41:48Z resume pid 388896 at 67.7 C after 1.555 s
+2026-12-23T01:41:52Z pause pid 388896 at 79.3 C
+2026-12-23T01:41:55Z resume pid 388896 at 66.1 C after 3.113 s
+2026-12-23T01:41:59Z pause pid 388896 at 78.2 C
+2026-12-23T01:42:01Z resume pid 388896 at 66.1 C after 2.070 s
+2026-12-23T01:42:04Z pause pid 388896 at 78.2 C
+2026-12-23T01:42:06Z resume pid 388896 at 66.6 C after 2.074 s
+2026-12-23T01:42:10Z pause pid 388896 at 78.2 C
+2026-12-23T01:42:12Z resume pid 388896 at 67.2 C after 2.075 s
+2026-12-23T01:42:15Z pause pid 388896 at 78.7 C
+2026-12-23T01:42:17Z resume pid 388896 at 67.2 C after 2.074 s
+2026-12-23T01:42:22Z pause pid 388896 at 78.2 C
+2026-12-23T01:42:23Z resume pid 388896 at 66.6 C after 1.554 s
+2026-12-23T01:42:28Z pause pid 388896 at 79.3 C
+2026-12-23T01:42:30Z resume pid 388896 at 67.2 C after 2.073 s
+2026-12-23T01:42:35Z pause pid 388896 at 79.3 C
+2026-12-23T01:42:37Z resume pid 388896 at 67.7 C after 2.071 s
+2026-12-23T01:42:40Z pause pid 388896 at 78.7 C
+2026-12-23T01:42:42Z resume pid 388896 at 67.7 C after 1.554 s
+2026-12-23T01:42:46Z pause pid 388896 at 78.7 C
+2026-12-23T01:42:49Z resume pid 388896 at 67.7 C after 2.075 s
+2026-12-23T01:42:52Z pause pid 388896 at 79.3 C
+2026-12-23T01:42:54Z resume pid 388896 at 67.7 C after 2.075 s
+2026-12-23T01:43:00Z pause pid 388896 at 78.7 C
+2026-12-23T01:43:03Z resume pid 388896 at 67.7 C after 2.591 s
+2026-12-23T01:43:05Z pause pid 388896 at 78.7 C
+2026-12-23T01:43:07Z resume pid 388896 at 67.7 C after 1.560 s
+2026-12-23T01:43:11Z pause pid 388896 at 79.3 C
+2026-12-23T01:43:13Z resume pid 388896 at 67.7 C after 2.076 s
+2026-12-23T01:43:17Z pause pid 388896 at 78.2 C
+2026-12-23T01:43:19Z resume pid 388896 at 67.7 C after 2.075 s
+2026-12-23T01:43:22Z pause pid 388896 at 78.2 C
+2026-12-23T01:43:23Z resume pid 388896 at 67.7 C after 1.042 s
+2026-12-23T01:43:26Z pause pid 388896 at 78.2 C
+2026-12-23T01:43:28Z resume pid 388896 at 67.7 C after 2.072 s
+2026-12-23T01:43:31Z pause pid 388896 at 78.7 C
+2026-12-23T01:43:33Z resume pid 388896 at 67.2 C after 2.074 s
+2026-12-23T01:43:38Z pause pid 388896 at 78.2 C
+2026-12-23T01:43:39Z resume pid 388896 at 67.7 C after 1.563 s
+2026-12-23T01:43:42Z pause pid 388896 at 78.7 C
+2026-12-23T01:43:44Z resume pid 388896 at 67.2 C after 1.559 s
+2026-12-23T01:43:49Z pause pid 388896 at 79.3 C
+2026-12-23T01:43:51Z resume pid 388896 at 67.7 C after 2.072 s
+2026-12-23T01:43:54Z pause pid 388896 at 78.2 C
+2026-12-23T01:43:57Z resume pid 388896 at 67.2 C after 2.076 s
+2026-12-23T01:44:00Z pause pid 388896 at 78.2 C
+2026-12-23T01:44:02Z resume pid 388896 at 66.6 C after 2.586 s
+2026-12-23T01:44:07Z pause pid 388896 at 78.2 C
+2026-12-23T01:44:09Z resume pid 388896 at 67.2 C after 2.070 s
+2026-12-23T01:44:13Z pause pid 388896 at 78.2 C
+2026-12-23T01:44:15Z resume pid 388896 at 67.7 C after 2.075 s
+2026-12-23T01:44:19Z pause pid 388896 at 78.2 C
+2026-12-23T01:44:21Z resume pid 388896 at 67.7 C after 2.070 s
+2026-12-23T01:44:26Z pause pid 388896 at 78.2 C
+2026-12-23T01:44:27Z resume pid 388896 at 67.7 C after 1.555 s
+2026-12-23T01:44:30Z pause pid 388896 at 78.2 C
+2026-12-23T01:44:32Z resume pid 388896 at 67.7 C after 2.587 s
+2026-12-23T01:44:39Z pause pid 388896 at 79.3 C
+2026-12-23T01:44:42Z resume pid 388896 at 67.7 C after 3.107 s
+2026-12-23T01:44:46Z pause pid 388896 at 78.7 C
+2026-12-23T01:44:49Z resume pid 388896 at 66.6 C after 2.586 s
+2026-12-23T01:44:53Z pause pid 388896 at 78.2 C
+2026-12-23T01:44:55Z resume pid 388896 at 66.1 C after 2.071 s
+2026-12-23T01:44:59Z pause pid 388896 at 78.2 C
+2026-12-23T01:45:01Z resume pid 388896 at 66.6 C after 2.590 s
+2026-12-23T01:45:07Z pause pid 388896 at 78.2 C
+2026-12-23T01:45:09Z resume pid 388896 at 67.7 C after 2.072 s
+2026-12-23T01:45:12Z pause pid 388896 at 78.2 C
+2026-12-23T01:45:14Z resume pid 388896 at 66.6 C after 2.076 s
+2026-12-23T01:45:20Z pause pid 388896 at 78.2 C
+2026-12-23T01:45:22Z resume pid 388896 at 67.2 C after 2.592 s
+2026-12-23T01:45:27Z pause pid 388896 at 78.7 C
+2026-12-23T01:45:28Z resume pid 388896 at 67.7 C after 1.557 s
+2026-12-23T01:45:31Z pause pid 388896 at 78.2 C
+2026-12-23T01:45:33Z resume pid 388896 at 67.7 C after 1.559 s
+2026-12-23T01:45:38Z pause pid 388896 at 78.2 C
+2026-12-23T01:45:40Z resume pid 388896 at 67.7 C after 2.071 s
+2026-12-23T01:45:45Z pause pid 388896 at 78.2 C
+2026-12-23T01:45:47Z resume pid 388896 at 67.7 C after 2.075 s
+2026-12-23T01:45:51Z pause pid 388896 at 78.7 C
+2026-12-23T01:45:53Z resume pid 388896 at 67.7 C after 2.075 s
+2026-12-23T01:45:58Z pause pid 388896 at 78.2 C
+2026-12-23T01:46:00Z resume pid 388896 at 67.7 C after 2.595 s
+2026-12-23T01:46:06Z pause pid 388896 at 80.4 C
+2026-12-23T01:46:09Z resume pid 388896 at 67.7 C after 2.591 s
+2026-12-23T01:46:12Z pause pid 388896 at 78.2 C
+2026-12-23T01:46:15Z resume pid 388896 at 67.2 C after 3.108 s
+2026-12-23T01:46:21Z pause pid 388896 at 78.2 C
+2026-12-23T01:46:24Z resume pid 388896 at 66.1 C after 2.587 s
+2026-12-23T01:46:26Z pause pid 388896 at 78.2 C
+2026-12-23T01:46:28Z resume pid 388896 at 67.7 C after 2.070 s
+2026-12-23T01:46:33Z pause pid 388896 at 78.2 C
+2026-12-23T01:46:35Z resume pid 388896 at 66.6 C after 2.588 s
+2026-12-23T01:46:39Z pause pid 388896 at 78.2 C
+2026-12-23T01:46:40Z resume pid 388896 at 67.2 C after 1.555 s
+2026-12-23T01:46:45Z pause pid 388896 at 78.7 C
+2026-12-23T01:46:47Z resume pid 388896 at 66.1 C after 2.075 s
+2026-12-23T01:46:49Z pause pid 388896 at 79.8 C
+2026-12-23T01:46:51Z resume pid 388896 at 67.2 C after 1.560 s
+2026-12-23T01:46:55Z pause pid 388896 at 78.2 C
+2026-12-23T01:46:57Z resume pid 388896 at 67.2 C after 1.554 s
+2026-12-23T01:46:59Z pause pid 388896 at 78.2 C
+2026-12-23T01:47:01Z resume pid 388896 at 67.7 C after 1.560 s
+2026-12-23T01:47:05Z pause pid 388896 at 78.2 C
+2026-12-23T01:47:07Z resume pid 388896 at 67.7 C after 1.560 s
+2026-12-23T01:47:12Z pause pid 388896 at 78.7 C
+2026-12-23T01:47:14Z resume pid 388896 at 67.2 C after 2.075 s
+2026-12-23T01:47:19Z pause pid 388896 at 79.8 C
+2026-12-23T01:47:21Z resume pid 388896 at 67.7 C after 2.070 s
+2026-12-23T01:47:23Z pause pid 388896 at 78.2 C
+2026-12-23T01:47:25Z resume pid 388896 at 67.2 C after 1.554 s
+2026-12-23T01:47:27Z pause pid 388896 at 78.2 C
+2026-12-23T01:47:29Z resume pid 388896 at 67.7 C after 1.556 s
+2026-12-23T01:47:33Z pause pid 388896 at 78.2 C
+2026-12-23T01:47:35Z resume pid 388896 at 67.2 C after 2.071 s
+2026-12-23T01:47:37Z pause pid 388896 at 78.2 C
+2026-12-23T01:47:39Z resume pid 388896 at 67.2 C after 1.554 s
+2026-12-23T01:47:43Z pause pid 388896 at 79.3 C
+2026-12-23T01:47:45Z resume pid 388896 at 67.2 C after 2.074 s
+2026-12-23T01:47:48Z pause pid 388896 at 78.2 C
+2026-12-23T01:47:50Z resume pid 388896 at 67.2 C after 2.079 s
+2026-12-23T01:47:53Z pause pid 388896 at 78.7 C
+2026-12-23T01:47:55Z resume pid 388896 at 67.2 C after 2.070 s
+2026-12-23T01:48:01Z pause pid 388896 at 78.7 C
+2026-12-23T01:48:03Z resume pid 388896 at 66.6 C after 2.074 s
+2026-12-23T01:48:09Z pause pid 388896 at 78.2 C
+2026-12-23T01:48:11Z resume pid 388896 at 67.7 C after 2.079 s
+2026-12-23T01:48:15Z pause pid 388896 at 78.2 C
+2026-12-23T01:48:17Z resume pid 388896 at 67.7 C after 2.076 s
+2026-12-23T01:48:20Z pause pid 388896 at 78.2 C
+2026-12-23T01:48:23Z resume pid 388896 at 66.1 C after 2.591 s
+2026-12-23T01:48:27Z pause pid 388896 at 78.2 C
+2026-12-23T01:48:29Z resume pid 388896 at 67.7 C after 1.554 s
+2026-12-23T01:48:33Z pause pid 388896 at 78.7 C
+2026-12-23T01:48:34Z resume pid 388896 at 67.7 C after 1.561 s
+2026-12-23T01:48:37Z pause pid 388896 at 78.2 C
+2026-12-23T01:48:39Z resume pid 388896 at 66.6 C after 2.070 s
+2026-12-23T01:48:42Z pause pid 388896 at 79.8 C
+2026-12-23T01:48:44Z resume pid 388896 at 67.7 C after 1.559 s
+2026-12-23T01:48:47Z pause pid 388896 at 78.2 C
+2026-12-23T01:48:49Z resume pid 388896 at 67.7 C after 1.560 s
+2026-12-23T01:48:51Z pause pid 388896 at 78.7 C
+2026-12-23T01:48:54Z resume pid 388896 at 66.1 C after 2.592 s
+2026-12-23T01:48:59Z pause pid 388896 at 78.2 C
+2026-12-23T01:49:02Z resume pid 388896 at 67.7 C after 2.590 s
+2026-12-23T01:49:06Z pause pid 388896 at 78.7 C
+2026-12-23T01:49:08Z resume pid 388896 at 67.7 C after 1.557 s
+2026-12-23T01:49:13Z pause pid 388896 at 79.3 C
+2026-12-23T01:49:15Z resume pid 388896 at 66.6 C after 2.590 s
+2026-12-23T01:49:18Z pause pid 388896 at 78.7 C
+2026-12-23T01:49:21Z resume pid 388896 at 67.7 C after 2.591 s
+2026-12-23T01:49:25Z pause pid 388896 at 78.2 C
+2026-12-23T01:49:27Z resume pid 388896 at 67.7 C after 2.070 s
+2026-12-23T01:49:30Z pause pid 388896 at 78.2 C
+2026-12-23T01:49:33Z resume pid 388896 at 67.2 C after 2.070 s
+2026-12-23T01:49:40Z pause pid 388896 at 78.7 C
+2026-12-23T01:49:42Z resume pid 388896 at 67.7 C after 2.103 s
+2026-12-23T01:49:47Z pause pid 388896 at 78.7 C
+2026-12-23T01:49:49Z resume pid 388896 at 67.2 C after 2.075 s
+2026-12-23T01:49:52Z pause pid 388896 at 78.2 C
+2026-12-23T01:49:55Z resume pid 388896 at 66.6 C after 2.592 s
+2026-12-23T01:50:01Z pause pid 388896 at 78.7 C
+2026-12-23T01:50:04Z resume pid 388896 at 67.7 C after 2.587 s
+2026-12-23T01:50:09Z pause pid 388896 at 78.2 C
+2026-12-23T01:50:10Z resume pid 388896 at 67.7 C after 1.555 s
+2026-12-23T01:50:16Z pause pid 388896 at 78.2 C
+2026-12-23T01:50:18Z resume pid 388896 at 67.7 C after 2.070 s
+2026-12-23T01:50:20Z pause pid 388896 at 79.8 C
+2026-12-23T01:50:22Z resume pid 388896 at 67.7 C after 1.559 s
+2026-12-23T01:50:26Z pause pid 388896 at 78.2 C
+2026-12-23T01:50:28Z resume pid 388896 at 67.2 C after 2.070 s
+2026-12-23T01:50:31Z pause pid 388896 at 78.7 C
+2026-12-23T01:50:33Z resume pid 388896 at 67.7 C after 1.554 s
+2026-12-23T01:50:37Z pause pid 388896 at 78.2 C
+2026-12-23T01:50:38Z resume pid 388896 at 67.7 C after 1.560 s
+2026-12-23T01:50:40Z pause pid 388896 at 78.2 C
+2026-12-23T01:50:42Z resume pid 388896 at 67.7 C after 2.074 s
+2026-12-23T01:50:47Z pause pid 388896 at 78.2 C
+2026-12-23T01:50:48Z resume pid 388896 at 66.1 C after 1.555 s
+2026-12-23T01:50:52Z pause pid 388896 at 78.7 C
+2026-12-23T01:50:55Z resume pid 388896 at 66.6 C after 2.587 s
+2026-12-23T01:51:01Z pause pid 388896 at 78.2 C
+2026-12-23T01:51:03Z resume pid 388896 at 67.7 C after 2.070 s
+2026-12-23T01:51:05Z pause pid 388896 at 78.7 C
+2026-12-23T01:51:07Z resume pid 388896 at 67.7 C after 1.559 s
+2026-12-23T01:51:09Z pause pid 388896 at 78.7 C
+2026-12-23T01:51:12Z resume pid 388896 at 67.7 C after 2.076 s
+2026-12-23T01:51:15Z pause pid 388896 at 78.2 C
+2026-12-23T01:51:17Z resume pid 388896 at 67.2 C after 1.554 s
+2026-12-23T01:51:23Z pause pid 388896 at 78.7 C
+2026-12-23T01:51:24Z resume pid 388896 at 67.7 C after 1.560 s
+2026-12-23T01:51:27Z pause pid 388896 at 78.7 C
+2026-12-23T01:51:30Z resume pid 388896 at 67.2 C after 2.587 s
+2026-12-23T01:51:33Z pause pid 388896 at 78.2 C
+2026-12-23T01:51:35Z resume pid 388896 at 66.6 C after 2.070 s
+2026-12-23T01:51:41Z pause pid 388896 at 78.2 C
+2026-12-23T01:51:43Z resume pid 388896 at 67.7 C after 2.070 s
+2026-12-23T01:51:45Z pause pid 388896 at 78.2 C
+2026-12-23T01:51:48Z resume pid 388896 at 67.7 C after 2.591 s
+2026-12-23T01:51:52Z pause pid 388896 at 78.2 C
+2026-12-23T01:51:54Z resume pid 388896 at 67.2 C after 1.554 s
+2026-12-23T01:51:58Z pause pid 388896 at 78.7 C
+2026-12-23T01:52:00Z resume pid 388896 at 67.7 C after 2.073 s
+2026-12-23T01:52:04Z pause pid 388896 at 78.7 C
+2026-12-23T01:52:06Z resume pid 388896 at 66.6 C after 2.072 s
+2026-12-23T01:52:11Z pause pid 388896 at 79.8 C
+2026-12-23T01:52:13Z resume pid 388896 at 66.6 C after 2.585 s
+2026-12-23T01:52:19Z pause pid 388896 at 78.2 C
+2026-12-23T01:52:22Z resume pid 388896 at 66.6 C after 3.102 s
+2026-12-23T01:52:27Z pause pid 388896 at 78.2 C
+2026-12-23T01:52:29Z resume pid 388896 at 67.7 C after 1.558 s
+2026-12-23T01:52:33Z pause pid 388896 at 78.7 C
+2026-12-23T01:52:35Z resume pid 388896 at 67.7 C after 2.070 s
+2026-12-23T01:52:39Z pause pid 388896 at 78.7 C
+2026-12-23T01:52:41Z resume pid 388896 at 67.2 C after 2.070 s
+2026-12-23T01:52:46Z pause pid 388896 at 79.8 C
+2026-12-23T01:52:48Z resume pid 388896 at 67.7 C after 2.071 s
+2026-12-23T01:52:52Z pause pid 388896 at 78.7 C
+2026-12-23T01:52:54Z resume pid 388896 at 67.7 C after 1.559 s
+2026-12-23T01:52:56Z pause pid 388896 at 78.2 C
+2026-12-23T01:52:59Z resume pid 388896 at 66.6 C after 2.071 s
+2026-12-23T01:53:03Z pause pid 388896 at 79.3 C
+2026-12-23T01:53:05Z resume pid 388896 at 67.7 C after 2.080 s
+2026-12-23T01:53:08Z pause pid 388896 at 78.2 C
+2026-12-23T01:53:10Z resume pid 388896 at 67.7 C after 2.070 s
+2026-12-23T01:53:16Z pause pid 388896 at 79.3 C
+2026-12-23T01:53:18Z resume pid 388896 at 67.7 C after 2.076 s
+2026-12-23T01:53:22Z pause pid 388896 at 78.2 C
+2026-12-23T01:53:24Z resume pid 388896 at 67.2 C after 2.586 s
+2026-12-23T01:53:28Z pause pid 388896 at 78.2 C
+2026-12-23T01:53:29Z resume pid 388896 at 66.1 C after 1.554 s
+2026-12-23T01:53:34Z pause pid 388896 at 78.2 C
+2026-12-23T01:53:35Z resume pid 388896 at 67.7 C after 1.555 s
+2026-12-23T01:53:38Z pause pid 388896 at 78.2 C
+2026-12-23T01:53:39Z resume pid 388896 at 67.7 C after 1.559 s
+2026-12-23T01:53:43Z pause pid 388896 at 78.2 C
+2026-12-23T01:53:46Z resume pid 388896 at 67.7 C after 2.588 s
+2026-12-23T01:53:51Z pause pid 388896 at 78.2 C
+2026-12-23T01:53:53Z resume pid 388896 at 67.2 C after 2.070 s
+2026-12-23T01:53:56Z pause pid 388896 at 78.7 C
+2026-12-23T01:53:57Z resume pid 388896 at 67.2 C after 1.560 s
+2026-12-23T01:54:01Z pause pid 388896 at 78.2 C
+2026-12-23T01:54:03Z resume pid 388896 at 67.2 C after 2.074 s
+2026-12-23T01:54:08Z pause pid 388896 at 78.2 C
+2026-12-23T01:54:10Z resume pid 388896 at 67.7 C after 1.559 s
+2026-12-23T01:54:12Z pause pid 388896 at 78.7 C
+2026-12-23T01:54:14Z resume pid 388896 at 67.2 C after 2.076 s
+2026-12-23T01:54:17Z pause pid 388896 at 78.2 C
+2026-12-23T01:54:18Z resume pid 388896 at 67.7 C after 1.559 s
+2026-12-23T01:54:22Z pause pid 388896 at 78.2 C
+2026-12-23T01:54:24Z resume pid 388896 at 67.7 C after 1.560 s
+2026-12-23T01:54:26Z pause pid 388896 at 78.2 C
+2026-12-23T01:54:29Z resume pid 388896 at 67.2 C after 2.076 s
+2026-12-23T01:54:34Z pause pid 388896 at 78.7 C
+2026-12-23T01:54:36Z resume pid 388896 at 67.2 C after 2.071 s
+2026-12-23T01:54:38Z pause pid 388896 at 78.2 C
+2026-12-23T01:54:40Z resume pid 388896 at 66.6 C after 2.075 s
+2026-12-23T01:54:44Z pause pid 388896 at 78.2 C
+2026-12-23T01:54:46Z resume pid 388896 at 67.7 C after 1.555 s
+2026-12-23T01:54:50Z pause pid 388896 at 78.7 C
+2026-12-23T01:54:52Z resume pid 388896 at 67.7 C after 2.070 s
+2026-12-23T01:54:57Z pause pid 388896 at 78.7 C
+2026-12-23T01:54:59Z resume pid 388896 at 67.2 C after 2.592 s
+2026-12-23T01:55:03Z pause pid 388896 at 78.7 C
+2026-12-23T01:55:05Z resume pid 388896 at 67.2 C after 2.075 s
+2026-12-23T01:55:09Z pause pid 388896 at 78.7 C
+2026-12-23T01:55:12Z resume pid 388896 at 67.2 C after 2.592 s
+2026-12-23T01:55:15Z pause pid 388896 at 78.7 C
+2026-12-23T01:55:17Z resume pid 388896 at 66.6 C after 2.071 s
+2026-12-23T01:55:22Z pause pid 388896 at 78.7 C
+2026-12-23T01:55:24Z resume pid 388896 at 67.7 C after 2.075 s
+2026-12-23T01:55:27Z pause pid 388896 at 78.2 C
+2026-12-23T01:55:29Z resume pid 388896 at 67.7 C after 2.079 s
+2026-12-23T01:55:34Z pause pid 388896 at 78.7 C
+2026-12-23T01:55:37Z resume pid 388896 at 67.2 C after 2.588 s
+2026-12-23T01:55:40Z pause pid 388896 at 78.7 C
+2026-12-23T01:55:42Z resume pid 388896 at 67.2 C after 2.074 s
+2026-12-23T01:55:45Z pause pid 388896 at 78.2 C
+2026-12-23T01:55:47Z resume pid 388896 at 67.2 C after 2.076 s
+2026-12-23T01:55:52Z pause pid 388896 at 78.2 C
+2026-12-23T01:55:54Z resume pid 388896 at 67.2 C after 2.071 s
+2026-12-23T01:55:58Z pause pid 388896 at 78.7 C
+2026-12-23T01:56:00Z resume pid 388896 at 67.7 C after 2.075 s
+2026-12-23T01:56:04Z pause pid 388896 at 79.3 C
+2026-12-23T01:56:06Z resume pid 388896 at 67.7 C after 2.074 s
+2026-12-23T01:56:09Z pause pid 388896 at 78.2 C
+2026-12-23T01:56:11Z resume pid 388896 at 67.2 C after 2.074 s
+2026-12-23T01:56:15Z pause pid 388896 at 78.2 C
+2026-12-23T01:56:17Z resume pid 388896 at 66.6 C after 2.071 s
+2026-12-23T01:56:21Z pause pid 388896 at 78.7 C
+2026-12-23T01:56:23Z resume pid 388896 at 66.6 C after 2.071 s
+2026-12-23T01:56:28Z pause pid 388896 at 80.4 C
+2026-12-23T01:56:30Z resume pid 388896 at 66.6 C after 2.589 s
+2026-12-23T01:56:33Z pause pid 388896 at 78.2 C
+2026-12-23T01:56:36Z resume pid 388896 at 66.6 C after 2.079 s
+2026-12-23T01:56:42Z pause pid 388896 at 79.8 C
+2026-12-23T01:56:44Z resume pid 388896 at 67.2 C after 2.588 s
+2026-12-23T01:56:49Z pause pid 388896 at 79.3 C
+2026-12-23T01:56:51Z resume pid 388896 at 67.2 C after 2.075 s
+2026-12-23T01:56:54Z pause pid 388896 at 78.2 C
+2026-12-23T01:56:56Z resume pid 388896 at 66.6 C after 2.075 s
+2026-12-23T01:56:59Z pause pid 388896 at 78.2 C
+2026-12-23T01:57:01Z resume pid 388896 at 67.7 C after 2.073 s
+2026-12-23T01:57:05Z pause pid 388896 at 78.2 C
+2026-12-23T01:57:06Z resume pid 388896 at 67.7 C after 1.555 s
+2026-12-23T01:57:09Z pause pid 388896 at 78.7 C
+2026-12-23T01:57:12Z resume pid 388896 at 67.2 C after 2.586 s
+2026-12-23T01:57:17Z pause pid 388896 at 79.3 C
+2026-12-23T01:57:19Z resume pid 388896 at 67.7 C after 2.073 s
+2026-12-23T01:57:21Z pause pid 388896 at 78.7 C
+2026-12-23T01:57:23Z resume pid 388896 at 67.2 C after 2.070 s
+2026-12-23T01:57:27Z pause pid 388896 at 78.2 C
+2026-12-23T01:57:29Z resume pid 388896 at 67.2 C after 2.075 s
+2026-12-23T01:57:34Z pause pid 388896 at 79.8 C
+2026-12-23T01:57:36Z resume pid 388896 at 67.7 C after 2.071 s
+2026-12-23T01:57:38Z pause pid 388896 at 78.2 C
+2026-12-23T01:57:40Z resume pid 388896 at 67.7 C after 2.076 s
+2026-12-23T01:57:44Z pause pid 388896 at 78.2 C
+2026-12-23T01:57:46Z resume pid 388896 at 66.6 C after 2.595 s
+2026-12-23T01:57:49Z pause pid 388896 at 78.7 C
+2026-12-23T01:57:52Z resume pid 388896 at 66.1 C after 2.590 s
+2026-12-23T01:57:56Z pause pid 388896 at 78.2 C
+2026-12-23T01:57:58Z resume pid 388896 at 67.2 C after 2.076 s
+2026-12-23T01:58:02Z pause pid 388896 at 79.3 C
+2026-12-23T01:58:04Z resume pid 388896 at 67.7 C after 2.071 s
+2026-12-23T01:58:08Z pause pid 388896 at 78.2 C
+2026-12-23T01:58:10Z resume pid 388896 at 67.2 C after 2.070 s
+2026-12-23T01:58:13Z pause pid 388896 at 78.2 C
+2026-12-23T01:58:16Z resume pid 388896 at 66.6 C after 2.591 s
+2026-12-23T01:58:21Z pause pid 388896 at 78.7 C
+2026-12-23T01:58:24Z resume pid 388896 at 66.6 C after 3.107 s
+2026-12-23T01:58:27Z pause pid 388896 at 78.7 C
+2026-12-23T01:58:29Z resume pid 388896 at 67.2 C after 2.076 s
+2026-12-23T01:58:31Z pause pid 388896 at 78.7 C
+2026-12-23T01:58:33Z resume pid 388896 at 67.7 C after 1.560 s
+2026-12-23T01:58:38Z pause pid 388896 at 78.2 C
+2026-12-23T01:58:40Z resume pid 388896 at 67.2 C after 2.587 s
+2026-12-23T01:58:43Z pause pid 388896 at 78.7 C
+2026-12-23T01:58:45Z resume pid 388896 at 67.2 C after 1.559 s
+2026-12-23T01:58:48Z pause pid 388896 at 78.2 C
+2026-12-23T01:58:51Z resume pid 388896 at 66.6 C after 3.102 s
+2026-12-23T01:58:56Z pause pid 388896 at 79.3 C
+2026-12-23T01:58:59Z resume pid 388896 at 67.2 C after 2.588 s
+2026-12-23T01:59:03Z pause pid 388896 at 78.2 C
+2026-12-23T01:59:06Z resume pid 388896 at 67.7 C after 2.587 s
+2026-12-23T01:59:09Z pause pid 388896 at 79.3 C
+2026-12-23T01:59:11Z resume pid 388896 at 67.2 C after 2.071 s
+2026-12-23T01:59:14Z pause pid 388896 at 78.2 C
+2026-12-23T01:59:16Z resume pid 388896 at 67.2 C after 1.558 s
+2026-12-23T01:59:19Z pause pid 388896 at 78.2 C
+2026-12-23T01:59:22Z resume pid 388896 at 66.1 C after 3.108 s
+2026-12-23T01:59:26Z pause pid 388896 at 78.2 C
+2026-12-23T01:59:29Z resume pid 388896 at 67.7 C after 3.104 s
+2026-12-23T01:59:35Z pause pid 388896 at 78.2 C
+2026-12-23T01:59:37Z resume pid 388896 at 67.2 C after 2.074 s
+2026-12-23T01:59:41Z pause pid 388896 at 78.2 C
+2026-12-23T01:59:44Z resume pid 388896 at 67.2 C after 2.587 s
+2026-12-23T01:59:48Z pause pid 388896 at 79.8 C
+2026-12-23T01:59:50Z resume pid 388896 at 67.7 C after 1.558 s
+2026-12-23T01:59:51Z pause pid 388896 at 78.7 C
+2026-12-23T01:59:53Z resume pid 388896 at 67.7 C after 1.554 s
+2026-12-23T01:59:58Z pause pid 388896 at 79.3 C
+2026-12-23T02:00:01Z resume pid 388896 at 66.6 C after 3.106 s
+2026-12-23T02:00:06Z pause pid 388896 at 78.2 C
+2026-12-23T02:00:08Z resume pid 388896 at 66.6 C after 2.078 s
+2026-12-23T02:00:11Z pause pid 388896 at 78.2 C
+2026-12-23T02:00:13Z resume pid 388896 at 66.6 C after 2.590 s
+2026-12-23T02:00:17Z pause pid 388896 at 78.7 C
+2026-12-23T02:00:20Z resume pid 388896 at 66.6 C after 2.592 s
+2026-12-23T02:00:25Z pause pid 388896 at 78.7 C
+2026-12-23T02:00:27Z resume pid 388896 at 67.7 C after 2.071 s
+2026-12-23T02:00:30Z pause pid 388896 at 79.3 C
+2026-12-23T02:00:33Z resume pid 388896 at 67.2 C after 3.108 s
+2026-12-23T02:00:38Z pause pid 388896 at 79.3 C
+2026-12-23T02:00:40Z resume pid 388896 at 66.6 C after 2.593 s
+2026-12-23T02:00:46Z pause pid 388896 at 78.2 C
+2026-12-23T02:00:49Z resume pid 388896 at 66.6 C after 3.107 s
+2026-12-23T02:00:53Z pause pid 388896 at 79.8 C
+2026-12-23T02:00:55Z resume pid 388896 at 67.2 C after 2.079 s
+2026-12-23T02:01:00Z pause pid 388896 at 78.2 C
+2026-12-23T02:01:03Z resume pid 388896 at 66.6 C after 2.588 s
+2026-12-23T02:01:05Z pause pid 388896 at 78.7 C
+2026-12-23T02:01:08Z resume pid 388896 at 67.7 C after 2.071 s
+2026-12-23T02:01:10Z pause pid 388896 at 78.2 C
+2026-12-23T02:01:11Z resume pid 388896 at 67.7 C after 1.038 s
+2026-12-23T02:01:16Z pause pid 388896 at 78.7 C
+2026-12-23T02:01:18Z resume pid 388896 at 67.7 C after 2.596 s
+2026-12-23T02:01:21Z pause pid 388896 at 78.2 C
+2026-12-23T02:01:23Z resume pid 388896 at 67.2 C after 2.072 s
+2026-12-23T02:01:28Z pause pid 388896 at 78.2 C
+2026-12-23T02:01:30Z resume pid 388896 at 66.6 C after 2.590 s
+2026-12-23T02:01:35Z pause pid 388896 at 78.2 C
+2026-12-23T02:01:37Z resume pid 388896 at 67.2 C after 2.075 s
+2026-12-23T02:01:41Z pause pid 388896 at 78.2 C
+2026-12-23T02:01:43Z resume pid 388896 at 67.7 C after 1.560 s
+2026-12-23T02:01:46Z pause pid 388896 at 78.7 C
+2026-12-23T02:01:49Z resume pid 388896 at 67.2 C after 2.592 s
+2026-12-23T02:01:54Z pause pid 388896 at 79.8 C
+2026-12-23T02:01:57Z resume pid 388896 at 67.7 C after 2.071 s
+2026-12-23T02:01:59Z pause pid 388896 at 78.2 C
+2026-12-23T02:02:01Z resume pid 388896 at 67.7 C after 2.076 s
+2026-12-23T02:02:08Z pause pid 388896 at 78.2 C
+2026-12-23T02:02:10Z resume pid 388896 at 67.7 C after 2.074 s
+2026-12-23T02:02:12Z pause pid 388896 at 78.2 C
+2026-12-23T02:02:14Z resume pid 388896 at 67.2 C after 2.076 s
+2026-12-23T02:02:19Z pause pid 388896 at 78.7 C
+2026-12-23T02:02:21Z resume pid 388896 at 67.7 C after 2.072 s
+2026-12-23T02:02:24Z pause pid 388896 at 78.2 C
+2026-12-23T02:02:26Z resume pid 388896 at 67.2 C after 2.075 s
+2026-12-23T02:02:29Z pause pid 388896 at 78.2 C
+2026-12-23T02:02:31Z resume pid 388896 at 67.7 C after 2.071 s
+2026-12-23T02:02:34Z pause pid 388896 at 78.2 C
+2026-12-23T02:02:37Z resume pid 388896 at 67.7 C after 2.075 s
+2026-12-23T02:02:39Z pause pid 388896 at 79.3 C
+2026-12-23T02:02:40Z resume pid 388896 at 67.7 C after 1.588 s
+2026-12-23T02:02:46Z pause pid 388896 at 78.2 C
+2026-12-23T02:02:48Z resume pid 388896 at 66.1 C after 2.588 s
+2026-12-23T02:02:55Z pause pid 388896 at 78.2 C
+2026-12-23T02:02:58Z resume pid 388896 at 67.2 C after 2.591 s
+2026-12-23T02:03:00Z pause pid 388896 at 78.2 C
+2026-12-23T02:03:01Z resume pid 388896 at 67.7 C after 1.560 s
+2026-12-23T02:03:05Z pause pid 388896 at 78.2 C
+2026-12-23T02:03:07Z resume pid 388896 at 67.2 C after 2.076 s
+2026-12-23T02:03:10Z pause pid 388896 at 78.2 C
+2026-12-23T02:03:12Z resume pid 388896 at 67.2 C after 2.071 s
+2026-12-23T02:03:17Z pause pid 388896 at 78.7 C
+2026-12-23T02:03:20Z resume pid 388896 at 66.1 C after 2.591 s
+2026-12-23T02:03:23Z pause pid 388896 at 78.7 C
+2026-12-23T02:03:26Z resume pid 388896 at 67.2 C after 2.074 s
+2026-12-23T02:03:29Z pause pid 388896 at 78.2 C
+2026-12-23T02:03:31Z resume pid 388896 at 67.7 C after 2.076 s
+2026-12-23T02:03:35Z pause pid 388896 at 78.2 C
+2026-12-23T02:03:38Z resume pid 388896 at 66.6 C after 3.108 s
+2026-12-23T02:03:41Z pause pid 388896 at 78.2 C
+2026-12-23T02:03:43Z resume pid 388896 at 66.6 C after 2.076 s
+2026-12-23T02:03:47Z pause pid 388896 at 78.2 C
+2026-12-23T02:03:49Z resume pid 388896 at 67.7 C after 2.076 s
+2026-12-23T02:03:52Z pause pid 388896 at 78.7 C
+2026-12-23T02:03:54Z resume pid 388896 at 67.7 C after 1.555 s
+2026-12-23T02:03:56Z pause pid 388896 at 79.3 C
+2026-12-23T02:03:58Z resume pid 388896 at 67.7 C after 2.070 s
+2026-12-23T02:04:02Z pause pid 388896 at 78.7 C
+2026-12-23T02:04:04Z resume pid 388896 at 67.2 C after 1.561 s
+2026-12-23T02:04:08Z pause pid 388896 at 78.7 C
+2026-12-23T02:04:10Z resume pid 388896 at 67.2 C after 2.075 s
+2026-12-23T02:04:14Z pause pid 388896 at 78.2 C
+2026-12-23T02:04:15Z resume pid 388896 at 67.7 C after 1.560 s
+2026-12-23T02:04:17Z pause pid 388896 at 78.7 C
+2026-12-23T02:04:19Z resume pid 388896 at 66.6 C after 2.591 s
+2026-12-23T02:04:22Z pause pid 388896 at 78.2 C
+2026-12-23T02:04:25Z resume pid 388896 at 66.6 C after 2.591 s
+2026-12-23T02:04:30Z pause pid 388896 at 79.3 C
+2026-12-23T02:04:32Z resume pid 388896 at 67.7 C after 2.072 s
+2026-12-23T02:04:37Z pause pid 388896 at 78.2 C
+2026-12-23T02:04:39Z resume pid 388896 at 67.2 C after 2.072 s
+2026-12-23T02:04:42Z pause pid 388896 at 78.2 C
+2026-12-23T02:04:44Z resume pid 388896 at 67.7 C after 2.075 s
+2026-12-23T02:04:47Z pause pid 388896 at 78.2 C
+2026-12-23T02:04:48Z resume pid 388896 at 67.7 C after 1.558 s
+2026-12-23T02:04:53Z pause pid 388896 at 78.2 C
+2026-12-23T02:04:55Z resume pid 388896 at 67.2 C after 2.071 s
+2026-12-23T02:04:58Z pause pid 388896 at 78.2 C
+2026-12-23T02:05:00Z resume pid 388896 at 67.2 C after 2.071 s
+2026-12-23T02:05:04Z pause pid 388896 at 78.7 C
+2026-12-23T02:05:05Z resume pid 388896 at 67.7 C after 1.560 s
+2026-12-23T02:05:08Z pause pid 388896 at 78.7 C
+2026-12-23T02:05:09Z resume pid 388896 at 67.7 C after 1.038 s
+2026-12-23T02:05:12Z pause pid 388896 at 79.3 C
+2026-12-23T02:05:14Z resume pid 388896 at 67.7 C after 2.591 s
+2026-12-23T02:05:20Z pause pid 388896 at 78.7 C
+2026-12-23T02:05:22Z resume pid 388896 at 67.2 C after 2.588 s
+2026-12-23T02:05:25Z pause pid 388896 at 78.2 C
+2026-12-23T02:05:26Z resume pid 388896 at 67.7 C after 1.559 s
+2026-12-23T02:05:31Z pause pid 388896 at 78.7 C
+2026-12-23T02:05:33Z resume pid 388896 at 67.2 C after 2.071 s
+2026-12-23T02:05:36Z pause pid 388896 at 78.7 C
+2026-12-23T02:05:38Z resume pid 388896 at 67.7 C after 2.072 s
+2026-12-23T02:05:42Z pause pid 388896 at 78.2 C
+2026-12-23T02:05:43Z resume pid 388896 at 67.7 C after 1.555 s
+2026-12-23T02:05:47Z pause pid 388896 at 78.7 C
+2026-12-23T02:05:49Z resume pid 388896 at 67.7 C after 2.071 s
+2026-12-23T02:05:53Z pause pid 388896 at 78.2 C
+2026-12-23T02:05:55Z resume pid 388896 at 67.7 C after 1.559 s
+2026-12-23T02:05:59Z pause pid 388896 at 79.3 C
+2026-12-23T02:06:01Z resume pid 388896 at 67.7 C after 2.075 s
+2026-12-23T02:06:03Z pause pid 388896 at 78.7 C
+2026-12-23T02:06:06Z resume pid 388896 at 67.7 C after 2.075 s
+2026-12-23T02:06:10Z pause pid 388896 at 79.3 C
+2026-12-23T02:06:13Z resume pid 388896 at 67.7 C after 2.075 s
+2026-12-23T02:06:16Z pause pid 388896 at 78.2 C
+2026-12-23T02:06:18Z resume pid 388896 at 67.7 C after 2.070 s
+2026-12-23T02:06:21Z pause pid 388896 at 78.2 C
+2026-12-23T02:06:23Z resume pid 388896 at 67.7 C after 2.586 s
+2026-12-23T02:06:27Z pause pid 388896 at 78.7 C
+2026-12-23T02:06:29Z resume pid 388896 at 67.7 C after 2.593 s
+2026-12-23T02:06:35Z pause pid 388896 at 78.7 C
+2026-12-23T02:06:38Z resume pid 388896 at 66.6 C after 3.111 s
+2026-12-23T02:06:41Z pause pid 388896 at 78.7 C
+2026-12-23T02:06:42Z resume pid 388896 at 67.7 C after 1.555 s
+2026-12-23T02:06:47Z pause pid 388896 at 78.2 C
+2026-12-23T02:06:49Z resume pid 388896 at 67.7 C after 2.079 s
+2026-12-23T02:06:52Z pause pid 388896 at 78.2 C
+2026-12-23T02:06:53Z resume pid 388896 at 67.7 C after 1.555 s
+2026-12-23T02:06:58Z pause pid 388896 at 78.2 C
+2026-12-23T02:07:00Z resume pid 388896 at 67.7 C after 2.071 s
+2026-12-23T02:07:04Z pause pid 388896 at 78.2 C
+2026-12-23T02:07:06Z resume pid 388896 at 67.7 C after 2.072 s
+2026-12-23T02:07:11Z pause pid 388896 at 78.2 C
+2026-12-23T02:07:14Z resume pid 388896 at 67.7 C after 2.587 s
+2026-12-23T02:07:15Z pause pid 388896 at 78.2 C
+2026-12-23T02:07:18Z resume pid 388896 at 67.2 C after 2.075 s
+2026-12-23T02:07:20Z pause pid 388896 at 78.2 C
+2026-12-23T02:07:21Z resume pid 388896 at 67.7 C after 1.043 s
+2026-12-23T02:07:25Z pause pid 388896 at 78.7 C
+2026-12-23T02:07:27Z resume pid 388896 at 67.2 C after 2.070 s
+2026-12-23T02:07:30Z pause pid 388896 at 78.7 C
+2026-12-23T02:07:32Z resume pid 388896 at 67.7 C after 1.560 s
+2026-12-23T02:07:34Z pause pid 388896 at 78.2 C
+2026-12-23T02:07:35Z resume pid 388896 at 67.7 C after 1.555 s
+2026-12-23T02:07:38Z pause pid 388896 at 78.2 C
+2026-12-23T02:07:40Z resume pid 388896 at 67.7 C after 2.073 s
+2026-12-23T02:07:44Z pause pid 388896 at 78.7 C
+2026-12-23T02:07:46Z resume pid 388896 at 67.7 C after 2.071 s
+2026-12-23T02:07:48Z pause pid 388896 at 78.2 C
+2026-12-23T02:07:50Z resume pid 388896 at 66.6 C after 2.076 s
+2026-12-23T02:07:54Z pause pid 388896 at 78.2 C
+2026-12-23T02:07:57Z resume pid 388896 at 67.2 C after 2.073 s
+2026-12-23T02:08:02Z pause pid 388896 at 78.2 C
+2026-12-23T02:08:04Z resume pid 388896 at 67.7 C after 2.073 s
+2026-12-23T02:08:07Z pause pid 388896 at 78.2 C
+2026-12-23T02:08:10Z resume pid 388896 at 67.2 C after 2.591 s
+2026-12-23T02:08:13Z pause pid 388896 at 78.2 C
+2026-12-23T02:08:15Z resume pid 388896 at 67.2 C after 2.076 s
+2026-12-23T02:08:19Z pause pid 388896 at 78.2 C
+2026-12-23T02:08:21Z resume pid 388896 at 67.7 C after 1.559 s
+2026-12-23T02:08:25Z pause pid 388896 at 78.7 C
+2026-12-23T02:08:28Z resume pid 388896 at 67.7 C after 3.108 s
+2026-12-23T02:08:32Z pause pid 388896 at 78.2 C
+2026-12-23T02:08:34Z resume pid 388896 at 67.7 C after 2.076 s
+2026-12-23T02:08:36Z pause pid 388896 at 78.7 C
+2026-12-23T02:08:38Z resume pid 388896 at 67.2 C after 1.559 s
+2026-12-23T02:08:42Z pause pid 388896 at 78.2 C
+2026-12-23T02:08:45Z resume pid 388896 at 67.2 C after 2.591 s
+2026-12-23T02:08:49Z pause pid 388896 at 79.3 C
+2026-12-23T02:08:51Z resume pid 388896 at 67.2 C after 2.070 s
+2026-12-23T02:08:53Z pause pid 388896 at 78.7 C
+2026-12-23T02:08:55Z resume pid 388896 at 66.6 C after 2.075 s
+2026-12-23T02:09:01Z pause pid 388896 at 79.3 C
+2026-12-23T02:09:03Z resume pid 388896 at 67.2 C after 2.591 s
+2026-12-23T02:09:06Z pause pid 388896 at 78.7 C
+2026-12-23T02:09:08Z resume pid 388896 at 66.6 C after 2.070 s
+2026-12-23T02:09:11Z pause pid 388896 at 78.2 C
+2026-12-23T02:09:12Z resume pid 388896 at 67.7 C after 1.047 s
+2026-12-23T02:09:15Z pause pid 388896 at 78.2 C
+2026-12-23T02:09:18Z resume pid 388896 at 66.1 C after 3.105 s
+2026-12-23T02:09:23Z pause pid 388896 at 78.2 C
+2026-12-23T02:09:25Z resume pid 388896 at 67.7 C after 2.074 s
+2026-12-23T02:09:29Z pause pid 388896 at 78.2 C
+2026-12-23T02:09:31Z resume pid 388896 at 67.7 C after 2.070 s
+2026-12-23T02:09:36Z pause pid 388896 at 78.7 C
+2026-12-23T02:09:39Z resume pid 388896 at 66.1 C after 3.108 s
+2026-12-23T02:09:42Z pause pid 388896 at 78.2 C
+2026-12-23T02:09:44Z resume pid 388896 at 67.7 C after 1.559 s
+2026-12-23T02:09:48Z pause pid 388896 at 79.3 C
+2026-12-23T02:09:50Z resume pid 388896 at 67.7 C after 2.070 s
+2026-12-23T02:09:52Z pause pid 388896 at 78.7 C
+2026-12-23T02:09:54Z resume pid 388896 at 67.7 C after 1.554 s
+2026-12-23T02:09:57Z pause pid 388896 at 78.7 C
+2026-12-23T02:09:59Z resume pid 388896 at 67.7 C after 1.560 s
+2026-12-23T02:10:03Z pause pid 388896 at 78.2 C
+2026-12-23T02:10:05Z resume pid 388896 at 67.7 C after 2.071 s
+2026-12-23T02:10:12Z pause pid 388896 at 78.2 C
+2026-12-23T02:10:14Z resume pid 388896 at 67.7 C after 2.076 s
+2026-12-23T02:10:16Z pause pid 388896 at 78.2 C
+2026-12-23T02:10:18Z resume pid 388896 at 67.7 C after 1.554 s
+2026-12-23T02:10:23Z pause pid 388896 at 78.2 C
+2026-12-23T02:10:25Z resume pid 388896 at 67.7 C after 2.071 s
+2026-12-23T02:10:29Z pause pid 388896 at 79.8 C
+2026-12-23T02:10:32Z resume pid 388896 at 67.7 C after 2.591 s
+2026-12-23T02:10:35Z pause pid 388896 at 78.2 C
+2026-12-23T02:10:37Z resume pid 388896 at 67.2 C after 1.560 s
+2026-12-23T02:10:40Z pause pid 388896 at 78.2 C
+2026-12-23T02:10:42Z resume pid 388896 at 67.7 C after 2.075 s
+2026-12-23T02:10:46Z pause pid 388896 at 79.3 C
+2026-12-23T02:10:47Z resume pid 388896 at 67.2 C after 1.562 s
+2026-12-23T02:10:52Z pause pid 388896 at 78.7 C
+2026-12-23T02:10:55Z resume pid 388896 at 67.7 C after 2.587 s
+2026-12-23T02:10:58Z pause pid 388896 at 78.2 C
+2026-12-23T02:11:01Z resume pid 388896 at 67.7 C after 2.592 s
+2026-12-23T02:11:05Z pause pid 388896 at 78.2 C
+2026-12-23T02:11:08Z resume pid 388896 at 66.6 C after 2.591 s
+2026-12-23T02:11:11Z pause pid 388896 at 79.3 C
+2026-12-23T02:11:13Z resume pid 388896 at 67.2 C after 2.592 s
+2026-12-23T02:11:18Z pause pid 388896 at 78.2 C
+2026-12-23T02:11:21Z resume pid 388896 at 66.6 C after 2.585 s
+2026-12-23T02:11:24Z pause pid 388896 at 78.7 C
+2026-12-23T02:11:27Z resume pid 388896 at 67.7 C after 2.586 s
+2026-12-23T02:11:30Z pause pid 388896 at 78.2 C
+2026-12-23T02:11:31Z resume pid 388896 at 67.2 C after 1.555 s
+2026-12-23T02:11:34Z pause pid 388896 at 78.7 C
+2026-12-23T02:11:36Z resume pid 388896 at 67.7 C after 1.556 s
+2026-12-23T02:11:39Z pause pid 388896 at 79.8 C
+2026-12-23T02:11:42Z resume pid 388896 at 67.2 C after 2.592 s
+2026-12-23T02:11:46Z pause pid 388896 at 78.2 C
+2026-12-23T02:11:48Z resume pid 388896 at 67.2 C after 2.074 s
+2026-12-23T02:11:50Z pause pid 388896 at 78.2 C
+2026-12-23T02:11:53Z resume pid 388896 at 67.2 C after 2.074 s
+2026-12-23T02:11:58Z pause pid 388896 at 78.7 C
+2026-12-23T02:12:01Z resume pid 388896 at 67.2 C after 2.591 s
+2026-12-23T02:12:04Z pause pid 388896 at 78.7 C
+2026-12-23T02:12:08Z resume pid 388896 at 67.2 C after 3.108 s
+2026-12-23T02:12:14Z pause pid 388896 at 78.2 C
+2026-12-23T02:12:16Z resume pid 388896 at 67.7 C after 2.075 s
+2026-12-23T02:12:19Z pause pid 388896 at 78.2 C
+2026-12-23T02:12:22Z resume pid 388896 at 67.7 C after 2.076 s
+2026-12-23T02:12:24Z pause pid 388896 at 78.2 C
+2026-12-23T02:12:26Z resume pid 388896 at 67.7 C after 2.074 s
+2026-12-23T02:12:31Z pause pid 388896 at 79.3 C
+2026-12-23T02:12:33Z resume pid 388896 at 67.7 C after 2.590 s
+2026-12-23T02:12:37Z pause pid 388896 at 78.2 C
+2026-12-23T02:12:39Z resume pid 388896 at 67.2 C after 2.076 s
+2026-12-23T02:12:43Z pause pid 388896 at 78.7 C
+2026-12-23T02:12:45Z resume pid 388896 at 67.2 C after 2.076 s
+2026-12-23T02:12:50Z pause pid 388896 at 78.2 C
+2026-12-23T02:12:52Z resume pid 388896 at 67.7 C after 2.075 s
+2026-12-23T02:12:55Z pause pid 388896 at 78.2 C
+2026-12-23T02:12:58Z resume pid 388896 at 66.6 C after 3.103 s
+2026-12-23T02:13:03Z pause pid 388896 at 78.7 C
+2026-12-23T02:13:05Z resume pid 388896 at 67.2 C after 1.555 s
+2026-12-23T02:13:07Z pause pid 388896 at 78.2 C
+2026-12-23T02:13:09Z resume pid 388896 at 67.2 C after 2.079 s
+2026-12-23T02:13:14Z pause pid 388896 at 78.2 C
+2026-12-23T02:13:17Z resume pid 388896 at 67.2 C after 2.591 s
+2026-12-23T02:13:20Z pause pid 388896 at 78.2 C
+2026-12-23T02:13:22Z resume pid 388896 at 67.7 C after 2.075 s
+2026-12-23T02:13:26Z pause pid 388896 at 78.2 C
+2026-12-23T02:13:28Z resume pid 388896 at 67.2 C after 2.070 s
+2026-12-23T02:13:32Z pause pid 388896 at 79.8 C
+2026-12-23T02:13:34Z resume pid 388896 at 67.2 C after 2.592 s
+2026-12-23T02:13:39Z pause pid 388896 at 78.2 C
+2026-12-23T02:13:41Z resume pid 388896 at 67.7 C after 2.075 s
+2026-12-23T02:13:44Z pause pid 388896 at 78.2 C
+2026-12-23T02:13:46Z resume pid 388896 at 67.2 C after 1.562 s
+2026-12-23T02:13:48Z pause pid 388896 at 78.2 C
+2026-12-23T02:13:50Z resume pid 388896 at 67.2 C after 2.073 s
+2026-12-23T02:13:54Z pause pid 388896 at 78.7 C
+2026-12-23T02:13:56Z resume pid 388896 at 67.7 C after 2.072 s
+2026-12-23T02:13:59Z pause pid 388896 at 78.2 C
+2026-12-23T02:14:01Z resume pid 388896 at 67.7 C after 2.073 s
+2026-12-23T02:14:05Z pause pid 388896 at 78.7 C
+2026-12-23T02:14:07Z resume pid 388896 at 67.7 C after 1.553 s
+2026-12-23T02:14:09Z pause pid 388896 at 78.7 C
+2026-12-23T02:14:11Z resume pid 388896 at 67.7 C after 2.080 s
+2026-12-23T02:14:15Z pause pid 388896 at 78.2 C
+2026-12-23T02:14:17Z resume pid 388896 at 67.7 C after 2.076 s
+2026-12-23T02:14:21Z pause pid 388896 at 78.2 C
+2026-12-23T02:14:23Z resume pid 388896 at 67.7 C after 2.075 s
+2026-12-23T02:14:27Z pause pid 388896 at 78.2 C
+2026-12-23T02:14:29Z resume pid 388896 at 67.7 C after 2.070 s
+2026-12-23T02:14:32Z pause pid 388896 at 78.7 C
+2026-12-23T02:14:34Z resume pid 388896 at 67.2 C after 2.076 s
+2026-12-23T02:14:38Z pause pid 388896 at 79.8 C
+2026-12-23T02:14:41Z resume pid 388896 at 66.6 C after 2.586 s
+2026-12-23T02:14:46Z pause pid 388896 at 78.2 C
+2026-12-23T02:14:48Z resume pid 388896 at 67.2 C after 2.076 s
+2026-12-23T02:14:50Z pause pid 388896 at 78.2 C
+2026-12-23T02:14:53Z resume pid 388896 at 67.7 C after 2.075 s
+2026-12-23T02:14:57Z pause pid 388896 at 78.2 C
+2026-12-23T02:14:59Z resume pid 388896 at 67.7 C after 2.070 s
+2026-12-23T02:15:03Z pause pid 388896 at 79.3 C
+2026-12-23T02:15:05Z resume pid 388896 at 67.7 C after 2.587 s
+2026-12-23T02:15:10Z pause pid 388896 at 78.7 C
+2026-12-23T02:15:13Z resume pid 388896 at 67.2 C after 2.586 s
+2026-12-23T02:15:17Z pause pid 388896 at 78.7 C
+2026-12-23T02:15:18Z resume pid 388896 at 67.2 C after 1.558 s
+2026-12-23T02:15:23Z pause pid 388896 at 78.7 C
+2026-12-23T02:15:25Z resume pid 388896 at 67.7 C after 2.070 s
+2026-12-23T02:15:29Z pause pid 388896 at 78.2 C
+2026-12-23T02:15:32Z resume pid 388896 at 66.6 C after 3.111 s
+2026-12-23T02:15:36Z pause pid 388896 at 78.2 C
+2026-12-23T02:15:37Z resume pid 388896 at 67.7 C after 1.038 s
+2026-12-23T02:15:40Z pause pid 388896 at 78.2 C
+2026-12-23T02:15:43Z resume pid 388896 at 67.7 C after 2.074 s
+2026-12-23T02:15:47Z pause pid 388896 at 78.2 C
+2026-12-23T02:15:50Z resume pid 388896 at 66.6 C after 2.590 s
+2026-12-23T02:15:52Z pause pid 388896 at 78.2 C
+2026-12-23T02:15:54Z resume pid 388896 at 67.7 C after 1.559 s
+2026-12-23T02:15:58Z pause pid 388896 at 78.2 C
+2026-12-23T02:16:00Z resume pid 388896 at 66.6 C after 2.588 s
+2026-12-23T02:16:04Z pause pid 388896 at 78.2 C
+2026-12-23T02:16:06Z resume pid 388896 at 67.7 C after 2.587 s
+2026-12-23T02:16:12Z pause pid 388896 at 78.7 C
+2026-12-23T02:16:15Z resume pid 388896 at 67.2 C after 2.595 s
+2026-12-23T02:16:19Z pause pid 388896 at 79.3 C
+2026-12-23T02:16:21Z resume pid 388896 at 67.7 C after 2.075 s
+2026-12-23T02:16:23Z pause pid 388896 at 78.2 C
+2026-12-23T02:16:25Z resume pid 388896 at 67.7 C after 2.076 s
+2026-12-23T02:16:29Z pause pid 388896 at 78.2 C
+2026-12-23T02:16:32Z resume pid 388896 at 66.6 C after 2.586 s
+2026-12-23T02:16:35Z pause pid 388896 at 78.7 C
+2026-12-23T02:16:38Z resume pid 388896 at 67.2 C after 2.591 s
+2026-12-23T02:16:42Z pause pid 388896 at 78.7 C
+2026-12-23T02:16:44Z resume pid 388896 at 67.2 C after 2.075 s
+2026-12-23T02:16:49Z pause pid 388896 at 78.7 C
+2026-12-23T02:16:51Z resume pid 388896 at 66.6 C after 2.592 s
+2026-12-23T02:16:56Z pause pid 388896 at 79.3 C
+2026-12-23T02:16:58Z resume pid 388896 at 67.2 C after 2.076 s
+2026-12-23T02:17:03Z pause pid 388896 at 79.3 C
+2026-12-23T02:17:06Z resume pid 388896 at 67.2 C after 2.591 s
+2026-12-23T02:17:09Z pause pid 388896 at 79.8 C
+2026-12-23T02:17:11Z resume pid 388896 at 67.7 C after 2.071 s
+2026-12-23T02:17:14Z pause pid 388896 at 78.2 C
+2026-12-23T02:17:17Z resume pid 388896 at 67.2 C after 2.592 s
+2026-12-23T02:17:22Z pause pid 388896 at 78.2 C
+2026-12-23T02:17:24Z resume pid 388896 at 67.7 C after 2.071 s
+2026-12-23T02:17:25Z pause pid 388896 at 78.2 C
+2026-12-23T02:17:27Z resume pid 388896 at 66.6 C after 2.074 s
+2026-12-23T02:17:31Z pause pid 388896 at 78.2 C
+2026-12-23T02:17:33Z resume pid 388896 at 67.2 C after 2.071 s
+2026-12-23T02:17:36Z pause pid 388896 at 78.2 C
+2026-12-23T02:17:38Z resume pid 388896 at 67.2 C after 1.563 s
+2026-12-23T02:17:40Z pause pid 388896 at 78.7 C
+2026-12-23T02:17:41Z resume pid 388896 at 67.7 C after 1.555 s
+2026-12-23T02:17:45Z pause pid 388896 at 78.7 C
+2026-12-23T02:17:47Z resume pid 388896 at 67.7 C after 2.591 s
+2026-12-23T02:17:51Z pause pid 388896 at 78.2 C
+2026-12-23T02:17:53Z resume pid 388896 at 66.6 C after 2.588 s
+2026-12-23T02:17:59Z pause pid 388896 at 78.2 C
+2026-12-23T02:18:01Z resume pid 388896 at 67.7 C after 2.075 s
+2026-12-23T02:18:04Z pause pid 388896 at 78.2 C
+2026-12-23T02:18:06Z resume pid 388896 at 67.7 C after 2.071 s
+2026-12-23T02:18:10Z pause pid 388896 at 78.2 C
+2026-12-23T02:18:12Z resume pid 388896 at 67.7 C after 1.559 s
+2026-12-23T02:18:15Z pause pid 388896 at 78.2 C
+2026-12-23T02:18:17Z resume pid 388896 at 66.1 C after 2.588 s
+2026-12-23T02:18:21Z pause pid 388896 at 78.2 C
+2026-12-23T02:18:23Z resume pid 388896 at 67.2 C after 2.076 s
+2026-12-23T02:18:28Z pause pid 388896 at 78.7 C
+2026-12-23T02:18:30Z resume pid 388896 at 66.6 C after 2.591 s
+2026-12-23T02:18:34Z pause pid 388896 at 78.2 C
+2026-12-23T02:18:37Z resume pid 388896 at 67.7 C after 3.102 s
+2026-12-23T02:18:42Z pause pid 388896 at 78.7 C
+2026-12-23T02:18:45Z resume pid 388896 at 67.2 C after 2.588 s
+2026-12-23T02:18:48Z pause pid 388896 at 79.3 C
+2026-12-23T02:18:50Z resume pid 388896 at 67.7 C after 2.070 s
+2026-12-23T02:18:54Z pause pid 388896 at 78.2 C
+2026-12-23T02:18:56Z resume pid 388896 at 67.2 C after 2.074 s
+2026-12-23T02:19:01Z pause pid 388896 at 78.2 C
+2026-12-23T02:19:04Z resume pid 388896 at 67.2 C after 2.586 s
+2026-12-23T02:19:08Z pause pid 388896 at 79.8 C
+2026-12-23T02:19:10Z resume pid 388896 at 67.2 C after 2.070 s
+2026-12-23T02:19:12Z pause pid 388896 at 78.7 C
+2026-12-23T02:19:14Z resume pid 388896 at 67.7 C after 2.074 s
+2026-12-23T02:19:19Z pause pid 388896 at 78.2 C
+2026-12-23T02:19:21Z resume pid 388896 at 67.7 C after 2.071 s
+2026-12-23T02:19:24Z pause pid 388896 at 78.2 C
+2026-12-23T02:19:26Z resume pid 388896 at 66.6 C after 2.071 s
+2026-12-23T02:19:30Z pause pid 388896 at 78.7 C
+2026-12-23T02:19:33Z resume pid 388896 at 67.2 C after 2.586 s
+2026-12-23T02:19:36Z pause pid 388896 at 78.2 C
+2026-12-23T02:19:39Z resume pid 388896 at 67.2 C after 3.104 s
+2026-12-23T02:19:45Z pause pid 388896 at 78.7 C
+2026-12-23T02:19:47Z resume pid 388896 at 67.7 C after 2.071 s
+2026-12-23T02:19:50Z pause pid 388896 at 79.3 C
+2026-12-23T02:19:53Z resume pid 388896 at 67.2 C after 2.587 s
+2026-12-23T02:19:57Z pause pid 388896 at 78.2 C
+2026-12-23T02:20:00Z resume pid 388896 at 67.2 C after 2.071 s
+2026-12-23T02:20:03Z pause pid 388896 at 78.2 C
+2026-12-23T02:20:06Z resume pid 388896 at 67.2 C after 2.590 s
+2026-12-23T02:20:08Z pause pid 388896 at 78.2 C
+2026-12-23T02:20:10Z resume pid 388896 at 67.2 C after 1.556 s
+2026-12-23T02:20:14Z pause pid 388896 at 78.7 C
+2026-12-23T02:20:17Z resume pid 388896 at 66.6 C after 3.107 s
+2026-12-23T02:20:21Z pause pid 388896 at 78.2 C
+2026-12-23T02:20:24Z resume pid 388896 at 67.7 C after 2.592 s
+2026-12-23T02:20:27Z pause pid 388896 at 78.2 C
+2026-12-23T02:20:29Z resume pid 388896 at 67.7 C after 2.072 s
+2026-12-23T02:20:32Z pause pid 388896 at 78.7 C
+2026-12-23T02:20:34Z resume pid 388896 at 67.2 C after 2.072 s
+2026-12-23T02:20:37Z pause pid 388896 at 78.2 C
+2026-12-23T02:20:39Z resume pid 388896 at 67.2 C after 2.072 s
+2026-12-23T02:20:43Z pause pid 388896 at 78.7 C
+2026-12-23T02:20:45Z resume pid 388896 at 67.7 C after 2.075 s
+2026-12-23T02:20:50Z pause pid 388896 at 78.7 C
+2026-12-23T02:20:52Z resume pid 388896 at 67.7 C after 2.076 s
+2026-12-23T02:20:56Z pause pid 388896 at 78.2 C
+2026-12-23T02:20:59Z resume pid 388896 at 67.2 C after 3.104 s
+2026-12-23T02:21:01Z pause pid 388896 at 78.2 C
+2026-12-23T02:21:03Z resume pid 388896 at 67.7 C after 2.070 s
+2026-12-23T02:21:08Z pause pid 388896 at 79.3 C
+2026-12-23T02:21:09Z resume pid 388896 at 67.7 C after 1.555 s
+2026-12-23T02:21:12Z pause pid 388896 at 78.2 C
+2026-12-23T02:21:14Z resume pid 388896 at 67.7 C after 2.074 s
+2026-12-23T02:21:19Z pause pid 388896 at 78.7 C
+2026-12-23T02:21:22Z resume pid 388896 at 66.6 C after 3.109 s
+2026-12-23T02:21:25Z pause pid 388896 at 79.8 C
+2026-12-23T02:21:28Z resume pid 388896 at 67.2 C after 2.593 s
+2026-12-23T02:21:31Z pace end: 1523 pauses, 3125 s paused of 15345 s
