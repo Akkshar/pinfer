@@ -42,7 +42,7 @@ Does the perplexity CI contain 1? Q8_0: yes. Q4_0: yes, but only because of one 
   | 578 | -0.010 | -0.034 | 0.0000 | +0.072 | +0.037 |
   | 579 | -0.013 | +0.039 | 0.0000 | -0.159 | -0.119 |
 
-  pinfer's scalar code on x86 and its dot-product code on the Pi give the same score to four decimals on all eight. llama.cpp moves by up to 0.16 nats between its own settings and machines, so differences of this size are not specific to pinfer. Chunk 579 stays unexplained: llama.cpp moves there by at most 0.04, and pinfer scores 0.12 to 0.16 better than each of its three runs.
+  pinfer's scalar code on x86 and its dot-product code on the Pi give the same score to four decimals on all eight. llama.cpp moves by up to 0.16 nats between its own settings and machines, so differences of this size are not specific to pinfer. Chunk 579 stays unexplained: llama.cpp's three runs lie within 0.05 of each other there, and pinfer scores 0.11 to 0.16 better than each of them.
 - **One text, one model size.** wikitext-2 only, 1.7B only. The 0.6B model was scored on 8 and 9 chunks, on the laptop.
 - **F16 reference.** The F16 base for the KLD runs was made by llama.cpp on x86, not on the Pi.
 
@@ -60,5 +60,5 @@ M4's table gave the F16 perplexity from a KLD base file, whose log-probabilities
 
 ## Open
 
-- Why pinfer scores Q4_0's chunk 579 0.12 to 0.16 nats better than llama.cpp on both machines.
+- Why pinfer scores Q4_0's chunk 579 0.11 to 0.16 nats better than llama.cpp on both machines.
 - Why the Pi ran hotter than in M6 and M7 (hottest there: 73.3 °C) is not known. Candidates: longer continuous load, room temperature, dust, the cooler's seating. It needs an answer before M9's speed campaign.
