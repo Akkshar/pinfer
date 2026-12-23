@@ -9,6 +9,7 @@
 use std::cell::RefCell;
 
 use pinfer_gguf::GgmlType;
+use pinfer_kernels::attn;
 use pinfer_kernels::gemm::{self, Blocking, OutMat, PANEL, Panels, Weights};
 use pinfer_kernels::quant::QK;
 
@@ -16,7 +17,7 @@ use pinfer_pool::Pool;
 
 use crate::cache::KvElem;
 use crate::forward::Attn;
-use crate::ops::softmax;
+use crate::ops::{dot, softmax};
 use crate::packed::{Kind, Packed};
 use crate::weights::{Mat, Model, Numerics};
 
@@ -242,9 +243,27 @@ pub(crate) fn gemm_on(
 /// read once per tile, for its `ATTN_ROWS * group` query heads.
 pub(crate) const ATTN_ROWS: usize = 16;
 
+/// Keys (or values) per block of an attention tile. A block and the packed
+/// queries fit in L1 together, and its scores for one query are one cache
+/// line.
+const ATTN_KEYS: usize = 16;
+
+/// The buffers of an attention tile.
+#[derive(Default)]
+struct AttnScratch {
+    /// `[query][key]`.
+    scores: Vec<f32>,
+    /// `[query][head_dim]`.
+    q: Vec<f32>,
+    /// `[query][head_dim]`.
+    out: Vec<f32>,
+    /// A block of keys or values as f32, `[key][head_dim]`.
+    kv: Vec<f32>,
+}
+
 thread_local! {
-    /// The scores of the calling thread's attention tile.
-    static ATTN_SCORES: RefCell<Vec<f32>> = const { RefCell::new(Vec::new()) };
+    /// The buffers of the calling thread's attention tile.
+    static ATTN_SCRATCH: RefCell<AttnScratch> = RefCell::default();
 }
 
 /// The output `[t][q_dim]` of the attention, written by the tiles of all
@@ -289,7 +308,7 @@ pub(crate) fn attend_tiled<E: KvElem>(
     // Items run row-block-major and are dealt out round-robin, so that every
     // thread gets early (short) and late (long) query rows.
     pool.broadcast(active, |i| {
-        ATTN_SCORES.with(|s| {
+        ATTN_SCRATCH.with(|s| {
             let mut s = s.borrow_mut();
             for item in (i..items).step_by(active) {
                 let (kvh, rb) = (item % n_kv, item / n_kv);
@@ -306,6 +325,11 @@ pub(crate) fn attend_tiled<E: KvElem>(
 /// One tile of [`attend_tiled`]: query rows `rows.0 .. rows.1`, the query
 /// heads of KV head `kvh`.
 ///
+/// The tile's queries and outputs are packed: in `q` and `out` the rows are
+/// `q_dim` floats apart, often a large power of two, where they would evict
+/// each other from L1. Keys and values are widened [`ATTN_KEYS`] at a time
+/// and then used by every query of the tile.
+///
 /// # Safety
 /// No other thread may access those places of the output meanwhile.
 #[allow(clippy::too_many_arguments)]
@@ -317,51 +341,80 @@ unsafe fn attn_tile<E: KvElem>(
     kvh: usize,
     rows: (usize, usize),
     out: AttnOut,
-    scores: &mut Vec<f32>,
+    s: &mut AttnScratch,
 ) {
-    let (hd, q_dim, kv_dim, group) = (g.hd, g.q_dim, g.kv_dim, g.group);
+    let (hd, group) = (g.hd, g.group);
     let (r0, r1) = rows;
-    // Keys of the last row; row `ti` attends to the first `pos0 + ti + 1`.
+    // The queries of the tile: head `hh` of row `ti` is number
+    // `(ti - r0) * group + hh`, at `place` in the call's `[t][q_dim]`.
+    let nq = (r1 - r0) * group;
+    let place = |i: usize| (r0 + i / group) * g.q_dim + (kvh * group + i % group) * hd;
+    // Query `i` attends to the first `keys(i)` keys, more for later rows.
+    let keys = |i: usize| g.pos0 + r0 + i / group + 1;
+    // Keys of the last row, and the length of a row of scores.
     let n = g.pos0 + r1;
-    scores.clear();
-    scores.resize((r1 - r0) * group * n, 0.0);
-    let row = |ti: usize, hh: usize| ((ti - r0) * group + hh) * n;
-    // The rows that attend to key `p`.
-    let first_row = |p: usize| r0.max(p.saturating_sub(g.pos0));
-    for p in 0..n {
-        let at = p * kv_dim + kvh * hd;
-        let k = &kc[at..at + hd];
-        for ti in first_row(p)..r1 {
-            for hh in 0..group {
-                let h = kvh * group + hh;
-                let qh = &q[ti * q_dim + h * hd..ti * q_dim + (h + 1) * hd];
-                scores[row(ti, hh) + p] = E::dot(qh, k) * g.scale;
-            }
+    let blocks = || (0..n).step_by(ATTN_KEYS).map(|p| (p, n.min(p + ATTN_KEYS)));
+    let widen = |buf: &mut [f32], c: &[E], (p0, p1): (usize, usize)| {
+        for (p, b) in (p0..p1).zip(buf.chunks_exact_mut(hd)) {
+            let at = p * g.kv_dim + kvh * hd;
+            E::widen(b, &c[at..at + hd]);
         }
-    }
-    for ti in r0..r1 {
-        for hh in 0..group {
-            let r = row(ti, hh);
-            softmax(&mut scores[r..r + g.pos0 + ti + 1]);
-        }
-    }
-    let head_out = |ti: usize, h: usize| {
-        // SAFETY: head `h` of row `ti` is `hd` values inside the output, at a
-        // place only this tile writes (caller).
-        unsafe { std::slice::from_raw_parts_mut(out.0.add(ti * q_dim + h * hd), hd) }
     };
-    for ti in r0..r1 {
-        for hh in 0..group {
-            head_out(ti, kvh * group + hh).fill(0.0);
-        }
+
+    s.q.clear();
+    for i in 0..nq {
+        s.q.extend_from_slice(&q[place(i)..place(i) + hd]);
     }
-    for p in 0..n {
-        let at = p * kv_dim + kvh * hd;
-        let v = &vc[at..at + hd];
-        for ti in first_row(p)..r1 {
-            for hh in 0..group {
-                E::axpy(head_out(ti, kvh * group + hh), scores[row(ti, hh) + p], v);
+    s.out.clear();
+    s.out.resize(nq * hd, 0.0);
+    s.kv.resize(ATTN_KEYS * hd, 0.0);
+    // Every score that is read below is written first.
+    s.scores.resize(nq * n, 0.0);
+
+    for (p0, p1) in blocks() {
+        widen(&mut s.kv, kc, (p0, p1));
+        for i in (0..nq).step_by(4) {
+            let m = (nq - i).min(4);
+            let qs = &s.q[i * hd..(i + m) * hd];
+            // Four queries may span rows; the earlier ones then get a few
+            // scores past their last key, which nothing reads.
+            for p in p0..p1.min(keys(i + m - 1)) {
+                let k = &s.kv[(p - p0) * hd..(p - p0 + 1) * hd];
+                if m == 4 {
+                    for (j, d) in attn::dot4(qs, k).into_iter().enumerate() {
+                        s.scores[(i + j) * n + p] = d * g.scale;
+                    }
+                } else {
+                    for (j, qh) in qs.chunks_exact(hd).enumerate() {
+                        s.scores[(i + j) * n + p] = dot(qh, k) * g.scale;
+                    }
+                }
             }
         }
+    }
+    for i in 0..nq {
+        softmax(&mut s.scores[i * n..i * n + keys(i)]);
+    }
+    for (p0, p1) in blocks() {
+        widen(&mut s.kv, vc, (p0, p1));
+        for (i, o) in s.out.chunks_exact_mut(hd).enumerate() {
+            let p1 = p1.min(keys(i));
+            if p0 >= p1 {
+                continue;
+            }
+            let (w4, w1) = s.scores[i * n + p0..i * n + p1].as_chunks::<4>();
+            let (v4, v1) = s.kv[..(p1 - p0) * hd].split_at(4 * w4.len() * hd);
+            for (&w, v) in w4.iter().zip(v4.chunks_exact(4 * hd)) {
+                attn::axpy4(o, w, v);
+            }
+            for (&w, v) in w1.iter().zip(v1.chunks_exact(hd)) {
+                <f32 as KvElem>::axpy(o, w, v);
+            }
+        }
+    }
+    for (i, o) in s.out.chunks_exact(hd).enumerate() {
+        // SAFETY: `hd` values inside the output, at a place that only this
+        // tile accesses (caller).
+        unsafe { std::ptr::copy_nonoverlapping(o.as_ptr(), out.0.add(place(i)), hd) };
     }
 }

@@ -35,6 +35,9 @@ pub(crate) trait KvElem: Copy + Sync {
 
     /// `out[i] += w * v[i]`.
     fn axpy(out: &mut [f32], w: f32, v: &[Self]);
+
+    /// `out[i] = v[i]` as f32.
+    fn widen(out: &mut [f32], v: &[Self]);
 }
 
 impl KvElem for f32 {
@@ -49,6 +52,11 @@ impl KvElem for f32 {
             *o += w * x;
         }
     }
+
+    #[inline]
+    fn widen(out: &mut [f32], v: &[f32]) {
+        out.copy_from_slice(v);
+    }
 }
 
 impl KvElem for u16 {
@@ -60,6 +68,11 @@ impl KvElem for u16 {
     #[inline]
     fn axpy(out: &mut [f32], w: f32, v: &[u16]) {
         pinfer_kernels::attn::axpy_f16(out, w, v)
+    }
+
+    #[inline]
+    fn widen(out: &mut [f32], v: &[u16]) {
+        pinfer_kernels::attn::widen_f16(out, v)
     }
 }
 

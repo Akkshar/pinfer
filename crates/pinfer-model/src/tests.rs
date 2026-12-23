@@ -1170,43 +1170,54 @@ fn tiled_attention_equals_attend_bit_for_bit() {
     use crate::forward::{Attn, attend};
     use crate::prefill::attend_tiled;
     use half::f16;
-    let (n_head, group, hd, pos0, t) = (6, 3, 24, 5, 37);
-    let (q_dim, kv_dim) = (n_head * hd, n_head / group * hd);
-    let n_keys_max = pos0 + t;
-    let mut s = 0x9E37_79B9u32;
-    let mut val = || {
-        s ^= s << 13;
-        s ^= s >> 17;
-        s ^= s << 5;
-        (s % 2001) as f32 / 1000.0 - 1.0
-    };
-    let q: Vec<f32> = (0..t * q_dim).map(|_| val()).collect();
-    let k: Vec<f32> = (0..n_keys_max * kv_dim).map(|_| val()).collect();
-    let v: Vec<f32> = (0..n_keys_max * kv_dim).map(|_| val()).collect();
-    let k16: Vec<u16> = k.iter().map(|&x| f16::from_f32(x).to_bits()).collect();
-    let v16: Vec<u16> = v.iter().map(|&x| f16::from_f32(x).to_bits()).collect();
-    let g = Attn {
-        pos0,
-        n_head,
-        group,
-        hd,
-        q_dim,
-        kv_dim,
-        scale: 0.2,
-        n_keys_max,
-    };
-    let mut want32 = vec![0f32; t * q_dim];
-    attend(&g, &k, &v, &q, 0, &mut want32);
-    let mut want16 = vec![0f32; t * q_dim];
-    attend(&g, &k16, &v16, &q, 0, &mut want16);
-    for threads in [1, 2, 3, 4] {
-        let pool = pinfer_pool::Pool::new(threads, false);
-        let mut got = vec![f32::NAN; t * q_dim];
-        attend_tiled(&pool, threads, &g, &k, &v, &q, t, &mut got);
-        assert_eq!(got, want32, "f32 T={threads}");
-        let mut got = vec![f32::NAN; t * q_dim];
-        attend_tiled(&pool, threads, &g, &k16, &v16, &q, t, &mut got);
-        assert_eq!(got, want16, "f16 T={threads}");
+    // (heads, queries per KV head, head size, keys before the call, rows):
+    // whole and ragged tiles, key blocks and groups of four; head sizes with
+    // a tail.
+    for (n_head, group, hd, pos0, t) in [
+        (6, 3, 24, 5, 37),
+        (4, 2, 128, 0, 48),
+        (4, 2, 32, 30, 35),
+        (3, 1, 20, 17, 19),
+        (4, 4, 9, 0, 2),
+        (2, 2, 16, 15, 1),
+    ] {
+        let (q_dim, kv_dim) = (n_head * hd, n_head / group * hd);
+        let n_keys_max = pos0 + t;
+        let mut s = 0x9E37_79B9u32;
+        let mut val = || {
+            s ^= s << 13;
+            s ^= s >> 17;
+            s ^= s << 5;
+            (s % 2001) as f32 / 1000.0 - 1.0
+        };
+        let q: Vec<f32> = (0..t * q_dim).map(|_| val()).collect();
+        let k: Vec<f32> = (0..n_keys_max * kv_dim).map(|_| val()).collect();
+        let v: Vec<f32> = (0..n_keys_max * kv_dim).map(|_| val()).collect();
+        let k16: Vec<u16> = k.iter().map(|&x| f16::from_f32(x).to_bits()).collect();
+        let v16: Vec<u16> = v.iter().map(|&x| f16::from_f32(x).to_bits()).collect();
+        let g = Attn {
+            pos0,
+            n_head,
+            group,
+            hd,
+            q_dim,
+            kv_dim,
+            scale: 0.2,
+            n_keys_max,
+        };
+        let mut want32 = vec![0f32; t * q_dim];
+        attend(&g, &k, &v, &q, 0, &mut want32);
+        let mut want16 = vec![0f32; t * q_dim];
+        attend(&g, &k16, &v16, &q, 0, &mut want16);
+        for threads in [1, 2, 3, 4] {
+            let pool = pinfer_pool::Pool::new(threads, false);
+            let mut got = vec![f32::NAN; t * q_dim];
+            attend_tiled(&pool, threads, &g, &k, &v, &q, t, &mut got);
+            assert_eq!(got, want32, "f32 T={threads}");
+            let mut got = vec![f32::NAN; t * q_dim];
+            attend_tiled(&pool, threads, &g, &k16, &v16, &q, t, &mut got);
+            assert_eq!(got, want16, "f16 T={threads}");
+        }
     }
 }
 
