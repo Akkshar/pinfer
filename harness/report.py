@@ -241,13 +241,19 @@ def facts(d: Data) -> dict[str, float | str]:
         k = f"{e}/{m}/{test}/T{t}"
         f[f"tok_s/{k}"] = med(c["ts"])
         if c["rss_kb"]:
-            f[f"rss_mb/{k}"] = med(c["rss_kb"]) / 1024
+            f[f"rss_mib/{k}"] = med(c["rss_kb"]) / 1024
         if (p := ceiling_pct(d, e, m, test, t)) is not None:
             f[f"ceiling_pct/{k}"] = p
     for (m, test), by in comparisons(d).items():
         for at, r in by.items():
             k = f"{m}/{test}/{'best' if at == 'best' else f'T{at}'}"
             f |= {f"ratio/{k}": r["ratio"], f"ratio_lo/{k}": r["lo"], f"ratio_hi/{k}": r["hi"], f"words/{k}": r["words"]}
+            if at == "best":
+                rss = [med(d.cells[(e, m, test, t)]["rss_kb"] or [math.nan]) for e, t in (r["a"], r["b"])]
+                f[f"rss_ratio/{k}"] = rss[0] / rss[1]
+    # The lowest and highest peak-memory ratio over all best-T comparisons.
+    if rss := [v for k, v in f.items() if k.startswith("rss_ratio/")]:
+        f |= {"rss_ratio/min": min(rss), "rss_ratio/max": max(rss)}
     for c, x in d.ceil.items():
         f |= {f"membw_read/{c}/T{t}": v for t, v in x.membw.items()} | {f"sdot/{c}/T{t}": v for t, v in x.sdot.items()}
     v = validity(d)
@@ -291,7 +297,7 @@ def readme_table(d: Data) -> str:
     L = [
         BEGIN, "", banner(d), "",
         "| Model | Quant | Test | pinfer tok/s (T) | llama.cpp tok/s (build, T) | Ratio, each at its best T [95 % CI] "
-        "| Ratio at T=4 [95 % CI] | % of ceiling, pinfer / llama.cpp | Peak RSS MB, pinfer / llama.cpp |",
+        "| Ratio at T=4 [95 % CI] | % of ceiling, pinfer / llama.cpp | Peak RSS MiB, pinfer / llama.cpp |",
         "|" + "---|" * 9,
     ]
     for (m, test), by in comparisons(d).items():

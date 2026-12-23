@@ -12,7 +12,7 @@ It is benchmarked against llama.cpp on the same board, the same GGUF files and t
 
 ## Results
 
-Prefill of the 1.7B model, each engine at its best thread count, runs at 1.18× llama.cpp for Q8_0 and 0.71× for Q4_0. The Q8_0 ratio is 1.64× at four threads, but only because llama.cpp slows down there; its best is at three threads.
+Prefill of the 1.7B model, each engine at its best thread count, runs at 1.18× llama.cpp for Q8_0 and 0.71× for Q4_0. The Q8_0 ratio is 1.64× at four threads, but only because llama.cpp slows down there; its best is at three threads. With one to three threads each, pinfer is behind, at 0.932× to 0.965×.
 
 With each engine at its best thread count, the other results are:
 
@@ -20,13 +20,15 @@ With each engine at its best thread count, the other results are:
 - Decode in Q4_0: 0.91× for the 0.6B model and 0.89× for the 1.7B model.
 - Decode in Q8_0: 1.03× for the 0.6B model. It is also 1.03× for the 1.7B model, but just under the three percent that [METHOD.md](docs/METHOD.md) counts as a gain. pinfer's best Q8_0 decode is at one thread; with two or more threads each, pinfer is behind.
 
-The table is generated from raw data by `harness/report.py`, and the `claims` CI job recomputes every number in this section.
+pinfer's peak memory is higher in all four models, at 1.06× to 1.09× llama.cpp's.
+
+The table is generated from raw data by `harness/report.py`, and the `claims` CI job recomputes the table and every ratio in this section.
 
 <!-- results:begin (harness/report.py; do not edit) -->
 
 **Part of the planned matrix only.** From `results-v1a` (complete), `results-v1b` (complete), N = 10 valid runs per cell; 96 of the 144 cells of the planned matrix have N ≥ 10.
 
-| Model | Quant | Test | pinfer tok/s (T) | llama.cpp tok/s (build, T) | Ratio, each at its best T [95 % CI] | Ratio at T=4 [95 % CI] | % of ceiling, pinfer / llama.cpp | Peak RSS MB, pinfer / llama.cpp |
+| Model | Quant | Test | pinfer tok/s (T) | llama.cpp tok/s (build, T) | Ratio, each at its best T [95 % CI] | Ratio at T=4 [95 % CI] | % of ceiling, pinfer / llama.cpp | Peak RSS MiB, pinfer / llama.cpp |
 |---|---|---|---|---|---|---|---|---|
 | Qwen3-0.6B | Q8_0 | pp512 | 135.75 (4) | 195.01 (default, 4) | 0.696 [0.692, 0.700] | 0.696 [0.692, 0.700] | 20 % / 28 % | 1561 / 1438 |
 | Qwen3-0.6B | Q8_0 | tg128 | 19.07 (1) | 18.47 (default, 2) | 1.033 [1.031, 1.033] | 0.884 [0.877, 0.888] | 88 % / 89 % | 1561 / 1438 |

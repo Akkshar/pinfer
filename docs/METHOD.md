@@ -504,6 +504,11 @@ ratio does not depend on which tables are printed before it.
     that the 0.6B file ties its output head to the embedding, but the file has a
     separate output matrix. Without the embedding, the same speed is 11.4 GB/s,
     so `membw` is the higher of the two, which is the one §5 asks for.
+    Note (2026-12-23, after the data; the definition is unchanged): the file also
+    holds about 6 MB of tokenizer and header that a token does not read, so these
+    shares are slightly too high. Counting tensors only, 0.6B Q4_0 falls by about
+    2 points and the other models by about 1 or less. Both engines are affected
+    equally, so no ratio changes.
   - Prefill: tok/s × 2 × the layers' matrix weights / SDOT peak at the same T
     (T × the one-core peak where a T was not measured). Attention, the norms and
     the last token's head are not counted.

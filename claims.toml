@@ -89,3 +89,37 @@ tol = 0.005
 words = "no detectable difference"
 text = "1.03× for the 1.7B model"
 files = ["README.md"]
+
+[[claim]]
+id = "q8-prefill-t2"
+fact = "ratio/qwen3-1.7b-q8_0/pp512/T2"
+value = 0.932
+tol = 0.0005
+words = "pinfer slower"
+text = "at 0.932×"
+files = ["README.md"]
+
+[[claim]]
+id = "q8-prefill-t1"
+fact = "ratio/qwen3-1.7b-q8_0/pp512/T1"
+value = 0.965
+tol = 0.0005
+words = "pinfer slower"
+text = "to 0.965×"
+files = ["README.md"]
+
+[[claim]]
+id = "memory-min"
+fact = "rss_ratio/min"
+value = 1.06
+tol = 0.005
+text = "at 1.06×"
+files = ["README.md"]
+
+[[claim]]
+id = "memory-max"
+fact = "rss_ratio/max"
+value = 1.09
+tol = 0.005
+text = "1.09× llama.cpp's"
+files = ["README.md"]
