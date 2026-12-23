@@ -489,7 +489,10 @@ def roofline_md(d: Data) -> str:
         L += ["", "## Where pinfer's time goes", "",
               "Per-op timers of the `prof` build (source: " + ", ".join(f"`{p}`" for p in d.cfg["prof_logs"]) + "). A pp table "
               "is per call, that is per prompt, and counts each weight's bytes once although the GEMM reads them again for every "
-              "64 tokens, so its GB/s are too low by that factor.", ""]
+              "64 tokens, so its GB/s are too low by that factor.", "",
+              "\"% peak\" is the share of the SDOT peak and \"bound\" the nearer of the two ceilings. Both are given for the matrix "
+              "products only. Attention and the small steps are f32 and f16 work, so SDOT is not their limit. Their data is mostly "
+              "in the caches, so \"% membw\", a share of DRAM bandwidth, can pass 100 there and does not mean they wait for DRAM.", ""]
         if d.cfg.get("prof_note"):
             L += [d.cfg["prof_note"], ""]
         c = d.ceil[d.manifests[0]["campaign"]]

@@ -56,6 +56,10 @@ def ceilings(raw: Path | None, membw_arg: str | None, peak_core: float | None):
     return membw, peak
 
 
+def is_product(op: str) -> bool:
+    return op.startswith("proj_") or op == "head"
+
+
 def report(rec: dict, membw: dict[int, float], peak_core: float | None) -> tuple[list[str], float]:
     hz = float(rec["hz"])
     tokens = int(rec["tokens"])
@@ -79,10 +83,14 @@ def report(rec: dict, membw: dict[int, float], peak_core: float | None) -> tuple
         gb = o["bytes"] / secs / 1e9
         gop = o["ops"] / secs / 1e9
         pm = f"{100 * gb / mb:.0f}" if mb else "–"
-        pp = f"{100 * gop / pk:.0f}" if pk else "–"
-        # Bound by whichever ceiling the op is closer to; small ops by neither.
+        # The two ceilings are DRAM read bandwidth and the integer SDOT peak. Only the
+        # products stream weights and run SDOT; the other ops work on f32 and f16
+        # data, mostly in the caches, so they get no share of SDOT and no bound.
+        product = is_product(o["name"])
+        pp = f"{100 * gop / pk:.0f}" if pk and product else "–"
+        # Bound by whichever ceiling the product is closer to, or by neither.
         bound = "–"
-        if mb and pk:
+        if mb and pk and product:
             fm, fp = gb / mb, gop / pk
             bound = "memory" if fm >= fp and fm > 0.5 else "compute" if fp > 0.5 else "overhead"
         L.append(
@@ -90,7 +98,7 @@ def report(rec: dict, membw: dict[int, float], peak_core: float | None) -> tuple
             f"| {gb:.2f} | {pm} | {gop:.1f} | {pp} | {bound} |"
         )
     # The product ops together: the roofline of the weight stream itself.
-    prod = [o for o in rows if o["name"].startswith("proj_") or o["name"] == "head"]
+    prod = [o for o in rows if is_product(o["name"])]
     if prod:
         ticks = sum(o["ticks"] for o in prod)
         gb = sum(o["bytes"] for o in prod) / (ticks / hz) / 1e9

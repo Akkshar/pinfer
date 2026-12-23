@@ -68,25 +68,27 @@ Medians of each campaign's session start and end measurements. The figure's line
 
 Per-op timers of the `prof` build (source: `data/raw/m9-extras/m9-extras-prof-20261223T120216Z.log`). A pp table is per call, that is per prompt, and counts each weight's bytes once although the GEMM reads them again for every 64 tokens, so its GB/s are too low by that factor.
 
+"% peak" is the share of the SDOT peak and "bound" the nearer of the two ceilings. Both are given for the matrix products only. Attention and the small steps are f32 and f16 work, so SDOT is not their limit. Their data is mostly in the caches, so "% membw", a share of DRAM bandwidth, can pass 100 there and does not mean they wait for DRAM.
+
 ### Qwen3-1.7B Q8_0, pp512, T=1, fuse `all`: 24409 ms/call; coverage 100.0 %
 
 | op | % of call | µs/call | MB/call | GB/s | % membw | GOP/s | % peak | bound |
 |---|---|---|---|---|---|---|---|---|
 | proj_gate_up | 36.2 | 8836063 | 748.68 | 0.08 | 1 | 81.7 | 53 | compute |
-| attention | 22.8 | 5563133 | 0.00 | 0.00 | 0 | 5.4 | 4 | overhead |
+| attention | 22.8 | 5563133 | 0.00 | 0.00 | 0 | 5.4 | – | – |
 | proj_down | 18.5 | 4523698 | 374.34 | 0.08 | 1 | 79.8 | 52 | compute |
 | proj_qkv | 11.8 | 2873353 | 249.56 | 0.09 | 1 | 83.7 | 55 | compute |
 | proj_o | 5.9 | 1428534 | 124.78 | 0.09 | 1 | 84.2 | 55 | compute |
-| silu_mul | 2.6 | 639780 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| quantize_panels | 0.9 | 227397 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| qk_norm_rope_kv | 0.6 | 145302 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| residual_attn | 0.2 | 41143 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| residual_ffn | 0.2 | 37500 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| attn_norm | 0.1 | 32143 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| ffn_norm | 0.1 | 31606 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
+| silu_mul | 2.6 | 639780 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| quantize_panels | 0.9 | 227397 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| qk_norm_rope_kv | 0.6 | 145302 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| residual_attn | 0.2 | 41143 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| residual_ffn | 0.2 | 37500 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| attn_norm | 0.1 | 32143 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| ffn_norm | 0.1 | 31606 | 0.00 | 0.00 | 0 | 0.0 | – | – |
 | head | 0.1 | 25328 | 330.61 | 13.05 | 94 | 24.6 | 16 | memory |
-| embed | 0.0 | 1643 | 1.11 | 0.68 | 5 | 0.0 | 0 | overhead |
-| final_norm | 0.0 | 1129 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
+| embed | 0.0 | 1643 | 1.11 | 0.68 | 5 | 0.0 | – | – |
+| final_norm | 0.0 | 1129 | 0.00 | 0.00 | 0 | 0.0 | – | – |
 
 Matrix products together: 72.5 % of the call, 0.10 GB/s = 1 % of membw read at T=1 (13.86 GB/s); everything else 27.5 %.
 Per-layer `proj_gate_up` time: min 0.99x, max 1.04x of the mean.
@@ -100,14 +102,14 @@ Per-layer `proj_gate_up` time: min 0.99x, max 1.04x of the mean.
 | head | 17.5 | 25081 | 330.61 | 13.18 | 95 | 24.8 | 16 | memory |
 | proj_qkv | 13.2 | 18822 | 249.56 | 13.26 | 96 | 25.0 | 16 | memory |
 | proj_o | 6.7 | 9588 | 124.78 | 13.01 | 94 | 24.5 | 16 | memory |
-| attention | 2.6 | 3783 | 7.40 | 1.96 | 14 | 3.9 | 3 | overhead |
-| qk_norm_rope_kv | 0.2 | 291 | 0.57 | 1.97 | 14 | 1.8 | 1 | overhead |
-| attn_norm | 0.1 | 151 | 0.69 | 4.56 | 33 | 1.5 | 1 | overhead |
-| ffn_norm | 0.1 | 145 | 0.69 | 4.74 | 34 | 1.6 | 1 | overhead |
-| residual_ffn | 0.0 | 40 | 0.69 | 17.21 | 124 | 1.4 | 1 | memory |
-| residual_attn | 0.0 | 32 | 0.69 | 21.34 | 154 | 1.8 | 1 | memory |
-| embed | 0.0 | 5 | 0.00 | 0.47 | 3 | 0.4 | 0 | overhead |
-| final_norm | 0.0 | 3 | 0.02 | 7.39 | 53 | 2.5 | 2 | memory |
+| attention | 2.6 | 3783 | 7.40 | 1.96 | 14 | 3.9 | – | – |
+| qk_norm_rope_kv | 0.2 | 291 | 0.57 | 1.97 | 14 | 1.8 | – | – |
+| attn_norm | 0.1 | 151 | 0.69 | 4.56 | 33 | 1.5 | – | – |
+| ffn_norm | 0.1 | 145 | 0.69 | 4.74 | 34 | 1.6 | – | – |
+| residual_ffn | 0.0 | 40 | 0.69 | 17.21 | 124 | 1.4 | – | – |
+| residual_attn | 0.0 | 32 | 0.69 | 21.34 | 154 | 1.8 | – | – |
+| embed | 0.0 | 5 | 0.00 | 0.47 | 3 | 0.4 | – | – |
+| final_norm | 0.0 | 3 | 0.02 | 7.39 | 53 | 2.5 | – | – |
 
 Matrix products together: 96.8 % of the token, 13.21 GB/s = 95 % of membw read at T=1 (13.86 GB/s); everything else 3.2 %.
 Per-layer `proj_gate_up` time: min 1.00x, max 1.06x of the mean.
@@ -117,20 +119,20 @@ Per-layer `proj_gate_up` time: min 1.00x, max 1.06x of the mean.
 | op | % of call | µs/call | MB/call | GB/s | % membw | GOP/s | % peak | bound |
 |---|---|---|---|---|---|---|---|---|
 | proj_gate_up | 34.5 | 4393878 | 748.68 | 0.17 | 1 | 164.2 | 53 | compute |
-| attention | 22.3 | 2844144 | 0.00 | 0.00 | 0 | 10.6 | 3 | overhead |
+| attention | 22.3 | 2844144 | 0.00 | 0.00 | 0 | 10.6 | – | – |
 | proj_down | 17.7 | 2255716 | 374.34 | 0.17 | 1 | 159.9 | 52 | compute |
 | proj_qkv | 11.3 | 1434866 | 249.56 | 0.17 | 1 | 167.6 | 55 | compute |
 | proj_o | 5.6 | 714339 | 124.78 | 0.17 | 1 | 168.4 | 55 | compute |
-| silu_mul | 5.0 | 639930 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| quantize_panels | 1.2 | 150777 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| qk_norm_rope_kv | 1.1 | 141223 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| residual_attn | 0.3 | 43520 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| residual_ffn | 0.3 | 38824 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| attn_norm | 0.3 | 32082 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| ffn_norm | 0.2 | 31640 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
+| silu_mul | 5.0 | 639930 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| quantize_panels | 1.2 | 150777 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| qk_norm_rope_kv | 1.1 | 141223 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| residual_attn | 0.3 | 43520 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| residual_ffn | 0.3 | 38824 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| attn_norm | 0.3 | 32082 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| ffn_norm | 0.2 | 31640 | 0.00 | 0.00 | 0 | 0.0 | – | – |
 | head | 0.2 | 26520 | 330.61 | 12.47 | 95 | 23.5 | 8 | memory |
-| embed | 0.0 | 1643 | 1.11 | 0.68 | 5 | 0.0 | 0 | overhead |
-| final_norm | 0.0 | 1125 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
+| embed | 0.0 | 1643 | 1.11 | 0.68 | 5 | 0.0 | – | – |
+| final_norm | 0.0 | 1125 | 0.00 | 0.00 | 0 | 0.0 | – | – |
 
 Matrix products together: 69.2 % of the call, 0.21 GB/s = 2 % of membw read at T=2 (13.18 GB/s); everything else 30.8 %.
 Per-layer `proj_gate_up` time: min 1.00x, max 1.03x of the mean.
@@ -144,14 +146,14 @@ Per-layer `proj_gate_up` time: min 1.00x, max 1.03x of the mean.
 | head | 16.8 | 26970 | 330.61 | 12.26 | 93 | 23.1 | 8 | memory |
 | proj_qkv | 13.7 | 22002 | 249.56 | 11.34 | 86 | 21.4 | 7 | memory |
 | proj_o | 7.2 | 11497 | 124.78 | 10.85 | 82 | 20.4 | 7 | memory |
-| attention | 2.3 | 3763 | 7.40 | 1.97 | 15 | 3.9 | 1 | overhead |
-| ffn_norm | 0.2 | 314 | 0.69 | 2.19 | 17 | 0.7 | 0 | overhead |
-| qk_norm_rope_kv | 0.2 | 300 | 0.57 | 1.91 | 15 | 1.7 | 1 | overhead |
-| attn_norm | 0.1 | 152 | 0.69 | 4.52 | 34 | 1.5 | 0 | overhead |
-| residual_ffn | 0.0 | 43 | 0.69 | 16.18 | 123 | 1.3 | 0 | memory |
-| residual_attn | 0.0 | 34 | 0.69 | 20.00 | 152 | 1.7 | 1 | memory |
-| embed | 0.0 | 5 | 0.00 | 0.45 | 3 | 0.4 | 0 | overhead |
-| final_norm | 0.0 | 3 | 0.02 | 7.32 | 56 | 2.4 | 1 | memory |
+| attention | 2.3 | 3763 | 7.40 | 1.97 | 15 | 3.9 | – | – |
+| ffn_norm | 0.2 | 314 | 0.69 | 2.19 | 17 | 0.7 | – | – |
+| qk_norm_rope_kv | 0.2 | 300 | 0.57 | 1.91 | 15 | 1.7 | – | – |
+| attn_norm | 0.1 | 152 | 0.69 | 4.52 | 34 | 1.5 | – | – |
+| residual_ffn | 0.0 | 43 | 0.69 | 16.18 | 123 | 1.3 | – | – |
+| residual_attn | 0.0 | 34 | 0.69 | 20.00 | 152 | 1.7 | – | – |
+| embed | 0.0 | 5 | 0.00 | 0.45 | 3 | 0.4 | – | – |
+| final_norm | 0.0 | 3 | 0.02 | 7.32 | 56 | 2.4 | – | – |
 
 Matrix products together: 97.0 % of the token, 11.73 GB/s = 89 % of membw read at T=2 (13.18 GB/s); everything else 3.0 %.
 Per-layer `proj_gate_up` time: min 0.96x, max 1.04x of the mean.
@@ -161,20 +163,20 @@ Per-layer `proj_gate_up` time: min 0.96x, max 1.04x of the mean.
 | op | % of call | µs/call | MB/call | GB/s | % membw | GOP/s | % peak | bound |
 |---|---|---|---|---|---|---|---|---|
 | proj_gate_up | 32.4 | 2966544 | 748.68 | 0.25 | 2 | 243.2 | 53 | compute |
-| attention | 22.7 | 2081910 | 0.00 | 0.00 | 0 | 14.5 | 3 | overhead |
+| attention | 22.7 | 2081910 | 0.00 | 0.00 | 0 | 14.5 | – | – |
 | proj_down | 16.7 | 1527339 | 374.34 | 0.25 | 2 | 236.2 | 51 | compute |
 | proj_qkv | 10.6 | 971868 | 249.56 | 0.26 | 2 | 247.5 | 54 | compute |
-| silu_mul | 7.0 | 639546 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
+| silu_mul | 7.0 | 639546 | 0.00 | 0.00 | 0 | 0.0 | – | – |
 | proj_o | 5.3 | 485577 | 124.78 | 0.26 | 2 | 247.7 | 54 | compute |
-| quantize_panels | 1.9 | 170914 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| qk_norm_rope_kv | 1.5 | 141462 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| residual_attn | 0.4 | 41212 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| residual_ffn | 0.4 | 39572 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| attn_norm | 0.4 | 32243 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| ffn_norm | 0.3 | 31657 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
+| quantize_panels | 1.9 | 170914 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| qk_norm_rope_kv | 1.5 | 141462 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| residual_attn | 0.4 | 41212 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| residual_ffn | 0.4 | 39572 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| attn_norm | 0.4 | 32243 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| ffn_norm | 0.3 | 31657 | 0.00 | 0.00 | 0 | 0.0 | – | – |
 | head | 0.3 | 28167 | 330.61 | 11.74 | 92 | 22.1 | 5 | memory |
-| embed | 0.0 | 1831 | 1.11 | 0.61 | 5 | 0.0 | 0 | overhead |
-| final_norm | 0.0 | 1131 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
+| embed | 0.0 | 1831 | 1.11 | 0.61 | 5 | 0.0 | – | – |
+| final_norm | 0.0 | 1131 | 0.00 | 0.00 | 0 | 0.0 | – | – |
 
 Matrix products together: 65.3 % of the call, 0.31 GB/s = 2 % of membw read at T=3 (12.79 GB/s); everything else 34.7 %.
 Per-layer `proj_gate_up` time: min 0.99x, max 1.04x of the mean.
@@ -188,14 +190,14 @@ Per-layer `proj_gate_up` time: min 0.99x, max 1.04x of the mean.
 | head | 17.3 | 28887 | 330.61 | 11.44 | 90 | 21.5 | 5 | memory |
 | proj_qkv | 12.7 | 21217 | 249.56 | 11.76 | 92 | 22.1 | 5 | memory |
 | proj_o | 6.5 | 10867 | 124.78 | 11.48 | 90 | 21.6 | 5 | memory |
-| attention | 2.2 | 3695 | 7.40 | 2.00 | 16 | 4.0 | 1 | overhead |
-| qk_norm_rope_kv | 0.2 | 300 | 0.57 | 1.91 | 15 | 1.7 | 0 | overhead |
-| attn_norm | 0.1 | 148 | 0.69 | 4.65 | 36 | 1.5 | 0 | overhead |
-| ffn_norm | 0.1 | 143 | 0.69 | 4.82 | 38 | 1.6 | 0 | overhead |
-| residual_ffn | 0.0 | 47 | 0.69 | 14.69 | 115 | 1.2 | 0 | memory |
-| residual_attn | 0.0 | 41 | 0.69 | 16.92 | 132 | 1.4 | 0 | memory |
-| embed | 0.0 | 5 | 0.00 | 0.44 | 3 | 0.4 | 0 | overhead |
-| final_norm | 0.0 | 3 | 0.02 | 7.27 | 57 | 2.4 | 1 | memory |
+| attention | 2.2 | 3695 | 7.40 | 2.00 | 16 | 4.0 | – | – |
+| qk_norm_rope_kv | 0.2 | 300 | 0.57 | 1.91 | 15 | 1.7 | – | – |
+| attn_norm | 0.1 | 148 | 0.69 | 4.65 | 36 | 1.5 | – | – |
+| ffn_norm | 0.1 | 143 | 0.69 | 4.82 | 38 | 1.6 | – | – |
+| residual_ffn | 0.0 | 47 | 0.69 | 14.69 | 115 | 1.2 | – | – |
+| residual_attn | 0.0 | 41 | 0.69 | 16.92 | 132 | 1.4 | – | – |
+| embed | 0.0 | 5 | 0.00 | 0.44 | 3 | 0.4 | – | – |
+| final_norm | 0.0 | 3 | 0.02 | 7.27 | 57 | 2.4 | – | – |
 
 Matrix products together: 97.3 % of the token, 11.28 GB/s = 88 % of membw read at T=3 (12.79 GB/s); everything else 2.7 %.
 Per-layer `proj_gate_up` time: min 0.98x, max 1.02x of the mean.
@@ -205,20 +207,20 @@ Per-layer `proj_gate_up` time: min 0.98x, max 1.02x of the mean.
 | op | % of call | µs/call | MB/call | GB/s | % membw | GOP/s | % peak | bound |
 |---|---|---|---|---|---|---|---|---|
 | proj_gate_up | 30.9 | 2245853 | 748.68 | 0.33 | 3 | 321.3 | 52 | compute |
-| attention | 22.5 | 1637504 | 0.00 | 0.00 | 0 | 18.4 | 3 | overhead |
+| attention | 22.5 | 1637504 | 0.00 | 0.00 | 0 | 18.4 | – | – |
 | proj_down | 15.8 | 1147912 | 374.34 | 0.33 | 3 | 314.3 | 51 | compute |
 | proj_qkv | 10.1 | 734877 | 249.56 | 0.34 | 3 | 327.3 | 53 | compute |
-| silu_mul | 8.8 | 639793 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
+| silu_mul | 8.8 | 639793 | 0.00 | 0.00 | 0 | 0.0 | – | – |
 | proj_o | 5.0 | 365745 | 124.78 | 0.34 | 3 | 328.8 | 54 | compute |
-| quantize_panels | 2.4 | 177590 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| qk_norm_rope_kv | 1.9 | 139891 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| residual_attn | 0.6 | 41197 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| residual_ffn | 0.5 | 39943 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| attn_norm | 0.4 | 32282 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| ffn_norm | 0.4 | 31625 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
+| quantize_panels | 2.4 | 177590 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| qk_norm_rope_kv | 1.9 | 139891 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| residual_attn | 0.6 | 41197 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| residual_ffn | 0.5 | 39943 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| attn_norm | 0.4 | 32282 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| ffn_norm | 0.4 | 31625 | 0.00 | 0.00 | 0 | 0.0 | – | – |
 | head | 0.4 | 29623 | 330.61 | 11.16 | 87 | 21.0 | 3 | memory |
-| embed | 0.0 | 1874 | 1.11 | 0.59 | 5 | 0.0 | 0 | overhead |
-| final_norm | 0.0 | 1127 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
+| embed | 0.0 | 1874 | 1.11 | 0.59 | 5 | 0.0 | – | – |
+| final_norm | 0.0 | 1127 | 0.00 | 0.00 | 0 | 0.0 | – | – |
 
 Matrix products together: 62.2 % of the call, 0.40 GB/s = 3 % of membw read at T=4 (12.85 GB/s); everything else 37.8 %.
 Per-layer `proj_gate_up` time: min 0.99x, max 1.06x of the mean.
@@ -232,14 +234,14 @@ Per-layer `proj_gate_up` time: min 0.99x, max 1.06x of the mean.
 | head | 17.1 | 30414 | 330.61 | 10.87 | 85 | 20.5 | 3 | memory |
 | proj_qkv | 13.8 | 24649 | 249.56 | 10.12 | 79 | 19.1 | 3 | memory |
 | proj_o | 7.2 | 12849 | 124.78 | 9.71 | 76 | 18.3 | 3 | memory |
-| attention | 2.1 | 3679 | 7.40 | 2.01 | 16 | 4.0 | 1 | overhead |
-| qk_norm_rope_kv | 0.2 | 299 | 0.57 | 1.92 | 15 | 1.7 | 0 | overhead |
-| attn_norm | 0.1 | 152 | 0.69 | 4.53 | 35 | 1.5 | 0 | overhead |
-| ffn_norm | 0.1 | 147 | 0.69 | 4.68 | 36 | 1.6 | 0 | overhead |
-| residual_ffn | 0.0 | 49 | 0.69 | 13.99 | 109 | 1.2 | 0 | memory |
-| residual_attn | 0.0 | 44 | 0.69 | 15.61 | 121 | 1.3 | 0 | memory |
-| embed | 0.0 | 5 | 0.00 | 0.42 | 3 | 0.4 | 0 | overhead |
-| final_norm | 0.0 | 3 | 0.02 | 7.04 | 55 | 2.3 | 0 | memory |
+| attention | 2.1 | 3679 | 7.40 | 2.01 | 16 | 4.0 | – | – |
+| qk_norm_rope_kv | 0.2 | 299 | 0.57 | 1.92 | 15 | 1.7 | – | – |
+| attn_norm | 0.1 | 152 | 0.69 | 4.53 | 35 | 1.5 | – | – |
+| ffn_norm | 0.1 | 147 | 0.69 | 4.68 | 36 | 1.6 | – | – |
+| residual_ffn | 0.0 | 49 | 0.69 | 13.99 | 109 | 1.2 | – | – |
+| residual_attn | 0.0 | 44 | 0.69 | 15.61 | 121 | 1.3 | – | – |
+| embed | 0.0 | 5 | 0.00 | 0.42 | 3 | 0.4 | – | – |
+| final_norm | 0.0 | 3 | 0.02 | 7.04 | 55 | 2.3 | – | – |
 
 Matrix products together: 97.4 % of the token, 10.54 GB/s = 82 % of membw read at T=4 (12.85 GB/s); everything else 2.6 %.
 Per-layer `proj_gate_up` time: min 0.99x, max 1.02x of the mean.
@@ -249,20 +251,20 @@ Per-layer `proj_gate_up` time: min 0.99x, max 1.02x of the mean.
 | op | % of call | µs/call | MB/call | GB/s | % membw | GOP/s | % peak | bound |
 |---|---|---|---|---|---|---|---|---|
 | proj_gate_up | 36.8 | 9460769 | 396.36 | 0.04 | 0 | 76.3 | 50 | overhead |
-| attention | 21.9 | 5625420 | 0.00 | 0.00 | 0 | 5.4 | 3 | overhead |
+| attention | 21.9 | 5625420 | 0.00 | 0.00 | 0 | 5.4 | – | – |
 | proj_down | 18.9 | 4852832 | 198.18 | 0.04 | 0 | 74.3 | 48 | overhead |
 | proj_qkv | 11.9 | 3050359 | 132.12 | 0.04 | 0 | 78.8 | 51 | compute |
 | proj_o | 6.0 | 1531157 | 66.06 | 0.04 | 0 | 78.5 | 51 | compute |
-| silu_mul | 2.5 | 638124 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| quantize_panels | 0.9 | 225226 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| qk_norm_rope_kv | 0.6 | 145666 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| residual_attn | 0.2 | 43127 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| residual_ffn | 0.2 | 41082 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| attn_norm | 0.1 | 32265 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| ffn_norm | 0.1 | 31615 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
+| silu_mul | 2.5 | 638124 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| quantize_panels | 0.9 | 225226 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| qk_norm_rope_kv | 0.6 | 145666 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| residual_attn | 0.2 | 43127 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| residual_ffn | 0.2 | 41082 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| attn_norm | 0.1 | 32265 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| ffn_norm | 0.1 | 31615 | 0.00 | 0.00 | 0 | 0.0 | – | – |
 | head | 0.1 | 16238 | 175.03 | 10.78 | 78 | 38.3 | 25 | memory |
-| embed | 0.0 | 1779 | 0.59 | 0.33 | 2 | 0.0 | 0 | overhead |
-| final_norm | 0.0 | 1126 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
+| embed | 0.0 | 1779 | 0.59 | 0.33 | 2 | 0.0 | – | – |
+| final_norm | 0.0 | 1126 | 0.00 | 0.00 | 0 | 0.0 | – | – |
 
 Matrix products together: 73.6 % of the call, 0.05 GB/s = 0 % of membw read at T=1 (13.86 GB/s); everything else 26.4 %.
 Per-layer `proj_gate_up` time: min 1.00x, max 1.02x of the mean.
@@ -276,14 +278,14 @@ Per-layer `proj_gate_up` time: min 1.00x, max 1.02x of the mean.
 | head | 17.2 | 15978 | 175.03 | 10.95 | 79 | 38.9 | 25 | memory |
 | proj_qkv | 12.8 | 11949 | 132.12 | 11.06 | 80 | 39.3 | 26 | memory |
 | proj_o | 6.6 | 6110 | 66.06 | 10.81 | 78 | 38.4 | 25 | memory |
-| attention | 4.1 | 3839 | 7.40 | 1.93 | 14 | 3.9 | 3 | overhead |
-| qk_norm_rope_kv | 0.3 | 287 | 0.57 | 2.00 | 14 | 1.8 | 1 | overhead |
-| attn_norm | 0.2 | 146 | 0.69 | 4.72 | 34 | 1.6 | 1 | overhead |
-| ffn_norm | 0.2 | 142 | 0.69 | 4.84 | 35 | 1.6 | 1 | overhead |
-| residual_ffn | 0.0 | 31 | 0.69 | 21.95 | 158 | 1.8 | 1 | memory |
-| residual_attn | 0.0 | 26 | 0.69 | 26.71 | 193 | 2.2 | 1 | memory |
-| embed | 0.0 | 5 | 0.00 | 0.22 | 2 | 0.4 | 0 | overhead |
-| final_norm | 0.0 | 3 | 0.02 | 7.21 | 52 | 2.4 | 2 | memory |
+| attention | 4.1 | 3839 | 7.40 | 1.93 | 14 | 3.9 | – | – |
+| qk_norm_rope_kv | 0.3 | 287 | 0.57 | 2.00 | 14 | 1.8 | – | – |
+| attn_norm | 0.2 | 146 | 0.69 | 4.72 | 34 | 1.6 | – | – |
+| ffn_norm | 0.2 | 142 | 0.69 | 4.84 | 35 | 1.6 | – | – |
+| residual_ffn | 0.0 | 31 | 0.69 | 21.95 | 158 | 1.8 | – | – |
+| residual_attn | 0.0 | 26 | 0.69 | 26.71 | 193 | 2.2 | – | – |
+| embed | 0.0 | 5 | 0.00 | 0.22 | 2 | 0.4 | – | – |
+| final_norm | 0.0 | 3 | 0.02 | 7.21 | 52 | 2.4 | – | – |
 
 Matrix products together: 95.0 % of the token, 10.94 GB/s = 79 % of membw read at T=1 (13.86 GB/s); everything else 5.0 %.
 Per-layer `proj_gate_up` time: min 0.99x, max 1.00x of the mean.
@@ -293,20 +295,20 @@ Per-layer `proj_gate_up` time: min 0.99x, max 1.00x of the mean.
 | op | % of call | µs/call | MB/call | GB/s | % membw | GOP/s | % peak | bound |
 |---|---|---|---|---|---|---|---|---|
 | proj_gate_up | 35.3 | 4729287 | 396.36 | 0.08 | 1 | 152.6 | 50 | overhead |
-| attention | 21.2 | 2836144 | 0.00 | 0.00 | 0 | 10.6 | 3 | overhead |
+| attention | 21.2 | 2836144 | 0.00 | 0.00 | 0 | 10.6 | – | – |
 | proj_down | 18.0 | 2414190 | 198.18 | 0.08 | 1 | 149.4 | 49 | overhead |
 | proj_qkv | 11.5 | 1535307 | 132.12 | 0.09 | 1 | 156.7 | 51 | compute |
 | proj_o | 5.7 | 767373 | 66.06 | 0.09 | 1 | 156.7 | 51 | compute |
-| silu_mul | 4.8 | 641098 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| quantize_panels | 1.2 | 156436 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| qk_norm_rope_kv | 1.1 | 141127 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| residual_attn | 0.3 | 44710 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| residual_ffn | 0.3 | 39948 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| attn_norm | 0.2 | 32113 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| ffn_norm | 0.2 | 31741 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
+| silu_mul | 4.8 | 641098 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| quantize_panels | 1.2 | 156436 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| qk_norm_rope_kv | 1.1 | 141127 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| residual_attn | 0.3 | 44710 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| residual_ffn | 0.3 | 39948 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| attn_norm | 0.2 | 32113 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| ffn_norm | 0.2 | 31741 | 0.00 | 0.00 | 0 | 0.0 | – | – |
 | head | 0.1 | 14662 | 175.03 | 11.94 | 91 | 42.4 | 14 | memory |
-| embed | 0.0 | 1840 | 0.59 | 0.32 | 2 | 0.0 | 0 | overhead |
-| final_norm | 0.0 | 1133 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
+| embed | 0.0 | 1840 | 0.59 | 0.32 | 2 | 0.0 | – | – |
+| final_norm | 0.0 | 1133 | 0.00 | 0.00 | 0 | 0.0 | – | – |
 
 Matrix products together: 70.7 % of the call, 0.10 GB/s = 1 % of membw read at T=2 (13.18 GB/s); everything else 29.3 %.
 Per-layer `proj_gate_up` time: min 1.00x, max 1.03x of the mean.
@@ -320,14 +322,14 @@ Per-layer `proj_gate_up` time: min 1.00x, max 1.03x of the mean.
 | head | 16.6 | 14444 | 175.03 | 12.12 | 92 | 43.1 | 14 | memory |
 | proj_qkv | 13.2 | 11498 | 132.12 | 11.49 | 87 | 40.9 | 13 | memory |
 | proj_o | 6.9 | 5980 | 66.06 | 11.05 | 84 | 39.3 | 13 | memory |
-| attention | 4.3 | 3728 | 7.40 | 1.98 | 15 | 4.0 | 1 | overhead |
-| qk_norm_rope_kv | 0.3 | 291 | 0.57 | 1.97 | 15 | 1.8 | 1 | overhead |
-| attn_norm | 0.2 | 142 | 0.69 | 4.85 | 37 | 1.6 | 1 | overhead |
-| ffn_norm | 0.2 | 136 | 0.69 | 5.05 | 38 | 1.7 | 1 | overhead |
-| residual_ffn | 0.0 | 36 | 0.69 | 19.10 | 145 | 1.6 | 1 | memory |
-| residual_attn | 0.0 | 30 | 0.69 | 22.71 | 172 | 1.9 | 1 | memory |
-| embed | 0.0 | 6 | 0.00 | 0.20 | 2 | 0.4 | 0 | overhead |
-| final_norm | 0.0 | 3 | 0.02 | 7.39 | 56 | 2.5 | 1 | memory |
+| attention | 4.3 | 3728 | 7.40 | 1.98 | 15 | 4.0 | – | – |
+| qk_norm_rope_kv | 0.3 | 291 | 0.57 | 1.97 | 15 | 1.8 | – | – |
+| attn_norm | 0.2 | 142 | 0.69 | 4.85 | 37 | 1.6 | – | – |
+| ffn_norm | 0.2 | 136 | 0.69 | 5.05 | 38 | 1.7 | – | – |
+| residual_ffn | 0.0 | 36 | 0.69 | 19.10 | 145 | 1.6 | – | – |
+| residual_attn | 0.0 | 30 | 0.69 | 22.71 | 172 | 1.9 | – | – |
+| embed | 0.0 | 6 | 0.00 | 0.20 | 2 | 0.4 | – | – |
+| final_norm | 0.0 | 3 | 0.02 | 7.39 | 56 | 2.5 | – | – |
 
 Matrix products together: 94.7 % of the token, 11.76 GB/s = 89 % of membw read at T=2 (13.18 GB/s); everything else 5.3 %.
 Per-layer `proj_gate_up` time: min 0.97x, max 1.02x of the mean.
@@ -337,20 +339,20 @@ Per-layer `proj_gate_up` time: min 0.97x, max 1.02x of the mean.
 | op | % of call | µs/call | MB/call | GB/s | % membw | GOP/s | % peak | bound |
 |---|---|---|---|---|---|---|---|---|
 | proj_gate_up | 33.5 | 3178131 | 396.36 | 0.12 | 1 | 227.0 | 49 | overhead |
-| attention | 21.5 | 2041401 | 0.00 | 0.00 | 0 | 14.8 | 3 | overhead |
+| attention | 21.5 | 2041401 | 0.00 | 0.00 | 0 | 14.8 | – | – |
 | proj_down | 17.0 | 1609733 | 198.18 | 0.12 | 1 | 224.1 | 49 | overhead |
 | proj_qkv | 10.8 | 1027575 | 132.12 | 0.13 | 1 | 234.1 | 51 | compute |
-| silu_mul | 6.7 | 639670 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
+| silu_mul | 6.7 | 639670 | 0.00 | 0.00 | 0 | 0.0 | – | – |
 | proj_o | 5.4 | 511735 | 66.06 | 0.13 | 1 | 235.0 | 51 | compute |
-| quantize_panels | 1.8 | 166527 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| qk_norm_rope_kv | 1.5 | 143250 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| residual_attn | 0.5 | 43365 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| residual_ffn | 0.4 | 39569 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| attn_norm | 0.3 | 32399 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| ffn_norm | 0.3 | 31701 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
+| quantize_panels | 1.8 | 166527 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| qk_norm_rope_kv | 1.5 | 143250 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| residual_attn | 0.5 | 43365 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| residual_ffn | 0.4 | 39569 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| attn_norm | 0.3 | 32399 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| ffn_norm | 0.3 | 31701 | 0.00 | 0.00 | 0 | 0.0 | – | – |
 | head | 0.2 | 16012 | 175.03 | 10.93 | 85 | 38.9 | 8 | memory |
-| embed | 0.0 | 1917 | 0.59 | 0.31 | 2 | 0.0 | 0 | overhead |
-| final_norm | 0.0 | 1120 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
+| embed | 0.0 | 1917 | 0.59 | 0.31 | 2 | 0.0 | – | – |
+| final_norm | 0.0 | 1120 | 0.00 | 0.00 | 0 | 0.0 | – | – |
 
 Matrix products together: 66.9 % of the call, 0.15 GB/s = 1 % of membw read at T=3 (12.79 GB/s); everything else 33.1 %.
 Per-layer `proj_gate_up` time: min 0.99x, max 1.04x of the mean.
@@ -364,14 +366,14 @@ Per-layer `proj_gate_up` time: min 0.99x, max 1.04x of the mean.
 | head | 16.7 | 15780 | 175.03 | 11.09 | 87 | 39.4 | 9 | memory |
 | proj_qkv | 12.2 | 11573 | 132.12 | 11.42 | 89 | 40.6 | 9 | memory |
 | proj_o | 6.2 | 5821 | 66.06 | 11.35 | 89 | 40.4 | 9 | memory |
-| attention | 3.9 | 3686 | 7.40 | 2.01 | 16 | 4.0 | 1 | overhead |
-| qk_norm_rope_kv | 0.3 | 299 | 0.57 | 1.92 | 15 | 1.7 | 0 | overhead |
-| attn_norm | 0.2 | 143 | 0.69 | 4.81 | 38 | 1.6 | 0 | overhead |
-| ffn_norm | 0.1 | 140 | 0.69 | 4.93 | 39 | 1.6 | 0 | overhead |
-| residual_ffn | 0.0 | 46 | 0.69 | 14.91 | 117 | 1.2 | 0 | memory |
-| residual_attn | 0.0 | 36 | 0.69 | 19.18 | 150 | 1.6 | 0 | memory |
-| embed | 0.0 | 6 | 0.00 | 0.20 | 2 | 0.4 | 0 | overhead |
-| final_norm | 0.0 | 3 | 0.02 | 7.21 | 56 | 2.4 | 1 | memory |
+| attention | 3.9 | 3686 | 7.40 | 2.01 | 16 | 4.0 | – | – |
+| qk_norm_rope_kv | 0.3 | 299 | 0.57 | 1.92 | 15 | 1.7 | – | – |
+| attn_norm | 0.2 | 143 | 0.69 | 4.81 | 38 | 1.6 | – | – |
+| ffn_norm | 0.1 | 140 | 0.69 | 4.93 | 39 | 1.6 | – | – |
+| residual_ffn | 0.0 | 46 | 0.69 | 14.91 | 117 | 1.2 | – | – |
+| residual_attn | 0.0 | 36 | 0.69 | 19.18 | 150 | 1.6 | – | – |
+| embed | 0.0 | 6 | 0.00 | 0.20 | 2 | 0.4 | – | – |
+| final_norm | 0.0 | 3 | 0.02 | 7.21 | 56 | 2.4 | – | – |
 
 Matrix products together: 95.2 % of the token, 10.76 GB/s = 84 % of membw read at T=3 (12.79 GB/s); everything else 4.8 %.
 Per-layer `proj_gate_up` time: min 0.97x, max 1.03x of the mean.
@@ -381,20 +383,20 @@ Per-layer `proj_gate_up` time: min 0.97x, max 1.03x of the mean.
 | op | % of call | µs/call | MB/call | GB/s | % membw | GOP/s | % peak | bound |
 |---|---|---|---|---|---|---|---|---|
 | proj_gate_up | 31.8 | 2395811 | 396.36 | 0.17 | 1 | 301.2 | 49 | overhead |
-| attention | 21.4 | 1616939 | 0.00 | 0.00 | 0 | 18.6 | 3 | overhead |
+| attention | 21.4 | 1616939 | 0.00 | 0.00 | 0 | 18.6 | – | – |
 | proj_down | 16.4 | 1238350 | 198.18 | 0.16 | 1 | 291.3 | 47 | overhead |
 | proj_qkv | 10.4 | 780889 | 132.12 | 0.17 | 1 | 308.0 | 50 | compute |
-| silu_mul | 8.5 | 640058 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
+| silu_mul | 8.5 | 640058 | 0.00 | 0.00 | 0 | 0.0 | – | – |
 | proj_o | 5.1 | 387776 | 66.06 | 0.17 | 1 | 310.1 | 51 | compute |
-| quantize_panels | 2.4 | 178779 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| qk_norm_rope_kv | 1.8 | 137918 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| residual_attn | 0.5 | 41032 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| residual_ffn | 0.5 | 38887 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| attn_norm | 0.4 | 32204 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| ffn_norm | 0.4 | 31972 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
+| quantize_panels | 2.4 | 178779 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| qk_norm_rope_kv | 1.8 | 137918 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| residual_attn | 0.5 | 41032 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| residual_ffn | 0.5 | 38887 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| attn_norm | 0.4 | 32204 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| ffn_norm | 0.4 | 31972 | 0.00 | 0.00 | 0 | 0.0 | – | – |
 | head | 0.2 | 16321 | 175.03 | 10.72 | 83 | 38.1 | 6 | memory |
-| embed | 0.0 | 1892 | 0.59 | 0.31 | 2 | 0.0 | 0 | overhead |
-| final_norm | 0.0 | 1127 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
+| embed | 0.0 | 1892 | 0.59 | 0.31 | 2 | 0.0 | – | – |
+| final_norm | 0.0 | 1127 | 0.00 | 0.00 | 0 | 0.0 | – | – |
 
 Matrix products together: 63.9 % of the call, 0.20 GB/s = 2 % of membw read at T=4 (12.85 GB/s); everything else 36.1 %.
 Per-layer `proj_gate_up` time: min 0.99x, max 1.06x of the mean.
@@ -408,14 +410,14 @@ Per-layer `proj_gate_up` time: min 0.99x, max 1.06x of the mean.
 | head | 16.3 | 16637 | 175.03 | 10.52 | 82 | 37.4 | 6 | memory |
 | proj_qkv | 13.6 | 13880 | 132.12 | 9.52 | 74 | 33.8 | 6 | memory |
 | proj_o | 7.6 | 7752 | 66.06 | 8.52 | 66 | 30.3 | 5 | memory |
-| attention | 3.6 | 3688 | 7.40 | 2.01 | 16 | 4.0 | 1 | overhead |
-| qk_norm_rope_kv | 0.3 | 294 | 0.57 | 1.95 | 15 | 1.8 | 0 | overhead |
-| attn_norm | 0.1 | 143 | 0.69 | 4.82 | 37 | 1.6 | 0 | overhead |
-| ffn_norm | 0.1 | 140 | 0.69 | 4.91 | 38 | 1.6 | 0 | overhead |
-| residual_ffn | 0.0 | 51 | 0.69 | 13.59 | 106 | 1.1 | 0 | memory |
-| residual_attn | 0.0 | 40 | 0.69 | 17.05 | 133 | 1.4 | 0 | memory |
-| embed | 0.0 | 6 | 0.00 | 0.20 | 2 | 0.4 | 0 | overhead |
-| final_norm | 0.0 | 3 | 0.02 | 7.13 | 55 | 2.4 | 0 | memory |
+| attention | 3.6 | 3688 | 7.40 | 2.01 | 16 | 4.0 | – | – |
+| qk_norm_rope_kv | 0.3 | 294 | 0.57 | 1.95 | 15 | 1.8 | – | – |
+| attn_norm | 0.1 | 143 | 0.69 | 4.82 | 37 | 1.6 | – | – |
+| ffn_norm | 0.1 | 140 | 0.69 | 4.91 | 38 | 1.6 | – | – |
+| residual_ffn | 0.0 | 51 | 0.69 | 13.59 | 106 | 1.1 | – | – |
+| residual_attn | 0.0 | 40 | 0.69 | 17.05 | 133 | 1.4 | – | – |
+| embed | 0.0 | 6 | 0.00 | 0.20 | 2 | 0.4 | – | – |
+| final_norm | 0.0 | 3 | 0.02 | 7.13 | 55 | 2.4 | – | – |
 
 Matrix products together: 95.6 % of the token, 9.95 GB/s = 77 % of membw read at T=4 (12.85 GB/s); everything else 4.4 %.
 Per-layer `proj_gate_up` time: min 0.99x, max 1.01x of the mean.
@@ -424,21 +426,21 @@ Per-layer `proj_gate_up` time: min 0.99x, max 1.01x of the mean.
 
 | op | % of call | µs/call | MB/call | GB/s | % membw | GOP/s | % peak | bound |
 |---|---|---|---|---|---|---|---|---|
-| attention | 46.8 | 5583549 | 0.00 | 0.00 | 0 | 5.4 | 4 | overhead |
+| attention | 46.8 | 5583549 | 0.00 | 0.00 | 0 | 5.4 | – | – |
 | proj_gate_up | 19.6 | 2334031 | 187.17 | 0.08 | 1 | 77.3 | 50 | compute |
 | proj_qkv | 12.3 | 1474118 | 124.78 | 0.08 | 1 | 81.6 | 53 | compute |
 | proj_down | 9.6 | 1148355 | 93.59 | 0.08 | 1 | 78.5 | 51 | compute |
 | proj_o | 6.1 | 723025 | 62.39 | 0.09 | 1 | 83.2 | 54 | compute |
-| silu_mul | 2.7 | 320017 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| qk_norm_rope_kv | 1.2 | 143473 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| quantize_panels | 1.1 | 128893 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| residual_ffn | 0.2 | 18114 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| residual_attn | 0.1 | 17329 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| attn_norm | 0.1 | 16110 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| ffn_norm | 0.1 | 15670 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
+| silu_mul | 2.7 | 320017 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| qk_norm_rope_kv | 1.2 | 143473 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| quantize_panels | 1.1 | 128893 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| residual_ffn | 0.2 | 18114 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| residual_attn | 0.1 | 17329 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| attn_norm | 0.1 | 16110 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| ffn_norm | 0.1 | 15670 | 0.00 | 0.00 | 0 | 0.0 | – | – |
 | head | 0.1 | 12850 | 165.31 | 12.86 | 93 | 24.2 | 16 | memory |
-| embed | 0.0 | 1121 | 0.56 | 0.50 | 4 | 0.0 | 0 | overhead |
-| final_norm | 0.0 | 567 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
+| embed | 0.0 | 1121 | 0.56 | 0.50 | 4 | 0.0 | – | – |
+| final_norm | 0.0 | 567 | 0.00 | 0.00 | 0 | 0.0 | – | – |
 
 Matrix products together: 47.7 % of the call, 0.11 GB/s = 1 % of membw read at T=1 (13.86 GB/s); everything else 52.3 %.
 Per-layer `attention` time: min 1.00x, max 1.01x of the mean.
@@ -452,14 +454,14 @@ Per-layer `attention` time: min 1.00x, max 1.01x of the mean.
 | proj_qkv | 17.9 | 9423 | 124.78 | 13.24 | 96 | 24.9 | 16 | memory |
 | proj_down | 13.5 | 7085 | 93.59 | 13.21 | 95 | 24.9 | 16 | memory |
 | proj_o | 9.2 | 4846 | 62.39 | 12.87 | 93 | 24.2 | 16 | memory |
-| attention | 7.1 | 3708 | 7.40 | 1.99 | 14 | 4.0 | 3 | overhead |
-| qk_norm_rope_kv | 0.5 | 280 | 0.57 | 2.05 | 15 | 1.8 | 1 | overhead |
-| attn_norm | 0.2 | 81 | 0.34 | 4.26 | 31 | 1.4 | 1 | overhead |
-| ffn_norm | 0.2 | 80 | 0.34 | 4.32 | 31 | 1.4 | 1 | overhead |
-| residual_ffn | 0.0 | 21 | 0.34 | 16.17 | 117 | 1.3 | 1 | memory |
-| residual_attn | 0.0 | 19 | 0.34 | 18.27 | 132 | 1.5 | 1 | memory |
-| embed | 0.0 | 4 | 0.00 | 0.28 | 2 | 0.3 | 0 | overhead |
-| final_norm | 0.0 | 2 | 0.01 | 6.22 | 45 | 2.1 | 1 | overhead |
+| attention | 7.1 | 3708 | 7.40 | 1.99 | 14 | 4.0 | – | – |
+| qk_norm_rope_kv | 0.5 | 280 | 0.57 | 2.05 | 15 | 1.8 | – | – |
+| attn_norm | 0.2 | 81 | 0.34 | 4.26 | 31 | 1.4 | – | – |
+| ffn_norm | 0.2 | 80 | 0.34 | 4.32 | 31 | 1.4 | – | – |
+| residual_ffn | 0.0 | 21 | 0.34 | 16.17 | 117 | 1.3 | – | – |
+| residual_attn | 0.0 | 19 | 0.34 | 18.27 | 132 | 1.5 | – | – |
+| embed | 0.0 | 4 | 0.00 | 0.28 | 2 | 0.3 | – | – |
+| final_norm | 0.0 | 2 | 0.01 | 6.22 | 45 | 2.1 | – | – |
 
 Matrix products together: 91.7 % of the token, 13.15 GB/s = 95 % of membw read at T=1 (13.86 GB/s); everything else 8.3 %.
 Per-layer `proj_gate_up` time: min 1.00x, max 1.01x of the mean.
@@ -468,21 +470,21 @@ Per-layer `proj_gate_up` time: min 1.00x, max 1.01x of the mean.
 
 | op | % of call | µs/call | MB/call | GB/s | % membw | GOP/s | % peak | bound |
 |---|---|---|---|---|---|---|---|---|
-| attention | 45.0 | 2871193 | 0.00 | 0.00 | 0 | 10.5 | 3 | overhead |
+| attention | 45.0 | 2871193 | 0.00 | 0.00 | 0 | 10.5 | – | – |
 | proj_gate_up | 18.6 | 1185017 | 187.17 | 0.16 | 1 | 152.2 | 50 | overhead |
 | proj_qkv | 11.7 | 748523 | 124.78 | 0.17 | 1 | 160.7 | 52 | compute |
 | proj_down | 9.0 | 575036 | 93.59 | 0.16 | 1 | 156.8 | 51 | compute |
 | proj_o | 5.7 | 364394 | 62.39 | 0.17 | 1 | 165.0 | 54 | compute |
-| silu_mul | 5.0 | 319769 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| qk_norm_rope_kv | 2.2 | 140296 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| quantize_panels | 1.4 | 89576 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| residual_ffn | 0.3 | 17808 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| residual_attn | 0.3 | 17466 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| attn_norm | 0.3 | 16167 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| ffn_norm | 0.2 | 15756 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
+| silu_mul | 5.0 | 319769 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| qk_norm_rope_kv | 2.2 | 140296 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| quantize_panels | 1.4 | 89576 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| residual_ffn | 0.3 | 17808 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| residual_attn | 0.3 | 17466 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| attn_norm | 0.3 | 16167 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| ffn_norm | 0.2 | 15756 | 0.00 | 0.00 | 0 | 0.0 | – | – |
 | head | 0.2 | 13669 | 165.31 | 12.09 | 92 | 22.8 | 7 | memory |
-| embed | 0.0 | 1143 | 0.56 | 0.49 | 4 | 0.0 | 0 | overhead |
-| final_norm | 0.0 | 562 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
+| embed | 0.0 | 1143 | 0.56 | 0.49 | 4 | 0.0 | – | – |
+| final_norm | 0.0 | 562 | 0.00 | 0.00 | 0 | 0.0 | – | – |
 
 Matrix products together: 45.3 % of the call, 0.22 GB/s = 2 % of membw read at T=2 (13.18 GB/s); everything else 54.7 %.
 Per-layer `attention` time: min 0.99x, max 1.01x of the mean.
@@ -496,14 +498,14 @@ Per-layer `attention` time: min 0.99x, max 1.01x of the mean.
 | proj_qkv | 18.9 | 10893 | 124.78 | 11.45 | 87 | 21.6 | 7 | memory |
 | proj_down | 13.7 | 7920 | 93.59 | 11.82 | 90 | 22.2 | 7 | memory |
 | proj_o | 9.7 | 5593 | 62.39 | 11.16 | 85 | 21.0 | 7 | memory |
-| attention | 6.3 | 3616 | 7.40 | 2.05 | 16 | 4.1 | 1 | overhead |
-| qk_norm_rope_kv | 0.5 | 280 | 0.57 | 2.05 | 16 | 1.8 | 1 | overhead |
-| attn_norm | 0.1 | 81 | 0.34 | 4.26 | 32 | 1.4 | 0 | overhead |
-| ffn_norm | 0.1 | 79 | 0.34 | 4.34 | 33 | 1.4 | 0 | overhead |
-| residual_ffn | 0.0 | 23 | 0.34 | 14.69 | 112 | 1.2 | 0 | memory |
-| residual_attn | 0.0 | 21 | 0.34 | 16.50 | 125 | 1.4 | 0 | memory |
-| embed | 0.0 | 4 | 0.00 | 0.28 | 2 | 0.3 | 0 | overhead |
-| final_norm | 0.0 | 2 | 0.01 | 4.96 | 38 | 1.7 | 1 | overhead |
+| attention | 6.3 | 3616 | 7.40 | 2.05 | 16 | 4.1 | – | – |
+| qk_norm_rope_kv | 0.5 | 280 | 0.57 | 2.05 | 16 | 1.8 | – | – |
+| attn_norm | 0.1 | 81 | 0.34 | 4.26 | 32 | 1.4 | – | – |
+| ffn_norm | 0.1 | 79 | 0.34 | 4.34 | 33 | 1.4 | – | – |
+| residual_ffn | 0.0 | 23 | 0.34 | 14.69 | 112 | 1.2 | – | – |
+| residual_attn | 0.0 | 21 | 0.34 | 16.50 | 125 | 1.4 | – | – |
+| embed | 0.0 | 4 | 0.00 | 0.28 | 2 | 0.3 | – | – |
+| final_norm | 0.0 | 2 | 0.01 | 4.96 | 38 | 1.7 | – | – |
 
 Matrix products together: 92.6 % of the token, 11.85 GB/s = 90 % of membw read at T=2 (13.18 GB/s); everything else 7.4 %.
 Per-layer `proj_gate_up` time: min 0.96x, max 1.02x of the mean.
@@ -512,21 +514,21 @@ Per-layer `proj_gate_up` time: min 0.96x, max 1.02x of the mean.
 
 | op | % of call | µs/call | MB/call | GB/s | % membw | GOP/s | % peak | bound |
 |---|---|---|---|---|---|---|---|---|
-| attention | 43.8 | 1988266 | 0.00 | 0.00 | 0 | 15.2 | 3 | overhead |
+| attention | 43.8 | 1988266 | 0.00 | 0.00 | 0 | 15.2 | – | – |
 | proj_gate_up | 17.4 | 790866 | 187.17 | 0.24 | 2 | 228.1 | 50 | overhead |
 | proj_qkv | 11.0 | 500142 | 124.78 | 0.25 | 2 | 240.4 | 52 | compute |
 | proj_down | 8.4 | 382890 | 93.59 | 0.24 | 2 | 235.6 | 51 | compute |
-| silu_mul | 7.0 | 319876 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
+| silu_mul | 7.0 | 319876 | 0.00 | 0.00 | 0 | 0.0 | – | – |
 | proj_o | 5.3 | 242102 | 62.39 | 0.26 | 2 | 248.4 | 54 | compute |
-| qk_norm_rope_kv | 3.1 | 142267 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| quantize_panels | 2.1 | 93181 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| residual_attn | 0.4 | 17423 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| residual_ffn | 0.4 | 16297 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| attn_norm | 0.4 | 15928 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| ffn_norm | 0.3 | 15716 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
+| qk_norm_rope_kv | 3.1 | 142267 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| quantize_panels | 2.1 | 93181 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| residual_attn | 0.4 | 17423 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| residual_ffn | 0.4 | 16297 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| attn_norm | 0.4 | 15928 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| ffn_norm | 0.3 | 15716 | 0.00 | 0.00 | 0 | 0.0 | – | – |
 | head | 0.3 | 14449 | 165.31 | 11.44 | 89 | 21.5 | 5 | memory |
-| embed | 0.0 | 1133 | 0.56 | 0.49 | 4 | 0.0 | 0 | overhead |
-| final_norm | 0.0 | 563 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
+| embed | 0.0 | 1133 | 0.56 | 0.49 | 4 | 0.0 | – | – |
+| final_norm | 0.0 | 563 | 0.00 | 0.00 | 0 | 0.0 | – | – |
 
 Matrix products together: 42.5 % of the call, 0.33 GB/s = 3 % of membw read at T=3 (12.79 GB/s); everything else 57.5 %.
 Per-layer `attention` time: min 1.00x, max 1.01x of the mean.
@@ -540,14 +542,14 @@ Per-layer `attention` time: min 1.00x, max 1.01x of the mean.
 | proj_qkv | 17.4 | 10414 | 124.78 | 11.98 | 94 | 22.6 | 5 | memory |
 | proj_down | 14.0 | 8379 | 93.59 | 11.17 | 87 | 21.0 | 5 | memory |
 | proj_o | 8.7 | 5194 | 62.39 | 12.01 | 94 | 22.6 | 5 | memory |
-| attention | 6.3 | 3793 | 7.40 | 1.95 | 15 | 3.9 | 1 | overhead |
-| qk_norm_rope_kv | 0.5 | 286 | 0.57 | 2.01 | 16 | 1.8 | 0 | overhead |
-| attn_norm | 0.1 | 83 | 0.34 | 4.16 | 33 | 1.4 | 0 | overhead |
-| ffn_norm | 0.1 | 81 | 0.34 | 4.26 | 33 | 1.4 | 0 | overhead |
-| residual_attn | 0.0 | 27 | 0.34 | 12.70 | 99 | 1.1 | 0 | memory |
-| residual_ffn | 0.0 | 27 | 0.34 | 12.73 | 100 | 1.1 | 0 | memory |
-| embed | 0.0 | 4 | 0.00 | 0.27 | 2 | 0.3 | 0 | overhead |
-| final_norm | 0.0 | 2 | 0.01 | 5.85 | 46 | 1.9 | 0 | overhead |
+| attention | 6.3 | 3793 | 7.40 | 1.95 | 15 | 3.9 | – | – |
+| qk_norm_rope_kv | 0.5 | 286 | 0.57 | 2.01 | 16 | 1.8 | – | – |
+| attn_norm | 0.1 | 83 | 0.34 | 4.16 | 33 | 1.4 | – | – |
+| ffn_norm | 0.1 | 81 | 0.34 | 4.26 | 33 | 1.4 | – | – |
+| residual_attn | 0.0 | 27 | 0.34 | 12.70 | 99 | 1.1 | – | – |
+| residual_ffn | 0.0 | 27 | 0.34 | 12.73 | 100 | 1.1 | – | – |
+| embed | 0.0 | 4 | 0.00 | 0.27 | 2 | 0.3 | – | – |
+| final_norm | 0.0 | 2 | 0.01 | 5.85 | 46 | 1.9 | – | – |
 
 Matrix products together: 92.6 % of the token, 11.41 GB/s = 89 % of membw read at T=3 (12.79 GB/s); everything else 7.4 %.
 Per-layer `proj_gate_up` time: min 0.95x, max 1.05x of the mean.
@@ -556,21 +558,21 @@ Per-layer `proj_gate_up` time: min 0.95x, max 1.05x of the mean.
 
 | op | % of call | µs/call | MB/call | GB/s | % membw | GOP/s | % peak | bound |
 |---|---|---|---|---|---|---|---|---|
-| attention | 42.6 | 1569455 | 0.00 | 0.00 | 0 | 19.2 | 3 | overhead |
+| attention | 42.6 | 1569455 | 0.00 | 0.00 | 0 | 19.2 | – | – |
 | proj_gate_up | 16.6 | 611345 | 187.17 | 0.31 | 2 | 295.1 | 48 | overhead |
 | proj_qkv | 10.4 | 382703 | 124.78 | 0.33 | 3 | 314.2 | 51 | compute |
-| silu_mul | 8.7 | 320083 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
+| silu_mul | 8.7 | 320083 | 0.00 | 0.00 | 0 | 0.0 | – | – |
 | proj_down | 7.9 | 291590 | 93.59 | 0.32 | 2 | 309.3 | 50 | compute |
 | proj_o | 5.0 | 184948 | 62.39 | 0.34 | 3 | 325.1 | 53 | compute |
-| qk_norm_rope_kv | 3.8 | 138602 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| quantize_panels | 2.8 | 101768 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| residual_attn | 0.5 | 19077 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| residual_ffn | 0.5 | 18102 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| attn_norm | 0.4 | 16157 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| ffn_norm | 0.4 | 15990 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
+| qk_norm_rope_kv | 3.8 | 138602 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| quantize_panels | 2.8 | 101768 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| residual_attn | 0.5 | 19077 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| residual_ffn | 0.5 | 18102 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| attn_norm | 0.4 | 16157 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| ffn_norm | 0.4 | 15990 | 0.00 | 0.00 | 0 | 0.0 | – | – |
 | head | 0.4 | 14964 | 165.31 | 11.05 | 86 | 20.8 | 3 | memory |
-| embed | 0.0 | 1097 | 0.56 | 0.51 | 4 | 0.0 | 0 | overhead |
-| final_norm | 0.0 | 566 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
+| embed | 0.0 | 1097 | 0.56 | 0.51 | 4 | 0.0 | – | – |
+| final_norm | 0.0 | 566 | 0.00 | 0.00 | 0 | 0.0 | – | – |
 
 Matrix products together: 40.3 % of the call, 0.43 GB/s = 3 % of membw read at T=4 (12.85 GB/s); everything else 59.7 %.
 Per-layer `attention` time: min 0.99x, max 1.02x of the mean.
@@ -584,14 +586,14 @@ Per-layer `attention` time: min 0.99x, max 1.02x of the mean.
 | proj_qkv | 18.5 | 12262 | 124.78 | 10.18 | 79 | 19.2 | 3 | memory |
 | proj_down | 14.1 | 9350 | 93.59 | 10.01 | 78 | 18.8 | 3 | memory |
 | proj_o | 10.8 | 7143 | 62.39 | 8.73 | 68 | 16.4 | 3 | memory |
-| attention | 5.7 | 3741 | 7.40 | 1.98 | 15 | 4.0 | 1 | overhead |
-| qk_norm_rope_kv | 0.4 | 288 | 0.57 | 1.99 | 15 | 1.8 | 0 | overhead |
-| attn_norm | 0.1 | 85 | 0.34 | 4.07 | 32 | 1.4 | 0 | overhead |
-| ffn_norm | 0.1 | 84 | 0.34 | 4.12 | 32 | 1.4 | 0 | overhead |
-| residual_attn | 0.0 | 29 | 0.34 | 11.82 | 92 | 1.0 | 0 | memory |
-| residual_ffn | 0.0 | 29 | 0.34 | 11.90 | 93 | 1.0 | 0 | memory |
-| embed | 0.0 | 5 | 0.00 | 0.24 | 2 | 0.2 | 0 | overhead |
-| final_norm | 0.0 | 2 | 0.01 | 6.12 | 48 | 2.0 | 0 | overhead |
+| attention | 5.7 | 3741 | 7.40 | 1.98 | 15 | 4.0 | – | – |
+| qk_norm_rope_kv | 0.4 | 288 | 0.57 | 1.99 | 15 | 1.8 | – | – |
+| attn_norm | 0.1 | 85 | 0.34 | 4.07 | 32 | 1.4 | – | – |
+| ffn_norm | 0.1 | 84 | 0.34 | 4.12 | 32 | 1.4 | – | – |
+| residual_attn | 0.0 | 29 | 0.34 | 11.82 | 92 | 1.0 | – | – |
+| residual_ffn | 0.0 | 29 | 0.34 | 11.90 | 93 | 1.0 | – | – |
+| embed | 0.0 | 5 | 0.00 | 0.24 | 2 | 0.2 | – | – |
+| final_norm | 0.0 | 2 | 0.01 | 6.12 | 48 | 2.0 | – | – |
 
 Matrix products together: 93.3 % of the token, 10.25 GB/s = 80 % of membw read at T=4 (12.85 GB/s); everything else 6.7 %.
 Per-layer `proj_gate_up` time: min 0.98x, max 1.02x of the mean.
@@ -600,21 +602,21 @@ Per-layer `proj_gate_up` time: min 0.98x, max 1.02x of the mean.
 
 | op | % of call | µs/call | MB/call | GB/s | % membw | GOP/s | % peak | bound |
 |---|---|---|---|---|---|---|---|---|
-| attention | 46.2 | 5677716 | 0.00 | 0.00 | 0 | 5.3 | 3 | overhead |
+| attention | 46.2 | 5677716 | 0.00 | 0.00 | 0 | 5.3 | – | – |
 | proj_gate_up | 19.6 | 2414572 | 99.09 | 0.04 | 0 | 74.7 | 49 | overhead |
 | proj_qkv | 12.7 | 1559163 | 66.06 | 0.04 | 0 | 77.1 | 50 | compute |
 | proj_down | 9.8 | 1200708 | 49.55 | 0.04 | 0 | 75.1 | 49 | overhead |
 | proj_o | 6.2 | 760162 | 33.03 | 0.04 | 0 | 79.1 | 52 | compute |
-| silu_mul | 2.6 | 319618 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| qk_norm_rope_kv | 1.2 | 147515 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| quantize_panels | 1.1 | 129997 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| residual_attn | 0.2 | 21691 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| residual_ffn | 0.2 | 19518 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| attn_norm | 0.1 | 16014 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| ffn_norm | 0.1 | 15753 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
+| silu_mul | 2.6 | 319618 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| qk_norm_rope_kv | 1.2 | 147515 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| quantize_panels | 1.1 | 129997 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| residual_attn | 0.2 | 21691 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| residual_ffn | 0.2 | 19518 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| attn_norm | 0.1 | 16014 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| ffn_norm | 0.1 | 15753 | 0.00 | 0.00 | 0 | 0.0 | – | – |
 | head | 0.1 | 8353 | 87.52 | 10.48 | 76 | 37.3 | 24 | memory |
-| embed | 0.0 | 962 | 0.29 | 0.31 | 2 | 0.0 | 0 | overhead |
-| final_norm | 0.0 | 564 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
+| embed | 0.0 | 962 | 0.29 | 0.31 | 2 | 0.0 | – | – |
+| final_norm | 0.0 | 564 | 0.00 | 0.00 | 0 | 0.0 | – | – |
 
 Matrix products together: 48.3 % of the call, 0.06 GB/s = 0 % of membw read at T=1 (13.86 GB/s); everything else 51.7 %.
 Per-layer `attention` time: min 0.99x, max 1.02x of the mean.
@@ -627,15 +629,15 @@ Per-layer `attention` time: min 0.99x, max 1.02x of the mean.
 | head | 23.0 | 8254 | 87.52 | 10.60 | 77 | 37.7 | 25 | memory |
 | proj_qkv | 17.1 | 6125 | 66.06 | 10.79 | 78 | 38.3 | 25 | memory |
 | proj_down | 12.5 | 4473 | 49.55 | 11.08 | 80 | 39.4 | 26 | memory |
-| attention | 9.9 | 3555 | 7.40 | 2.08 | 15 | 4.2 | 3 | overhead |
+| attention | 9.9 | 3555 | 7.40 | 2.08 | 15 | 4.2 | – | – |
 | proj_o | 8.6 | 3101 | 33.03 | 10.65 | 77 | 37.9 | 25 | memory |
-| qk_norm_rope_kv | 0.8 | 276 | 0.57 | 2.08 | 15 | 1.9 | 1 | overhead |
-| attn_norm | 0.2 | 75 | 0.34 | 4.61 | 33 | 1.5 | 1 | overhead |
-| ffn_norm | 0.2 | 72 | 0.34 | 4.81 | 35 | 1.6 | 1 | overhead |
-| residual_ffn | 0.1 | 27 | 0.34 | 12.58 | 91 | 1.0 | 1 | memory |
-| residual_attn | 0.0 | 15 | 0.34 | 23.56 | 170 | 2.0 | 1 | memory |
-| embed | 0.0 | 5 | 0.00 | 0.12 | 1 | 0.2 | 0 | overhead |
-| final_norm | 0.0 | 2 | 0.01 | 5.08 | 37 | 1.7 | 1 | overhead |
+| qk_norm_rope_kv | 0.8 | 276 | 0.57 | 2.08 | 15 | 1.9 | – | – |
+| attn_norm | 0.2 | 75 | 0.34 | 4.61 | 33 | 1.5 | – | – |
+| ffn_norm | 0.2 | 72 | 0.34 | 4.81 | 35 | 1.6 | – | – |
+| residual_ffn | 0.1 | 27 | 0.34 | 12.58 | 91 | 1.0 | – | – |
+| residual_attn | 0.0 | 15 | 0.34 | 23.56 | 170 | 2.0 | – | – |
+| embed | 0.0 | 5 | 0.00 | 0.12 | 1 | 0.2 | – | – |
+| final_norm | 0.0 | 2 | 0.01 | 5.08 | 37 | 1.7 | – | – |
 
 Matrix products together: 88.3 % of the token, 10.58 GB/s = 76 % of membw read at T=1 (13.86 GB/s); everything else 11.7 %.
 Per-layer `proj_gate_up` time: min 0.99x, max 1.01x of the mean.
@@ -644,21 +646,21 @@ Per-layer `proj_gate_up` time: min 0.99x, max 1.01x of the mean.
 
 | op | % of call | µs/call | MB/call | GB/s | % membw | GOP/s | % peak | bound |
 |---|---|---|---|---|---|---|---|---|
-| attention | 44.0 | 2844520 | 0.00 | 0.00 | 0 | 10.6 | 3 | overhead |
+| attention | 44.0 | 2844520 | 0.00 | 0.00 | 0 | 10.6 | – | – |
 | proj_gate_up | 18.8 | 1214446 | 99.09 | 0.08 | 1 | 148.5 | 48 | overhead |
 | proj_qkv | 12.2 | 790815 | 66.06 | 0.08 | 1 | 152.1 | 50 | overhead |
 | proj_down | 9.2 | 597148 | 49.55 | 0.08 | 1 | 151.0 | 49 | overhead |
 | proj_o | 5.9 | 381916 | 33.03 | 0.09 | 1 | 157.4 | 51 | compute |
-| silu_mul | 4.9 | 320111 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| qk_norm_rope_kv | 2.2 | 143863 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| quantize_panels | 1.5 | 95448 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| residual_attn | 0.3 | 20089 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| residual_ffn | 0.3 | 17737 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| attn_norm | 0.2 | 16001 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| ffn_norm | 0.2 | 15699 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
+| silu_mul | 4.9 | 320111 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| qk_norm_rope_kv | 2.2 | 143863 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| quantize_panels | 1.5 | 95448 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| residual_attn | 0.3 | 20089 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| residual_ffn | 0.3 | 17737 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| attn_norm | 0.2 | 16001 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| ffn_norm | 0.2 | 15699 | 0.00 | 0.00 | 0 | 0.0 | – | – |
 | head | 0.1 | 7628 | 87.52 | 11.47 | 87 | 40.8 | 13 | memory |
-| embed | 0.0 | 981 | 0.29 | 0.30 | 2 | 0.0 | 0 | overhead |
-| final_norm | 0.0 | 561 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
+| embed | 0.0 | 981 | 0.29 | 0.30 | 2 | 0.0 | – | – |
+| final_norm | 0.0 | 561 | 0.00 | 0.00 | 0 | 0.0 | – | – |
 
 Matrix products together: 46.3 % of the call, 0.11 GB/s = 1 % of membw read at T=2 (13.18 GB/s); everything else 53.7 %.
 Per-layer `attention` time: min 0.99x, max 1.01x of the mean.
@@ -671,15 +673,15 @@ Per-layer `attention` time: min 0.99x, max 1.01x of the mean.
 | head | 22.2 | 7288 | 87.52 | 12.01 | 91 | 42.7 | 14 | memory |
 | proj_qkv | 17.5 | 5756 | 66.06 | 11.48 | 87 | 40.8 | 13 | memory |
 | proj_down | 12.8 | 4210 | 49.55 | 11.77 | 89 | 41.8 | 14 | memory |
-| attention | 11.2 | 3668 | 7.40 | 2.02 | 15 | 4.0 | 1 | overhead |
+| attention | 11.2 | 3668 | 7.40 | 2.02 | 15 | 4.0 | – | – |
 | proj_o | 9.1 | 2982 | 33.03 | 11.08 | 84 | 39.4 | 13 | memory |
-| qk_norm_rope_kv | 0.8 | 272 | 0.57 | 2.11 | 16 | 1.9 | 1 | overhead |
-| attn_norm | 0.2 | 73 | 0.34 | 4.72 | 36 | 1.6 | 1 | overhead |
-| ffn_norm | 0.2 | 70 | 0.34 | 4.95 | 38 | 1.7 | 1 | overhead |
-| residual_ffn | 0.1 | 22 | 0.34 | 15.71 | 119 | 1.3 | 0 | memory |
-| residual_attn | 0.1 | 19 | 0.34 | 18.13 | 138 | 1.5 | 0 | memory |
-| embed | 0.0 | 5 | 0.00 | 0.12 | 1 | 0.2 | 0 | overhead |
-| final_norm | 0.0 | 2 | 0.01 | 6.19 | 47 | 2.1 | 1 | overhead |
+| qk_norm_rope_kv | 0.8 | 272 | 0.57 | 2.11 | 16 | 1.9 | – | – |
+| attn_norm | 0.2 | 73 | 0.34 | 4.72 | 36 | 1.6 | – | – |
+| ffn_norm | 0.2 | 70 | 0.34 | 4.95 | 38 | 1.7 | – | – |
+| residual_ffn | 0.1 | 22 | 0.34 | 15.71 | 119 | 1.3 | – | – |
+| residual_attn | 0.1 | 19 | 0.34 | 18.13 | 138 | 1.5 | – | – |
+| embed | 0.0 | 5 | 0.00 | 0.12 | 1 | 0.2 | – | – |
+| final_norm | 0.0 | 2 | 0.01 | 6.19 | 47 | 2.1 | – | – |
 
 Matrix products together: 86.9 % of the token, 11.76 GB/s = 89 % of membw read at T=2 (13.18 GB/s); everything else 13.1 %.
 Per-layer `proj_gate_up` time: min 0.97x, max 1.04x of the mean.
@@ -688,21 +690,21 @@ Per-layer `proj_gate_up` time: min 0.97x, max 1.04x of the mean.
 
 | op | % of call | µs/call | MB/call | GB/s | % membw | GOP/s | % peak | bound |
 |---|---|---|---|---|---|---|---|---|
-| attention | 43.8 | 2064440 | 0.00 | 0.00 | 0 | 14.6 | 3 | overhead |
+| attention | 43.8 | 2064440 | 0.00 | 0.00 | 0 | 14.6 | – | – |
 | proj_gate_up | 17.3 | 815865 | 99.09 | 0.12 | 1 | 221.1 | 48 | overhead |
 | proj_qkv | 11.2 | 529435 | 66.06 | 0.12 | 1 | 227.1 | 49 | overhead |
 | proj_down | 8.5 | 398804 | 49.55 | 0.12 | 1 | 226.2 | 49 | overhead |
-| silu_mul | 6.8 | 320388 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
+| silu_mul | 6.8 | 320388 | 0.00 | 0.00 | 0 | 0.0 | – | – |
 | proj_o | 5.5 | 257819 | 33.03 | 0.13 | 1 | 233.2 | 51 | compute |
-| qk_norm_rope_kv | 3.0 | 142948 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| quantize_panels | 2.1 | 101233 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| residual_attn | 0.4 | 19419 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| residual_ffn | 0.4 | 18035 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| attn_norm | 0.3 | 16142 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| ffn_norm | 0.3 | 15839 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
+| qk_norm_rope_kv | 3.0 | 142948 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| quantize_panels | 2.1 | 101233 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| residual_attn | 0.4 | 19419 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| residual_ffn | 0.4 | 18035 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| attn_norm | 0.3 | 16142 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| ffn_norm | 0.3 | 15839 | 0.00 | 0.00 | 0 | 0.0 | – | – |
 | head | 0.2 | 8279 | 87.52 | 10.57 | 83 | 37.6 | 8 | memory |
-| embed | 0.0 | 957 | 0.29 | 0.31 | 2 | 0.0 | 0 | overhead |
-| final_norm | 0.0 | 563 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
+| embed | 0.0 | 957 | 0.29 | 0.31 | 2 | 0.0 | – | – |
+| final_norm | 0.0 | 563 | 0.00 | 0.00 | 0 | 0.0 | – | – |
 
 Matrix products together: 42.7 % of the call, 0.17 GB/s = 1 % of membw read at T=3 (12.79 GB/s); everything else 57.3 %.
 Per-layer `attention` time: min 0.99x, max 1.01x of the mean.
@@ -715,15 +717,15 @@ Per-layer `attention` time: min 0.99x, max 1.01x of the mean.
 | head | 22.2 | 7838 | 87.52 | 11.17 | 87 | 39.7 | 9 | memory |
 | proj_qkv | 15.5 | 5478 | 66.06 | 12.06 | 94 | 42.9 | 9 | memory |
 | proj_down | 14.2 | 4996 | 49.55 | 9.92 | 78 | 35.3 | 8 | memory |
-| attention | 10.5 | 3699 | 7.40 | 2.00 | 16 | 4.0 | 1 | overhead |
+| attention | 10.5 | 3699 | 7.40 | 2.00 | 16 | 4.0 | – | – |
 | proj_o | 8.1 | 2841 | 33.03 | 11.63 | 91 | 41.3 | 9 | memory |
-| qk_norm_rope_kv | 0.8 | 278 | 0.57 | 2.06 | 16 | 1.9 | 0 | overhead |
-| attn_norm | 0.2 | 74 | 0.34 | 4.64 | 36 | 1.5 | 0 | overhead |
-| ffn_norm | 0.2 | 71 | 0.34 | 4.82 | 38 | 1.6 | 0 | overhead |
-| residual_ffn | 0.1 | 24 | 0.34 | 14.09 | 110 | 1.2 | 0 | memory |
-| residual_attn | 0.1 | 23 | 0.34 | 15.16 | 119 | 1.3 | 0 | memory |
-| embed | 0.0 | 5 | 0.00 | 0.11 | 1 | 0.2 | 0 | overhead |
-| final_norm | 0.0 | 2 | 0.01 | 5.89 | 46 | 2.0 | 0 | overhead |
+| qk_norm_rope_kv | 0.8 | 278 | 0.57 | 2.06 | 16 | 1.9 | – | – |
+| attn_norm | 0.2 | 74 | 0.34 | 4.64 | 36 | 1.5 | – | – |
+| ffn_norm | 0.2 | 71 | 0.34 | 4.82 | 38 | 1.6 | – | – |
+| residual_ffn | 0.1 | 24 | 0.34 | 14.09 | 110 | 1.2 | – | – |
+| residual_attn | 0.1 | 23 | 0.34 | 15.16 | 119 | 1.3 | – | – |
+| embed | 0.0 | 5 | 0.00 | 0.11 | 1 | 0.2 | – | – |
+| final_norm | 0.0 | 2 | 0.01 | 5.89 | 46 | 2.0 | – | – |
 
 Matrix products together: 87.7 % of the token, 10.83 GB/s = 85 % of membw read at T=3 (12.79 GB/s); everything else 12.3 %.
 Per-layer `proj_gate_up` time: min 0.96x, max 1.05x of the mean.
@@ -732,21 +734,21 @@ Per-layer `proj_gate_up` time: min 0.96x, max 1.05x of the mean.
 
 | op | % of call | µs/call | MB/call | GB/s | % membw | GOP/s | % peak | bound |
 |---|---|---|---|---|---|---|---|---|
-| attention | 42.8 | 1627090 | 0.00 | 0.00 | 0 | 18.5 | 3 | overhead |
+| attention | 42.8 | 1627090 | 0.00 | 0.00 | 0 | 18.5 | – | – |
 | proj_gate_up | 16.4 | 623945 | 99.09 | 0.16 | 1 | 289.1 | 47 | overhead |
 | proj_qkv | 10.7 | 407731 | 66.06 | 0.16 | 1 | 294.9 | 48 | overhead |
-| silu_mul | 8.4 | 320294 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
+| silu_mul | 8.4 | 320294 | 0.00 | 0.00 | 0 | 0.0 | – | – |
 | proj_down | 8.0 | 305449 | 49.55 | 0.16 | 1 | 295.3 | 48 | overhead |
 | proj_o | 5.2 | 197562 | 33.03 | 0.17 | 1 | 304.4 | 50 | overhead |
-| qk_norm_rope_kv | 3.6 | 137892 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| quantize_panels | 2.7 | 101410 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| residual_attn | 0.5 | 20604 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| residual_ffn | 0.5 | 19017 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| attn_norm | 0.4 | 16181 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
-| ffn_norm | 0.4 | 15806 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
+| qk_norm_rope_kv | 3.6 | 137892 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| quantize_panels | 2.7 | 101410 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| residual_attn | 0.5 | 20604 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| residual_ffn | 0.5 | 19017 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| attn_norm | 0.4 | 16181 | 0.00 | 0.00 | 0 | 0.0 | – | – |
+| ffn_norm | 0.4 | 15806 | 0.00 | 0.00 | 0 | 0.0 | – | – |
 | head | 0.2 | 8422 | 87.52 | 10.39 | 81 | 36.9 | 6 | memory |
-| embed | 0.0 | 991 | 0.29 | 0.30 | 2 | 0.0 | 0 | overhead |
-| final_norm | 0.0 | 564 | 0.00 | 0.00 | 0 | 0.0 | 0 | overhead |
+| embed | 0.0 | 991 | 0.29 | 0.30 | 2 | 0.0 | – | – |
+| final_norm | 0.0 | 564 | 0.00 | 0.00 | 0 | 0.0 | – | – |
 
 Matrix products together: 40.6 % of the call, 0.22 GB/s = 2 % of membw read at T=4 (12.85 GB/s); everything else 59.4 %.
 Per-layer `attention` time: min 1.00x, max 1.01x of the mean.
@@ -760,14 +762,14 @@ Per-layer `attention` time: min 1.00x, max 1.01x of the mean.
 | proj_qkv | 18.1 | 7138 | 66.06 | 9.25 | 72 | 32.9 | 5 | memory |
 | proj_down | 13.9 | 5486 | 49.55 | 9.03 | 70 | 32.1 | 5 | memory |
 | proj_o | 10.7 | 4211 | 33.03 | 7.84 | 61 | 27.9 | 5 | memory |
-| attention | 9.2 | 3616 | 7.40 | 2.05 | 16 | 4.1 | 1 | overhead |
-| qk_norm_rope_kv | 0.7 | 276 | 0.57 | 2.08 | 16 | 1.9 | 0 | overhead |
-| ffn_norm | 0.2 | 76 | 0.34 | 4.50 | 35 | 1.5 | 0 | overhead |
-| attn_norm | 0.2 | 76 | 0.34 | 4.51 | 35 | 1.5 | 0 | overhead |
-| residual_ffn | 0.1 | 28 | 0.34 | 12.11 | 94 | 1.0 | 0 | memory |
-| residual_attn | 0.1 | 26 | 0.34 | 13.19 | 103 | 1.1 | 0 | memory |
-| embed | 0.0 | 5 | 0.00 | 0.11 | 1 | 0.2 | 0 | overhead |
-| final_norm | 0.0 | 3 | 0.01 | 4.87 | 38 | 1.6 | 0 | overhead |
+| attention | 9.2 | 3616 | 7.40 | 2.05 | 16 | 4.1 | – | – |
+| qk_norm_rope_kv | 0.7 | 276 | 0.57 | 2.08 | 16 | 1.9 | – | – |
+| ffn_norm | 0.2 | 76 | 0.34 | 4.50 | 35 | 1.5 | – | – |
+| attn_norm | 0.2 | 76 | 0.34 | 4.51 | 35 | 1.5 | – | – |
+| residual_ffn | 0.1 | 28 | 0.34 | 12.11 | 94 | 1.0 | – | – |
+| residual_attn | 0.1 | 26 | 0.34 | 13.19 | 103 | 1.1 | – | – |
+| embed | 0.0 | 5 | 0.00 | 0.11 | 1 | 0.2 | – | – |
+| final_norm | 0.0 | 3 | 0.01 | 4.87 | 38 | 1.6 | – | – |
 
 Matrix products together: 89.2 % of the token, 9.53 GB/s = 74 % of membw read at T=4 (12.85 GB/s); everything else 10.8 %.
 Per-layer `proj_gate_up` time: min 0.98x, max 1.03x of the mean.
