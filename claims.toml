@@ -1,24 +1,21 @@
 # What the README says, and the raw data it must agree with (harness/claims.py,
 # the `claims` CI job). A claim whose fact moves out of `tol` fails the job.
 #
-# Until results-v1a has run, the tables come from M7's milestone campaign: N=5,
-# 1.7B pp512 only. For the results campaign, set campaigns to
-# the complete blocks (results-v1a, results-v1b, ...) and prof_logs/load_logs to the M9 extras.
+# When blocks C and D (tg128@d2048) are complete, add them to campaigns.
 
 [report]
-campaigns = ["m7-prefill"]
-prof_logs = ["data/raw/m7-window1/m7-window1-20261222T052622Z.log"]
-prof_note = "These profiles are from M7's window 1, with the GEMM blocking `2,1,64,64` that was the default before `1,2,64,64`."
-load_logs = []
+campaigns = ["results-v1a", "results-v1b"]
+prof_logs = ["data/raw/m9-extras/m9-extras-prof-20261223T120216Z.log"]
+load_logs = ["data/raw/m9-extras/m9-extras-load-20261223T121710Z.log"]
 prose = ["README.md"]
 
 [[claim]]
 id = "q8-prefill-best"
 fact = "ratio/qwen3-1.7b-q8_0/pp512/best"
-value = 1.17
+value = 1.18
 tol = 0.005
 words = "pinfer faster"
-text = "1.17× llama.cpp for Q8_0"
+text = "1.18× llama.cpp for Q8_0"
 files = ["README.md"]
 
 [[claim]]
@@ -33,8 +30,53 @@ files = ["README.md"]
 [[claim]]
 id = "q8-prefill-t4"
 fact = "ratio/qwen3-1.7b-q8_0/pp512/T4"
-value = 1.67
+value = 1.64
 tol = 0.005
 words = "pinfer faster"
-text = "1.67× at four threads"
+text = "1.64× at four threads"
+files = ["README.md"]
+
+[[claim]]
+id = "q8-prefill-06b"
+fact = "ratio/qwen3-0.6b-q8_0/pp512/best"
+value = 0.696
+tol = 0.0005
+words = "pinfer slower"
+text = "0.696× in Q8_0"
+files = ["README.md"]
+
+[[claim]]
+id = "q4-prefill-06b"
+fact = "ratio/qwen3-0.6b-q4_0/pp512/best"
+value = 0.599
+tol = 0.0005
+words = "pinfer slower"
+text = "0.599× in Q4_0"
+files = ["README.md"]
+
+[[claim]]
+id = "q4-decode"
+fact = "ratio/qwen3-1.7b-q4_0/tg128/best"
+value = 0.89
+tol = 0.005
+words = "pinfer slower"
+text = "0.89× for the 1.7B model"
+files = ["README.md"]
+
+[[claim]]
+id = "q4-decode-06b"
+fact = "ratio/qwen3-0.6b-q4_0/tg128/best"
+value = 0.91
+tol = 0.005
+words = "pinfer slower"
+text = "0.91× for the 0.6B model"
+files = ["README.md"]
+
+[[claim]]
+id = "q8-decode-06b"
+fact = "ratio/qwen3-0.6b-q8_0/tg128/best"
+value = 1.03
+tol = 0.005
+words = "pinfer faster"
+text = "1.03× for the 0.6B model"
 files = ["README.md"]
