@@ -1122,6 +1122,46 @@ fn prefill_gemm_equals_the_gemv_bit_for_bit() {
     }
 }
 
+/// The steps between the products (norms, RoPE, cache write, residuals,
+/// SiLU) split their rows over the threads: the same logits and the same
+/// cache for any thread count, both cache types, more threads than rows, and
+/// a second call that starts past position 0.
+#[test]
+fn row_steps_are_thread_independent_bit_for_bit() {
+    use crate::KvType;
+    let bits = |v: &[f32]| v.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
+    let long: Vec<u32> = (0..13).map(|i| (i * 7 + 3) % 50).collect();
+    for t in [Tiny::qwen3(), Tiny::llama()] {
+        let mut m = model(&t, 31, GgmlType::F32);
+        for kv in [KvType::F32, KvType::F16] {
+            let mut want = None;
+            for threads in [1, 2, 3, 4, 7] {
+                m.set_threads(threads);
+                m.par_min_macs = if threads == 1 { usize::MAX } else { 0 };
+                let mut c = m.new_cache_typed(32, kv);
+                let mut got = Vec::new();
+                for call in [&long[..], &long[..5], &long[..2]] {
+                    let out = m.forward(&mut c, call, LogitsAt::All, None).unwrap();
+                    got.push(bits(&out));
+                }
+                for li in 0..m.cfg.n_layers {
+                    match c.layer(li, c.len()) {
+                        crate::cache::KvLayer::F32(k, v) => got.extend([bits(k), bits(v)]),
+                        crate::cache::KvLayer::F16(k, v) => {
+                            got.extend([k, v].map(|x| x.iter().map(|&h| u32::from(h)).collect()));
+                        }
+                    }
+                }
+                assert_eq!(
+                    want.get_or_insert_with(|| got.clone()),
+                    &got,
+                    "{kv:?} T={threads}"
+                );
+            }
+        }
+    }
+}
+
 /// The tiled prefill attention is `attend` with the loops interchanged: the
 /// same bits for several row blocks, keys before the call, f32 and f16
 /// caches, and any thread count.

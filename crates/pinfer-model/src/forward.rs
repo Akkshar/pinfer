@@ -128,9 +128,7 @@ impl Model {
         for (li, ly) in self.layers.iter().enumerate() {
             // Attention block.
             let tk = self.prof.start();
-            for (o, i) in xn.chunks_exact_mut(n_embd).zip(x.chunks_exact(n_embd)) {
-                rmsnorm(o, i, &ly.attn_norm, c.rms_eps);
-            }
+            self.norm_rows(&x, &ly.attn_norm, &mut xn);
             self.prof.stop(tk, Op::AttnNorm, li, 0, 0);
             let tk = self.prof.start();
             let px = self.panels_for(&ly.wq, &xn, t, &mut pan);
@@ -143,30 +141,16 @@ impl Model {
             let (b, o) = (qkv.map(mb).iter().sum(), qkv.map(mo).iter().sum());
             self.prof.stop(tk, Op::ProjQkv, li, b, o);
             let tk = self.prof.start();
-            if let (Some(qn), Some(kn)) = (&ly.q_norm, &ly.k_norm) {
-                // Qwen3: RMSNorm over each head's vector, before RoPE.
-                for head in q.chunks_exact_mut(hd) {
-                    rmsnorm_inplace(head, qn, c.rms_eps);
-                }
-                for head in k.chunks_exact_mut(hd) {
-                    rmsnorm_inplace(head, kn, c.rms_eps);
-                }
-            }
-            for i in 0..t {
-                let (cos, sin) = table.row(i);
-                for head in q[i * q_dim..(i + 1) * q_dim].chunks_exact_mut(hd) {
-                    rope(c.rope, head, cos, sin);
-                }
-                for head in k[i * kv_dim..(i + 1) * kv_dim].chunks_exact_mut(hd) {
-                    rope(c.rope, head, cos, sin);
-                }
-                cache.put(
-                    li,
-                    pos0 + i,
-                    &k[i * kv_dim..(i + 1) * kv_dim],
-                    &v[i * kv_dim..(i + 1) * kv_dim],
-                );
-            }
+            // Qwen3 normalises each head's vector before RoPE; other
+            // architectures have neither norm.
+            let (qn, kn) = match (&ly.q_norm, &ly.k_norm) {
+                (Some(qn), Some(kn)) => (Some(&qn[..]), Some(&kn[..])),
+                _ => (None, None),
+            };
+            self.norm_rope_rows(&mut q, q_dim, qn, &table);
+            self.norm_rope_rows(&mut k, kv_dim, kn, &table);
+            let threads = self.row_threads(t, kv_dim);
+            cache.put_rows(&self.pool, threads, li, pos0, &k, &v);
             self.prof.stop(tk, Op::QkRope, li, 0, 0);
             let tk = self.prof.start();
             let geom = Attn {
@@ -200,16 +184,12 @@ impl Model {
             self.matmul_p(&ly.wo, &attn, t, &mut proj, pa);
             self.prof.stop(tk, Op::ProjO, li, mb(&ly.wo), mo(&ly.wo));
             let tk = self.prof.start();
-            for (xv, pv) in x.iter_mut().zip(&proj) {
-                *xv += *pv;
-            }
+            self.add_rows(&mut x, &proj, n_embd);
             self.prof.stop(tk, Op::ResidualAttn, li, 0, 0);
 
             // Feed-forward block (SwiGLU).
             let tk = self.prof.start();
-            for (o, i) in xn.chunks_exact_mut(n_embd).zip(x.chunks_exact(n_embd)) {
-                rmsnorm(o, i, &ly.ffn_norm, c.rms_eps);
-            }
+            self.norm_rows(&x, &ly.ffn_norm, &mut xn);
             self.prof.stop(tk, Op::FfnNorm, li, 0, 0);
             let tk = self.prof.start();
             let px = self.panels_for(&ly.w_gate, &xn, t, &mut pan);
@@ -220,9 +200,7 @@ impl Model {
             let (b, o) = (mb(&ly.w_gate) + mb(&ly.w_up), mo(&ly.w_gate) + mo(&ly.w_up));
             self.prof.stop(tk, Op::ProjGateUp, li, b, o);
             let tk = self.prof.start();
-            for (g, u) in gate.iter_mut().zip(&up) {
-                *g = silu(*g) * *u;
-            }
+            self.silu_mul_rows(&mut gate, &up, c.n_ff);
             self.prof.stop(tk, Op::Silu, li, 0, 0);
             let tk = self.prof.start();
             let pg = self.panels_for(&ly.w_down, &gate, t, &mut pan);
@@ -232,9 +210,7 @@ impl Model {
             self.prof
                 .stop(tk, Op::ProjDown, li, mb(&ly.w_down), mo(&ly.w_down));
             let tk = self.prof.start();
-            for (xv, pv) in x.iter_mut().zip(&proj) {
-                *xv += *pv;
-            }
+            self.add_rows(&mut x, &proj, n_embd);
             self.prof.stop(tk, Op::ResidualFfn, li, 0, 0);
             if let Some(tp) = taps.as_deref_mut() {
                 tp.layers.push(x.clone());
@@ -244,9 +220,7 @@ impl Model {
 
         // Final norm and output head.
         let tk = self.prof.start();
-        for (o, i) in xn.chunks_exact_mut(n_embd).zip(x.chunks_exact(n_embd)) {
-            rmsnorm(o, i, &self.output_norm, c.rms_eps);
-        }
+        self.norm_rows(&x, &self.output_norm, &mut xn);
         self.prof.stop(tk, Op::FinalNorm, nl, 0, 0);
         if let Some(tp) = taps {
             tp.final_norm = xn.clone();
@@ -272,6 +246,71 @@ impl Model {
         self.prof.stop(tk, Op::Head, nl, mb(head), o);
         self.prof.token_done(call);
         Ok(logits)
+    }
+
+    /// The threads for a step that handles `t` rows of `width` values one by
+    /// one: 1 if there is too little to split.
+    fn row_threads(&self, t: usize, width: usize) -> usize {
+        if 8 * t * width < self.par_min_macs {
+            1
+        } else {
+            self.threads
+        }
+    }
+
+    /// `out[i] = rmsnorm(x[i])` for each row. A thread takes whole rows, and
+    /// no row depends on another, so the thread count cannot change a bit;
+    /// this holds for the other `_rows` steps too.
+    fn norm_rows(&self, x: &[f32], w: &[f32], out: &mut [f32]) {
+        debug_assert_eq!(x.len(), out.len());
+        let n = self.cfg.n_embd;
+        let threads = self.row_threads(x.len() / n, n);
+        self.pool.par_chunks_mut(out, n, threads, |first, part| {
+            let x = &x[first * n..];
+            for (o, i) in part.chunks_exact_mut(n).zip(x.chunks_exact(n)) {
+                rmsnorm(o, i, w, self.cfg.rms_eps);
+            }
+        });
+    }
+
+    /// `x += y`, by rows of `n`.
+    fn add_rows(&self, x: &mut [f32], y: &[f32], n: usize) {
+        debug_assert_eq!(x.len(), y.len());
+        let threads = self.row_threads(x.len() / n, n);
+        self.pool.par_chunks_mut(x, n, threads, |first, part| {
+            for (xv, yv) in part.iter_mut().zip(&y[first * n..]) {
+                *xv += *yv;
+            }
+        });
+    }
+
+    /// `gate = silu(gate) * up`, by rows of `n`.
+    fn silu_mul_rows(&self, gate: &mut [f32], up: &[f32], n: usize) {
+        debug_assert_eq!(gate.len(), up.len());
+        let threads = self.row_threads(gate.len() / n, n);
+        self.pool.par_chunks_mut(gate, n, threads, |first, part| {
+            for (g, u) in part.iter_mut().zip(&up[first * n..]) {
+                *g = silu(*g) * *u;
+            }
+        });
+    }
+
+    /// Normalise each head's vector by `norm` (if any), then rotate it to the
+    /// position of its row, for rows of `dim` values (queries or keys).
+    fn norm_rope_rows(&self, x: &mut [f32], dim: usize, norm: Option<&[f32]>, table: &RopeTable) {
+        let c = &self.cfg;
+        let threads = self.row_threads(x.len() / dim, dim);
+        self.pool.par_chunks_mut(x, dim, threads, |first, part| {
+            for (j, row) in part.chunks_exact_mut(dim).enumerate() {
+                let (cos, sin) = table.row(first + j);
+                for head in row.chunks_exact_mut(c.head_dim) {
+                    if let Some(w) = norm {
+                        rmsnorm_inplace(head, w, c.rms_eps);
+                    }
+                    rope(c.rope, head, cos, sin);
+                }
+            }
+        });
     }
 
     /// `threads`, or 1 if the attention of `t` queries over `n_keys` keys is
