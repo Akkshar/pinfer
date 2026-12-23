@@ -10,7 +10,7 @@
 #   load   time from process start to the end of a one-token prompt, the same
 #          definition for both engines, 5 rounds: warm (file in the page cache)
 #          and cold (its pages dropped first with `dd iflag=nocache count=0`,
-#          which needs no root; fincore records how much was still cached).
+#          which needs no root; m9-cached.py records how much was still cached).
 # Every timed line is bracketed by temperature and throttle readings.
 set -euo pipefail
 cd "$HOME/pi-infer/m9"
@@ -59,7 +59,7 @@ fi
 if want load; then
   echo "== load: wall time of a one-token prompt without warm-up, T=4"
   args=(-t 4 -p 1 -n 0 -r 1 -o jsonl --no-warmup)
-  cached() { fincore --bytes --noheadings --output RES "$1" | tr -d ' '; }
+  cached() { python3 ./m9-cached.py "$1" || true; }
   one() { # <cache> <engine> <model> <round>
     local f=$MODELS/$3.gguf t0 t1 rc=0 c
     if [[ $1 == cold ]]; then dd if="$f" iflag=nocache count=0 status=none; else cat "$f" >/dev/null; fi

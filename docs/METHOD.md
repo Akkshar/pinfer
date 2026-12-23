@@ -514,7 +514,7 @@ ratio does not depend on which tables are printed before it.
   of a one-token prompt without warm-up, T = 4, for pinfer and the OpenMP
   llama.cpp build, five rounds with the engines alternating. Warm: the file was
   just read in full. Cold: its page-cache pages were dropped first
-  (`dd iflag=nocache count=0`); `fincore` records what was still cached. It
+  (`dd iflag=nocache count=0`); `m9-cached.py` (mincore) records what was still cached. It
   includes one token's forward pass for both engines.
 - **Publication.** `harness/report.py` writes the README table,
   `docs/RESULTS.md`, `docs/ROOFLINE.md` and the figure from `data/raw/` alone.

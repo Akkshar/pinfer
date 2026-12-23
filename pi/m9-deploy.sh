@@ -31,7 +31,7 @@ mkdir -p "$stage"
 cp "target/$T/release/pinfer" "$stage/pinfer-musl"
 cp "target/prof/$T/release/pinfer" "$stage/pinfer-musl-prof"
 cp pi/pinfer-bench.sh "$stage/pinfer-musl-bench"
-cp "target/$T/release/pinfer-lab" pi/m9-chain.sh pi/m9-extras.sh "$stage/"
+cp "target/$T/release/pinfer-lab" pi/m9-chain.sh pi/m9-extras.sh pi/m9-cached.py "$stage/"
 git rev-parse HEAD >"$stage/COMMIT"
 # Unit-test binaries, to check NEON == scalar on the A76 itself.
 for crate in pinfer-kernels pinfer-pool pinfer-model; do
