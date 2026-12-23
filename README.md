@@ -18,7 +18,7 @@ With each engine at its best thread count, the other results are:
 
 - Prefill of the 0.6B model: 0.696× in Q8_0 and 0.599× in Q4_0.
 - Decode in Q4_0: 0.91× for the 0.6B model and 0.89× for the 1.7B model.
-- Decode in Q8_0: 1.03× for the 0.6B model, and no detectable difference for the 1.7B model. Both engines are at their best with one or two threads. With two or more threads each, pinfer is behind.
+- Decode in Q8_0: 1.03× for the 0.6B model. It is also 1.03× for the 1.7B model, but just under the three percent that [METHOD.md](docs/METHOD.md) counts as a gain. pinfer's best Q8_0 decode is at one thread; with two or more threads each, pinfer is behind.
 
 The table is generated from raw data by `harness/report.py`, and the `claims` CI job recomputes every number in this section.
 

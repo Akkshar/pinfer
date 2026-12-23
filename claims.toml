@@ -80,3 +80,12 @@ tol = 0.005
 words = "pinfer faster"
 text = "1.03× for the 0.6B model"
 files = ["README.md"]
+
+[[claim]]
+id = "q8-decode"
+fact = "ratio/qwen3-1.7b-q8_0/tg128/best"
+value = 1.03
+tol = 0.005
+words = "no detectable difference"
+text = "1.03× for the 1.7B model"
+files = ["README.md"]
