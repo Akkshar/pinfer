@@ -14,13 +14,22 @@ Raspberry Pi 5 (4x A76, 8 GB), kernel `6.12.105-lab+`, benchmode on. Qwen3-1.7B 
 | G3: same-top-p, at most 1.0 pp below the floor | 0.098 pp below | 0.107 pp below | PASS |
 | `eval ppl` matches `llama-perplexity` on the laptop | per-chunk NLL within 0.00013 nats on F16 (0.6B, 4 chunks); all 584 chunks' tokens equal | | PASS |
 
-Does the perplexity CI contain 1? Q8_0: yes. Q4_0: yes. (Reported whatever the verdict, §6.4.)
+Does the perplexity CI contain 1? Q8_0: yes. Q4_0: yes, but only because of one chunk: without chunk 579 (counted from 0), Q4_0's ratio is 1.00101 [1.00000, 1.00204], which still passes clearly but leaves 1 just outside. The verdict uses all 584 chunks, as frozen. (Reported whatever the verdict, §6.4.)
 
 ## What the comparison can and cannot show
 
 - **Equivalence, not equality.** A pass means that a perplexity difference over 0.5 % is ruled out at the 95 % level on this text, for these two files. It does not mean that the engines give identical numbers.
 - **The floor.** G2 and G3 compare the engines' difference with llama.cpp's difference from itself, with flash attention off and on. They cannot see anything smaller.
-- **Where quantised runs differ.** On F16 weights the engines agree to 0.00013 nats per chunk. On quantised weights single chunks differ by up to about 0.01 nats, in both directions, in the laptop runs. The two engines round differently there; which operation contributes most was not measured.
+- **Where quantised runs differ.** On F16 weights the engines agree to 0.00013 nats per chunk. On quantised weights single chunks differ in both directions, and by more in the full Pi runs than the laptop runs suggested (up to about 0.014 there, on a few chunks):
+
+  | per-chunk NLL, pinfer - llama.cpp | Q8_0 | Q4_0 |
+  |---|---:|---:|
+  | median size | 0.004 | 0.006 |
+  | largest | +0.025 (chunk 577) | -0.159 (chunk 579; pinfer scores better) |
+  | next largest | +0.023 (363) | +0.100 (363), -0.091 (329) |
+  | chunks above 0.02 / above 0.05 | 3 / 0 | 42 / 5 |
+
+  The cause of the large single-chunk differences is not known.
 - **One text, one model size.** wikitext-2 only, 1.7B only. The 0.6B model was scored on 8 and 9 chunks, on the laptop.
 - **F16 reference.** The F16 base for the KLD runs was made by llama.cpp on x86, not on the Pi.
 
@@ -38,4 +47,5 @@ M4's table gave the F16 perplexity from a KLD base file, whose log-probabilities
 
 ## Open
 
+- Why a few Q4_0 chunks differ by 0.05 to 0.16 nats between the engines.
 - Why the Pi ran hotter than in M6 and M7 (hottest there: 73.3 °C) is not known. Candidates: longer continuous load, room temperature, dust, the cooler's seating. It needs an answer before M9's speed campaign.
