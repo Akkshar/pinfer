@@ -465,6 +465,11 @@ ratio does not depend on which tables are printed before it.
   is met only when all four are complete. No cell and no N is dropped to save
   time: a block that doesn't fit moves to another day. Ratios are always within
   one block, so blocks from different boots are never compared by a ratio.
+- **The d2048 pilot failed (2026-12-24).** `pilot-m9-d2048`: 10 of 16 attempts
+  valid. All six pinfer runs at T = 4 broke the 75 °C gate (highest 78.2 °C), with
+  the fan at full speed, the clock at 2.4 GHz and the throttle word 0x0. The other
+  ten cells passed, the hottest at 73.8 °C. Blocks C and D are postponed, as the
+  next rule says, and stay drafts. No gate, cell or N was changed.
 - **What a d2048 failure means.** If `pilot-m9-d2048` breaks a heat, throttle or
   clock gate, blocks C and D are postponed. A and B are not affected. It runs
   last, because it could leave a sticky throttle bit.
