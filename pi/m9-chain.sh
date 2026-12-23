@@ -14,6 +14,9 @@
 #           invalid attempts after a session ends the chain (PLAN.md R3).
 #   extras  the per-op profile and the load times
 #   d2048   pilot-m9-d2048, for blocks C and D only
+#   d, c    results-v1d-d2048 (0.6B), results-v1c-d2048 (1.7B). They need a finished
+#           pilot-m9-d2048 without a heat, throttle or clock reason, and specs that
+#           were frozen after it, so they are queued in a later chain than d2048.
 # STAGES picks stages; the order is fixed. It needs the laptop only at launch, so
 # STAGES=b can be queued for a night slot. A reboot of the Pi ends a waiting chain.
 set -u
@@ -25,6 +28,7 @@ STAGES=${STAGES:-"pilot a b extras"}
 MARGIN_S=240
 KERNEL=6.12.105-lab+
 FAN=${FAN:-/sys/class/thermal/cooling_device0/cur_state}
+GOV=${GOV:-/sys/devices/system/cpu/cpufreq/policy0/scaling_governor}
 LOCK_POLL_S=${LOCK_POLL_S:-300}
 M9=pi-infer/m9
 L=pi-infer/logs/m9-chain.log
@@ -70,6 +74,22 @@ elif ! want pilot && { want a || want b; } && ((pilot_valid < PILOT_RUNS)); then
   say "GIVE UP: pilot-m9 has $pilot_valid of $PILOT_RUNS valid runs; a block needs a clean pilot first"
   exit 1
 fi
+# The same for blocks C and D and their own pilot.
+deep_valid=$(grep -a '"warmup":false' pi-infer/runs/pilot-m9-d2048/runs.jsonl 2>/dev/null | grep -ac '"valid":true')
+deep_hot=$(reasons pilot-m9-d2048 "$HEAT")
+if want c || want d; then
+  if ((deep_hot > 0)); then
+    say "GIVE UP: pilot-m9-d2048 has $deep_hot runs with a heat, throttle or clock reason; blocks C and D are postponed"
+    exit 1
+  elif ((deep_valid < PILOT_RUNS)); then
+    say "GIVE UP: pilot-m9-d2048 has $deep_valid of $PILOT_RUNS valid runs; blocks C and D need it clean first"
+    exit 1
+  fi
+fi
+if want d2048 && ((deep_valid >= PILOT_RUNS)); then
+  say "GIVE UP: pilot-m9-d2048 is already complete; queue without the d2048 stage"
+  exit 1
+fi
 while (($(now) < START_S)); do sleep $((START_S - $(now))) 9>&-; done
 until pi-infer/bin/pi-lock status >/dev/null; do
   if (($(now) + LOCK_POLL_S > LATEST_S)); then
@@ -86,6 +106,10 @@ done
 bad=()
 [ -e "$FAN" ] || bad+=("no fan device")
 sudo -n /usr/local/sbin/pinfer-benchmode status 2>&1 | grep -q '^benchmode: off' || bad+=("benchmode is not off")
+# Benchmode restores the governor it found, so one that another project's cut-off
+# run left behind would stay after ours and be taken for the normal state.
+gov=$(cat "$GOV" 2>/dev/null)
+[ "$gov" = ondemand ] || bad+=("governor ${gov:-unreadable}, want ondemand")
 [ "$(uname -r)" = "$KERNEL" ] || bad+=("kernel $(uname -r), want $KERNEL")
 throttled() { vcgencmd get_throttled 2>&1 | cut -d= -f2; }
 thr=$(throttled)
@@ -185,4 +209,9 @@ if want d2048; then
     say "SKIP pilot-m9-d2048: $(left) min left, needs 25"
   fi
 fi
+
+# D before C: it is the shorter one. The minutes are estimates from blocks A and
+# B; NEED_C and NEED_D replace them once the pilot has given real times.
+want d && block results-v1d-d2048 "${NEED_D:-285}"
+want c && block results-v1c-d2048 "${NEED_C:-590}"
 say "chain end"

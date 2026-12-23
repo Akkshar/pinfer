@@ -17,6 +17,9 @@ cd "$(dirname "$0")/.."
 specs=(pilot-m9 results-v1a results-v1b pilot-m9-d2048)
 STAGES=${STAGES:-"pilot a b extras"}
 [[ $STAGES =~ ^[a-z0-9\ ]+$ ]] || { echo "bad STAGES" >&2; exit 2; }
+# Blocks C and D: only when asked for, and only once frozen.
+[[ " $STAGES " == *" c "* ]] && specs+=(results-v1c-d2048)
+[[ " $STAGES " == *" d "* ]] && specs+=(results-v1d-d2048)
 [[ $# -eq 3 ]] || { sed -n '2,6p' "$0" >&2; exit 2; }
 start=$(date -d "$1" +%s) latest=$(date -d "$2" +%s) stop=$(date -d "$3" +%s)
 ((start >= $(date +%s) - 60)) || { echo "$1 is in the past" >&2; exit 1; }
@@ -27,6 +30,11 @@ for s in "${specs[@]}"; do
   git diff --quiet HEAD -- "campaigns/$s.toml" || { echo "campaigns/$s.toml is not committed" >&2; exit 1; }
   commit=$(git log -1 --format=%H -- "campaigns/$s.toml")
   [[ -n $commit ]] || { echo "campaigns/$s.toml is not in git" >&2; exit 1; }
+  # A here-string, not a pipe: with pipefail, grep -q could fail git with a SIGPIPE.
+  if grep -q '^# DRAFT' <<<"$(git show "HEAD:campaigns/$s.toml")"; then
+    echo "campaigns/$s.toml is still a draft; freeze it after its pilot" >&2
+    exit 1
+  fi
   blob=$(git show "HEAD:campaigns/$s.toml" | sha256sum | cut -d' ' -f1)
   refs+="$s:$commit:$blob "
 done
@@ -37,5 +45,5 @@ trap 'rm -rf "$tmp"' EXIT
 for s in "${specs[@]}"; do git show "HEAD:campaigns/$s.toml" >"$tmp/$s.toml"; done
 "${SCP[@]}" "$tmp"/*.toml "$PI:pi-infer/campaigns/"
 # `;` not `&&`: otherwise the backgrounded subshell holds ssh open.
-"${SSH[@]}" "cd ~ || exit 1; STAGES='$STAGES' nohup setsid pi-infer/m9/m9-chain.sh $start $latest $stop $(date +%s%3N) \$(awk '{printf \"%d\", \$1 * 1000}' /proc/uptime) $refs \
+"${SSH[@]}" "cd ~ || exit 1; STAGES='$STAGES' ${NEED_C:+NEED_C=$((NEED_C))} ${NEED_D:+NEED_D=$((NEED_D))} nohup setsid pi-infer/m9/m9-chain.sh $start $latest $stop $(date +%s%3N) \$(awk '{printf \"%d\", \$1 * 1000}' /proc/uptime) $refs \
   >>pi-infer/logs/m9-chain.log 2>&1 </dev/null & sleep 1; tail -1 ~/pi-infer/logs/m9-chain.log"
