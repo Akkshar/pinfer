@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# On the Pi, in ~/pi-infer/ab-prefill: the prefill changes of the
+# prefill-threads branch against M9's binary. Exploratory: not a campaign, and
+# no llama.cpp in it.
+#
+#   ~/pi-infer/bin/pi-lock run pi-infer "prefill A/B" -- ~/pi-infer/ab-prefill/prefill-ab.sh
+#
+# base = M9 blocks A and B (4125c31's engine), rows = de69472, attn = 77bd1bf.
+# A run counts if its peak is below 75 C and no throttle bit is set. A
+# watchdog kills a run at 78.5 C, before the firmware's 80 C limit: a throttle
+# bit would stay set until the next reboot.
+set -euo pipefail
+cd "$HOME/pi-infer/ab-prefill"
+STAGES=${STAGES:-"tests same pp tg prof deep"}
+ROUNDS=${ROUNDS:-6}
+M=$HOME/pi-infer/models
+declare -A BIN=([base]=$HOME/pi-infer/m9/pinfer-musl [rows]=./pinfer-rows [attn]=./pinfer-attn [prof]=./pinfer-attn-prof)
+cpus=([1]=3 [2]=2,3 [3]=1,2,3 [4]=0-3)
+temp() { cat /sys/class/thermal/thermal_zone0/temp; }
+thr() { vcgencmd get_throttled | cut -d= -f2; }
+want() { [[ " $STAGES " == *" $1 "* ]]; }
+cool() { sleep 5; for _ in $(seq 60); do (($(temp) < 60000)) && return 0; sleep 3; done; echo "warning: still $(temp) mC"; }
+# run <stage> <round> <binary> <model> <threads> <bench arguments...>
+run() {
+  local st=$1 r=$2 b=$3 m=$4 t=$5 pid x peak=0 killed=0 t0; shift 5
+  cool; t0=$(temp)
+  taskset -c "${cpus[$t]}" "${BIN[$b]}" bench -m "$M/qwen3-$m.gguf" -t "$t" -r 1 -o jsonl "$@" >run.out 2>run.err &
+  pid=$!
+  while kill -0 $pid 2>/dev/null; do
+    x=$(temp); ((x > peak)) && peak=$x
+    ((x >= 78500)) && { kill $pid; killed=1; break; }
+    sleep 0.25
+  done
+  wait $pid || echo "exit $?: $(tail -1 run.err)"
+  x=$(thr)
+  echo "RUN stage=$st round=$r bin=$b model=$m T=$t start_mC=$t0 peak_mC=$peak throttled=$x killed=$killed args=$*"
+  cat run.out
+  [[ $x == 0x0 ]] || { echo "THROTTLE BIT SET, stopping"; exit 4; }
+}
+[[ $(thr) == 0x0 ]] || { echo "throttled before the start"; exit 4; }
+sudo -n /usr/local/sbin/pinfer-benchmode on
+trap 'sudo -n /usr/local/sbin/pinfer-benchmode off' EXIT
+uname -r; date -Is; cat COMMITS ~/pi-infer/m9/COMMIT; sha256sum pinfer-* ~/pi-infer/m9/pinfer-musl
+MODELS=(1.7b-q8_0 1.7b-q4_0 0.6b-q8_0 0.6b-q4_0)
+for m in "${MODELS[@]}"; do [[ -r $M/qwen3-$m.gguf ]] || { echo "no $m"; exit 2; }; done
+
+if want tests; then
+  for k in kernels model; do ./test-pinfer-$k --quiet 2>&1 | tail -3; done
+fi
+if want same; then
+  for m in "${MODELS[@]}"; do
+    for b in base attn; do
+      rm -rf "dump-$b"
+      "${BIN[$b]}" dump --numerics quant --prompts prompts.json --out "dump-$b" "$M/qwen3-$m.gguf" >/dev/null
+      (cd "dump-$b" && find . -type f -name '*.npy' | sort | xargs sha256sum >"../$b.sums")
+    done
+    cmp base.sums attn.sums && echo "SAME $m $(wc -l <attn.sums) files, $(du -sm dump-attn | cut -f1) MB" || echo "DIFFERENT $m"
+  done
+  rm -rf dump-base dump-attn
+fi
+if want pp; then
+  order=("base rows attn" "attn base rows" "rows attn base" "attn rows base" "base attn rows" "rows base attn")
+  for r in $(seq "$ROUNDS"); do
+    for m in "${MODELS[@]}"; do
+      for b in ${order[$(((r - 1) % 6))]}; do run pp "$r" $b "$m" 4 -p 512 -n 0; done
+    done
+  done
+fi
+if want tg; then
+  for r in 1 2 3 4; do
+    ((r % 2)) && o="base attn" || o="attn base"
+    for b in $o; do run tg "$r" $b 1.7b-q4_0 2 -p 0 -n 48; done
+  done
+fi
+if want prof; then
+  for m in 1.7b-q4_0 0.6b-q4_0; do run prof 1 prof "$m" 4 -p 512 -n 0 --prof; done
+fi
+if want deep; then
+  for b in base attn; do for m in 1.7b-q4_0 1.7b-q8_0; do run deep 1 $b "$m" 4 -p 2048 -n 0 --no-warmup; done; done
+  run deepprof 1 prof 1.7b-q4_0 3 -p 0 -n 12 -d 2048 --prof --no-warmup
+fi
+echo "ALL DONE $(date -Is) $(temp) mC throttled=$(thr)"
