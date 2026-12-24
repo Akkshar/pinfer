@@ -50,20 +50,23 @@ for m in "${MODELS[@]}"; do [[ -r $M/qwen3-$m.gguf ]] || { echo "no $m"; exit 2;
 if want tests; then
   for k in kernels model; do ./test-pinfer-$k --quiet 2>&1 | tail -3; done
 fi
-# same <binary>: its outputs against base's, for every model
+# same <binary> <threads>...: its outputs on so many threads against base's on
+# one, for every model. (dump runs on one thread unless told otherwise.)
 same() {
+  local b=$1 m t; shift
+  dump() { rm -rf "dump-$1"; taskset -c "${cpus[$3]}" "${BIN[$1]}" dump -t "$3" --numerics quant --prompts prompts.json --out "dump-$1" "$M/qwen3-$2.gguf" >/dev/null
+    (cd "dump-$1" && find . -type f -name '*.npy' | sort | xargs sha256sum >"../$1.sums"); }
   for m in "${MODELS[@]}"; do
-    for b in base $1; do
-      rm -rf "dump-$b"
-      "${BIN[$b]}" dump --numerics quant --prompts prompts.json --out "dump-$b" "$M/qwen3-$m.gguf" >/dev/null
-      (cd "dump-$b" && find . -type f -name '*.npy' | sort | xargs sha256sum >"../$b.sums")
+    dump base "$m" 1
+    for t in "$@"; do
+      dump "$b" "$m" "$t"
+      cmp base.sums "$b.sums" && echo "SAME $m $b T=$t $(wc -l <"$b.sums") files" || echo "DIFFERENT $m $b T=$t"
     done
-    cmp base.sums $1.sums && echo "SAME $m $(wc -l <$1.sums) files, $(du -sm dump-$1 | cut -f1) MB" || echo "DIFFERENT $m"
   done
-  rm -rf dump-base dump-$1
+  rm -rf dump-base "dump-$b"
 }
-if want same; then same attn; fi
-if want dsame; then same dec; fi
+if want same; then same attn 1 2 3 4; fi
+if want dsame; then same dec 1 2 3 4; fi
 if want pp; then
   order=("base rows attn" "attn base rows" "rows attn base" "attn rows base" "base attn rows" "rows base attn")
   for r in $(seq "$ROUNDS"); do

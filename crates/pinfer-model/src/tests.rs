@@ -1201,6 +1201,8 @@ fn tiled_attention_equals_attend_bit_for_bit() {
         (3, 1, 20, 17, 19),
         (4, 4, 9, 0, 2),
         (2, 2, 16, 15, 1),
+        // A generated token in Qwen3-1.7B's shape: 8 KV heads, 3/3/2 on 3 threads.
+        (16, 2, 128, 2048, 1),
     ] {
         let (q_dim, kv_dim) = (n_head * hd, n_head / group * hd);
         let n_keys_max = pos0 + t;
