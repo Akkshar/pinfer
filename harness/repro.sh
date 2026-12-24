@@ -112,7 +112,8 @@ if [[ -z $LLAMA && ! -x $OUT/llama.cpp/build-$LLAMA_BUILD/bin/llama-bench ]]; th
   mkdir -p "$OUT/llama.cpp"
   ln -sf "$SRC" "$OUT/llama.cpp/llama.cpp-b13385.tar.gz"
   echo "$LLAMA_SHA  llama.cpp-b13385.tar.gz" >"$OUT/llama.cpp/llama.cpp-b13385.tar.gz.sha256"
-  LLAMA_BASE=$OUT/llama.cpp ONLY=$LLAMA_BUILD bash pi/build-llama.sh || die "llama.cpp did not build"
+  # Without the ceiling, llama.cpp would label itself with the commit of this clone.
+  GIT_CEILING_DIRECTORIES=$OUT/llama.cpp LLAMA_BASE=$OUT/llama.cpp ONLY=$LLAMA_BUILD bash pi/build-llama.sh || die "llama.cpp did not build"
 fi
 
 # 4. Measure. The runner waits for a cool and idle machine before every run and rejects runs that got too hot.
