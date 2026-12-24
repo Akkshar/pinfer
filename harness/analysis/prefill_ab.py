@@ -30,18 +30,19 @@ for stage in ("pp", "tg"):
             pk = max(int(r["peak_mC"]) for r in d.values()) / 1000
             print(f"{stage} {m} {b:5} n={len(v)} median {st.median(v):7.2f} [{min(v):.2f}, {max(v):.2f}] tok/s "
                   f"ratio {st.median(q):.3f} [{min(q):.3f}, {max(q):.3f}] peak {pk:.1f} C")
-for stage in ("dtg", "ddeep"):
+OLD, NEW = sys.argv[2:4] if len(sys.argv) > 3 else ("attn", "dec")
+for stage in ("dtg", "dpp", "ddeep"):
     for m, t in dict.fromkeys((r["model"], r["T"]) for r in runs if r["stage"] == stage):
         g = {}
         for r in runs:
             if (r["stage"], r["model"], r["T"]) == (stage, m, t) and r["ok"]:
                 g.setdefault(r["bin"], {})[r["round"]] = r
-        q = [d["ts"] / g["attn"][k]["ts"] for k, d in g.get("dec", {}).items() if k in g.get("attn", {})]
+        q = [d["ts"] / g[OLD][k]["ts"] for k, d in g.get(NEW, {}).items() if k in g.get(OLD, {})]
         for b, d in sorted(g.items()):
             v = [r["ts"] for r in d.values()]
             pk = max(int(r["peak_mC"]) for r in d.values()) / 1000
             print(f"{stage} {m} T={t} {b:5} n={len(v)} median {st.median(v):6.2f} [{min(v):.2f}, {max(v):.2f}] tok/s peak {pk:.1f} C"
-                  + (f" dec/attn {st.median(q):.3f} [{min(q):.3f}, {max(q):.3f}]" if b == "dec" and q else ""))
+                  + (f" {NEW}/{OLD} {st.median(q):.3f} [{min(q):.3f}, {max(q):.3f}]" if b == NEW and q else ""))
 for r in runs:
     if r["stage"] in ("deep", "deepprof", "prof", "dprof"):
         print(r["stage"], r["bin"], r["model"], "T=" + r["T"], "peak", int(r["peak_mC"]) / 1000, "ok", r["ok"], "tok/s", r["ts"])

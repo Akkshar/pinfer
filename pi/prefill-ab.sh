@@ -8,6 +8,8 @@
 # base = M9 blocks A and B (4125c31's engine), rows = de69472, attn = 77bd1bf.
 # dec = attn plus the decode attention split over the KV heads; its stages are
 # dsame, dtg, ddeep and dprof (STAGES="tests dsame dtg ddeep dprof" COOL=57000).
+# kv = dec plus the per-head cache layout:
+# OLD=dec NEW=kv STAGES="tests dsame dtg dpp ddeep dprof" COOL=57000.
 # A run counts if its peak is below 75 C and no throttle bit is set. A
 # watchdog kills a run at 78.5 C, before the firmware's 80 C limit: a throttle
 # bit would stay set until the next reboot.
@@ -16,8 +18,9 @@ cd "$HOME/pi-infer/ab-prefill"
 STAGES=${STAGES:-"tests same pp tg prof deep"}
 ROUNDS=${ROUNDS:-6}
 COOL=${COOL:-60000}
+OLD=${OLD:-attn} NEW=${NEW:-dec}
 M=$HOME/pi-infer/models
-declare -A BIN=([base]=$HOME/pi-infer/m9/pinfer-musl [rows]=./pinfer-rows [attn]=./pinfer-attn [prof]=./pinfer-attn-prof [dec]=./pinfer-dec [decprof]=./pinfer-dec-prof)
+declare -A BIN=([base]=$HOME/pi-infer/m9/pinfer-musl [rows]=./pinfer-rows [attn]=./pinfer-attn [prof]=./pinfer-attn-prof [dec]=./pinfer-dec [decprof]=./pinfer-dec-prof [kv]=./pinfer-kv [kvprof]=./pinfer-kv-prof)
 cpus=([1]=3 [2]=2,3 [3]=1,2,3 [4]=0-3)
 temp() { cat /sys/class/thermal/thermal_zone0/temp; }
 thr() { vcgencmd get_throttled | cut -d= -f2; }
@@ -66,7 +69,7 @@ same() {
   rm -rf dump-base "dump-$b"
 }
 if want same; then same attn 1 2 3 4; fi
-if want dsame; then same dec 1 2 3 4; fi
+if want dsame; then same "$NEW" 1 2 3 4; fi
 if want pp; then
   order=("base rows attn" "attn base rows" "rows attn base" "attn rows base" "base attn rows" "rows base attn")
   for r in $(seq "$ROUNDS"); do
@@ -90,16 +93,22 @@ if want deep; then
 fi
 if want dtg; then
   for r in 1 2 3; do
-    ((r % 2)) && o="attn dec" || o="dec attn"
+    ((r % 2)) && o="$OLD $NEW" || o="$NEW $OLD"
     for t in 2 3; do for b in $o; do run dtg "$r" $b 1.7b-q4_0 $t -p 0 -n 48; done; done
+  done
+fi
+if want dpp; then
+  for r in 1 2 3; do
+    ((r % 2)) && o="$OLD $NEW" || o="$NEW $OLD"
+    for m in 1.7b-q4_0 0.6b-q4_0; do for b in $o; do run dpp "$r" $b "$m" 4 -p 512 -n 0; done; done
   done
 fi
 if want ddeep; then
   for r in 1 2 3; do
-    ((r % 2)) && o="attn dec" || o="dec attn"
+    ((r % 2)) && o="$OLD $NEW" || o="$NEW $OLD"
     for m in "${MODELS[@]}"; do for b in $o; do run ddeep "$r" $b "$m" 3 -p 0 -n 24 -d 2048 --no-warmup; done; done
     ((r < 3)) && for b in $o; do run ddeep "$r" $b 1.7b-q4_0 2 -p 0 -n 24 -d 2048 --no-warmup; done
   done
 fi
-if want dprof; then run dprof 1 decprof 1.7b-q4_0 3 -p 0 -n 48 -d 2048 --prof --no-warmup; fi
+if want dprof; then run dprof 1 "${NEW}prof" 1.7b-q4_0 3 -p 0 -n 48 -d 2048 --prof --no-warmup; fi
 echo "ALL DONE $(date -Is) $(temp) mC throttled=$(thr)"
