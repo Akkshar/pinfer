@@ -11,6 +11,11 @@ computed from `data/raw/`; no derived file is read. Written:
 * docs/ROOFLINE.md and docs/roofline.svg: both phases against the measured
   ceilings, and pinfer's per-op breakdown.
 
+Optional keys of [report]: `version` (the campaign's name in the text, v1 if
+absent); `threads`, the planned thread counts of a test that was not planned at
+all four, and `not_planned`, why; `before`, the campaigns of an older pinfer
+build that docs/RESULTS.md compares the new ones with.
+
 `facts()` gives every number under a name; claims.py checks the prose with it.
 """
 
@@ -90,6 +95,7 @@ class Data:
     drift: list[str]
     profs: list[tuple[str, dict]] = field(default_factory=list)
     loads: list[dict] = field(default_factory=list)
+    before: Data | None = None  # an older build's campaigns
 
 
 def read_prof_log(path: Path) -> list[tuple[str, dict]]:
@@ -122,8 +128,26 @@ def read_ceilings(records: list[dict]) -> Ceilings:
 
 def gather(root: Path = ROOT) -> Data:
     cfg = tomllib.loads((root / "claims.toml").read_text(encoding="utf-8"))["report"]
+    for test, threads in cfg.get("threads", {}).items():
+        if test not in TESTS or not threads or not set(threads) <= set(THREADS):
+            raise ValueError(f"[report].threads: {test} = {threads}")
+        if set(threads) != set(THREADS) and not cfg.get("not_planned"):
+            raise ValueError("[report].threads leaves cells out; not_planned must say why")
+    d = campaigns(root, cfg, cfg["campaigns"])
+    if cfg.get("before"):
+        d.before = campaigns(root, cfg, cfg["before"])
+    for p in cfg.get("prof_logs", []):
+        d.profs += read_prof_log(root / p)
+    for p in cfg.get("load_logs", []):
+        for line in (root / p).read_text(encoding="utf-8", errors="replace").splitlines():
+            if line.startswith("load {"):
+                d.loads.append(json.loads(line[5:]))
+    return d
+
+
+def campaigns(root: Path, cfg: dict, names: list[str]) -> Data:
     manifests, runs, ceil, allcells, source, drift = [], [], {}, {}, {}, []
-    for name in cfg["campaigns"]:
+    for name in names:
         man, rs, ce = load(root / "data" / "raw" / name)
         if man.get("kind") != "results":
             raise ValueError(f"{name}: kind {man.get('kind')} is never reported as a result")
@@ -136,14 +160,12 @@ def gather(root: Path = ROOT) -> Data:
         allcells |= cs
         source |= dict.fromkeys(cs, name)
         drift += [f"{name} {d}" for d in ceiling_drift(ce)]
-    d = Data(cfg, manifests, runs, allcells, source, ceil, drift)
-    for p in cfg.get("prof_logs", []):
-        d.profs += read_prof_log(root / p)
-    for p in cfg.get("load_logs", []):
-        for line in (root / p).read_text(encoding="utf-8", errors="replace").splitlines():
-            if line.startswith("load {"):
-                d.loads.append(json.loads(line[5:]))
-    return d
+    return Data(cfg, manifests, runs, allcells, source, ceil, drift)
+
+
+def planned(d: Data, test: str) -> tuple[int, ...]:
+    """The thread counts the campaign plans for a test."""
+    return tuple(d.cfg.get("threads", {}).get(test, THREADS))
 
 
 def ts(d: Data, engine: str, model: str, test: str, t: int) -> list[float]:
@@ -167,6 +189,24 @@ def ratio(d: Data, a: tuple[str, int], b: tuple[str, int], model: str, test: str
     lo, hi = boot_ratio(x, y, rng)
     r = med(x) / med(y)
     return {"ratio": r, "lo": lo, "hi": hi, "words": claim_words(r, lo, hi, a[0]), "a": a, "b": b}
+
+
+def changes(d: Data) -> dict:
+    """New / old speed of every cell both builds have, by (engine, model, test, T).
+
+    llama.cpp's binaries are the same in both, so its ratios show how much the days differ.
+    """
+    out = {}
+    for m in MODELS if d.before else ():
+        for test in TESTS:
+            for t in THREADS:
+                for e in (PINFER, *LLAMA):
+                    x, y = ts(d, e, m, test, t), ts(d.before, e, m, test, t)
+                    if x and y:
+                        rng = np.random.default_rng([SEED, zlib.crc32(f"before{(e, m, test, t)}".encode())])
+                        lo, hi = boot_ratio(x, y, rng)
+                        out[(e, m, test, t)] = {"ratio": med(x) / med(y), "lo": lo, "hi": hi, "new": med(x), "old": med(y)}
+    return out
 
 
 def ceiling_pct(d: Data, engine: str, model: str, test: str, t: int) -> float | None:
@@ -207,7 +247,7 @@ def ceilings_ok(records) -> bool:
 def validity(d: Data) -> dict:
     real = [r for r in d.runs if not r.get("warmup") and not (r.get("measure") or {}).get("stopped")]
     bad = [r for r in real if not r["verdict"]["valid"]]
-    want = [(e, m, t, n) for e in (PINFER, *LLAMA) for m in MODELS for t in TESTS for n in THREADS]
+    want = [(e, m, t, n) for e in (PINFER, *LLAMA) for m in MODELS for t in TESTS for n in planned(d, t)]
     short = [c for c in want if len(ts(d, *c)) < N_REQUIRED]
     temps = [r["thermal"]["temp_c_max"] for r in real if (r.get("thermal") or {}).get("temp_c_max") is not None]
     flags = defaultdict(int)
@@ -256,6 +296,8 @@ def facts(d: Data) -> dict[str, float | str]:
         f |= {"rss_ratio/min": min(rss), "rss_ratio/max": max(rss)}
     for c, x in d.ceil.items():
         f |= {f"membw_read/{c}/T{t}": v for t, v in x.membw.items()} | {f"sdot/{c}/T{t}": v for t, v in x.sdot.items()}
+    for (e, m, test, t), r in changes(d).items():
+        f[f"change/{e}/{m}/{test}/T{t}"] = r["ratio"]
     v = validity(d)
     f |= {"attempts": v["attempts"], "invalid_pct": 100 * v["invalid"], "max_temp_c": v["max_temp"]}
     return f
@@ -285,11 +327,16 @@ def n_range(d: Data) -> str:
 def banner(d: Data) -> str:
     v = validity(d)
     names = ", ".join(f"`{m['campaign']}` ({'complete' if m.get('complete') else 'not complete'})" for m in d.manifests)
+    gone = "; ".join(f"{test} at T={', '.join(map(str, left))}" for test in TESTS if (left := sorted(set(THREADS) - set(planned(d, test)))))
+    gone = f" Not measured: {gone}. {d.cfg['not_planned']}" if gone else ""
     if v["complete"]:
-        return f"Results campaign v1: {names}, N = {n_range(d)} valid runs per cell, at most {v['invalid']:.1%} of a block's attempts invalid."
+        return (
+            f"Results campaign {d.cfg.get('version', 'v1')}: {names}, N = {n_range(d)} valid runs per cell, "
+            f"at most {v['invalid']:.1%} of a block's attempts invalid.{gone}"
+        )
     return (
         f"**Part of the planned matrix only.** From {names}, N = {n_range(d)} valid runs per cell; "
-        f"{v['want'] - len(v['short'])} of the {v['want']} cells of the planned matrix have N ≥ {N_REQUIRED}."
+        f"{v['want'] - len(v['short'])} of the {v['want']} cells of the planned matrix have N ≥ {N_REQUIRED}.{gone}"
     )
 
 
@@ -378,6 +425,20 @@ def results_md(d: Data) -> str:
             if (m, test) in cmp:
                 b = cmp[(m, test)]["best"]
                 L += [f"Each at its best T: {b['a'][0]} T={b['a'][1]} / {b['b'][0]} T={b['b'][1]} = {r_cell(b)}, {b['words']}.", ""]
+    if ch := changes(d):
+        names = ", ".join(f"`{m['campaign']}`" for m in d.before.manifests)
+        L += ["## Change from the older pinfer build", "", f"Speed now / speed in {names}, at the same thread count: ratio of medians "
+              "with a bootstrap 95 % CI. Only pinfer changed. The llama.cpp columns compare the same binaries on two days, so "
+              "they show how much the days differ, which the pinfer column's CI does not include.", "",
+              "| Model | Test | T | pinfer before, tok/s | pinfer now, tok/s | pinfer now / before | llama.cpp (OpenMP) | llama.cpp (pthread) |",
+              "|" + "---|" * 8]
+        for m in MODELS:
+            for test in TESTS:
+                for t in THREADS:
+                    if p := ch.get((PINFER, m, test, t)):
+                        L.append(f"| {' '.join(name(m))} | {test} | {t} | {p['old']:.2f} | {p['new']:.2f} | "
+                                 + " | ".join(r_cell(ch.get((e, m, test, t))) for e in (PINFER, *LLAMA)) + " |")
+        L.append("")
     if d.loads:
         L += ["## Load time", "", "Process start to the end of a one-token prompt, T=4, no warm-up; median ms (n). Cold: the file's "
               "pages were dropped from the page cache first.", "", "| model | cache | pinfer | llama.cpp (OpenMP) |", "|---|---|---|---|"]
