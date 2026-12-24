@@ -6,6 +6,8 @@
 #   ~/pi-infer/bin/pi-lock run pi-infer "prefill A/B" -- ~/pi-infer/ab-prefill/prefill-ab.sh
 #
 # base = M9 blocks A and B (4125c31's engine), rows = de69472, attn = 77bd1bf.
+# dec = attn plus the decode attention split over the KV heads; its stages are
+# dsame, dtg, ddeep and dprof (STAGES="tests dsame dtg ddeep dprof" COOL=57000).
 # A run counts if its peak is below 75 C and no throttle bit is set. A
 # watchdog kills a run at 78.5 C, before the firmware's 80 C limit: a throttle
 # bit would stay set until the next reboot.
@@ -13,13 +15,14 @@ set -euo pipefail
 cd "$HOME/pi-infer/ab-prefill"
 STAGES=${STAGES:-"tests same pp tg prof deep"}
 ROUNDS=${ROUNDS:-6}
+COOL=${COOL:-60000}
 M=$HOME/pi-infer/models
-declare -A BIN=([base]=$HOME/pi-infer/m9/pinfer-musl [rows]=./pinfer-rows [attn]=./pinfer-attn [prof]=./pinfer-attn-prof)
+declare -A BIN=([base]=$HOME/pi-infer/m9/pinfer-musl [rows]=./pinfer-rows [attn]=./pinfer-attn [prof]=./pinfer-attn-prof [dec]=./pinfer-dec [decprof]=./pinfer-dec-prof)
 cpus=([1]=3 [2]=2,3 [3]=1,2,3 [4]=0-3)
 temp() { cat /sys/class/thermal/thermal_zone0/temp; }
 thr() { vcgencmd get_throttled | cut -d= -f2; }
 want() { [[ " $STAGES " == *" $1 "* ]]; }
-cool() { sleep 5; for _ in $(seq 60); do (($(temp) < 60000)) && return 0; sleep 3; done; echo "warning: still $(temp) mC"; }
+cool() { sleep 5; for _ in $(seq 60); do (($(temp) < COOL)) && return 0; sleep 3; done; echo "warning: still $(temp) mC"; }
 # run <stage> <round> <binary> <model> <threads> <bench arguments...>
 run() {
   local st=$1 r=$2 b=$3 m=$4 t=$5 pid x peak=0 killed=0 t0; shift 5
@@ -47,17 +50,20 @@ for m in "${MODELS[@]}"; do [[ -r $M/qwen3-$m.gguf ]] || { echo "no $m"; exit 2;
 if want tests; then
   for k in kernels model; do ./test-pinfer-$k --quiet 2>&1 | tail -3; done
 fi
-if want same; then
+# same <binary>: its outputs against base's, for every model
+same() {
   for m in "${MODELS[@]}"; do
-    for b in base attn; do
+    for b in base $1; do
       rm -rf "dump-$b"
       "${BIN[$b]}" dump --numerics quant --prompts prompts.json --out "dump-$b" "$M/qwen3-$m.gguf" >/dev/null
       (cd "dump-$b" && find . -type f -name '*.npy' | sort | xargs sha256sum >"../$b.sums")
     done
-    cmp base.sums attn.sums && echo "SAME $m $(wc -l <attn.sums) files, $(du -sm dump-attn | cut -f1) MB" || echo "DIFFERENT $m"
+    cmp base.sums $1.sums && echo "SAME $m $(wc -l <$1.sums) files, $(du -sm dump-$1 | cut -f1) MB" || echo "DIFFERENT $m"
   done
-  rm -rf dump-base dump-attn
-fi
+  rm -rf dump-base dump-$1
+}
+if want same; then same attn; fi
+if want dsame; then same dec; fi
 if want pp; then
   order=("base rows attn" "attn base rows" "rows attn base" "attn rows base" "base attn rows" "rows base attn")
   for r in $(seq "$ROUNDS"); do
@@ -79,4 +85,18 @@ if want deep; then
   for b in base attn; do for m in 1.7b-q4_0 1.7b-q8_0; do run deep 1 $b "$m" 4 -p 2048 -n 0 --no-warmup; done; done
   run deepprof 1 prof 1.7b-q4_0 3 -p 0 -n 12 -d 2048 --prof --no-warmup
 fi
+if want dtg; then
+  for r in 1 2 3; do
+    ((r % 2)) && o="attn dec" || o="dec attn"
+    for t in 2 3; do for b in $o; do run dtg "$r" $b 1.7b-q4_0 $t -p 0 -n 48; done; done
+  done
+fi
+if want ddeep; then
+  for r in 1 2 3; do
+    ((r % 2)) && o="attn dec" || o="dec attn"
+    for m in "${MODELS[@]}"; do for b in $o; do run ddeep "$r" $b "$m" 3 -p 0 -n 24 -d 2048 --no-warmup; done; done
+    ((r < 3)) && for b in $o; do run ddeep "$r" $b 1.7b-q4_0 2 -p 0 -n 24 -d 2048 --no-warmup; done
+  done
+fi
+if want dprof; then run dprof 1 decprof 1.7b-q4_0 3 -p 0 -n 48 -d 2048 --prof --no-warmup; fi
 echo "ALL DONE $(date -Is) $(temp) mC throttled=$(thr)"
