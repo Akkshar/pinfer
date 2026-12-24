@@ -44,7 +44,7 @@ To produce one token, the engine reads every weight once. For the 1.7B model in 
 
 That makes the ceiling easy to calculate: read bandwidth divided by bytes per token. pinfer reaches [M9: % of ceiling, 1.7B Q4_0 tg128] of it and llama.cpp reaches [M9: same, llama.cpp].
 
-It also means that more cores stop helping early. The 1.7B model in 4-bit form is fastest on two threads in both engines, and adding a third and fourth makes both slower. In 8-bit form one thread is about as good as any number. (check)
+It also means that more cores stop helping early. The 1.7B model in 4-bit form is fastest on two threads in both engines, and adding a third and fourth makes both slower. In 8-bit form one thread is already enough for both, and more threads only make them slower. (check)
 
 ![Tokens per second against threads, for the prompt and for generation](fig-threads.svg)
 
