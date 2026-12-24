@@ -530,3 +530,40 @@ ratio does not depend on which tables are printed before it.
   `docs/RESULTS.md`, `docs/ROOFLINE.md` and the figure from `data/raw/` alone.
   `claims.toml` lists every measured number in the README's prose. The `claims`
   CI job recomputes all of it and fails on any difference.
+
+## 10. M9 again on a faster build: campaign v2 (draft, 2026-12-24)
+
+Written before any v2 data. The user decided on 2026-12-24 to fix pinfer's
+single-threaded attention during generation first, and then to repeat all of M9 on
+that build. Everything in §9 applies unless it is changed here.
+
+- **Why.** A and B were measured on a build whose generated tokens ran attention
+  on one thread. They stay in the repository as the "before" numbers. v1 and v2
+  are different days and builds, so no ratio is ever taken between them.
+- **Blocks.** All specs are drafts until the build is final and its pilots are
+  clean. Every block has its own ceilings.
+
+  | Block | Spec | Cells | Runs | Estimate |
+  |---|---|---|---|---|
+  | A | `results-v2a.toml` | 1.7B, pp512 + tg128, T = 1–4 | 240 | 5 h |
+  | B | `results-v2b.toml` | 0.6B, pp512 + tg128, T = 1–4 | 240 | 2.3 h |
+  | C | `results-v2c-d2048.toml` | 1.7B, tg128@d2048, T = 1–3 | 180 | 7.8–8.5 h |
+  | D | `results-v2d-d2048.toml` | 0.6B, tg128@d2048, T = 1–3 | 180 | 5–5.5 h |
+
+  A and B are v1's real times. C and D are computed from v1's speeds and the
+  T = 3 runs of `pilot-m9-d2048`; the times at T = 1 and 2 are not measured.
+- **No T = 4 at depth 2048.** This was decided after `pilot-m9-d2048`, in which
+  pinfer broke the 75 °C gate in all six attempts at T = 4. An exploratory run of
+  a build with a faster prefill still reached 78–79 °C. The report says "too hot
+  at T = 4" for pinfer. It also says that llama.cpp's own T = 4 runs passed the
+  pilot and were faster than its T = 3 runs for Q4_0 (one run each), so "best T"
+  at depth 2048 means the best of T = 1–3 and favours pinfer. PLAN.md's D4 as
+  first written (T = 1–4 everywhere) is therefore not met by v2.
+- **Pilots.** `pilot-v2` (1.7B, T = 4, pp512 + tg128) decides on A and B, and
+  `pilot-v2-d2048` (1.7B, T = 3) on C and D. Each has three rounds, 18 runs,
+  because the margins are thin: v1's hottest run in A reached 73.25 °C, and at
+  depth 2048 T = 3 peaked at 73.8 °C. The rule is §9's: one heat, throttle or
+  clock reason and the blocks don't start.
+- **Cool start.** Unchanged: a run starts at 55 °C or less, after at most ten
+  minutes of waiting. All 240 runs of v1's block A passed with it.
+- **Binaries** go to `~/pi-infer/m9v2`; v1's stay in `~/pi-infer/m9`.

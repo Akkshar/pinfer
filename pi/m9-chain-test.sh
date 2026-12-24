@@ -12,19 +12,19 @@ scenario() {
   local name=$1 thr=$2 mins=$3 want=$4 text=$5
   shift 5
   local H=$T/$name
-  mkdir -p "$H/bin" "$H/pi-infer/"{bin,m9,logs,runs,campaigns}
-  cp "$here/m9-chain.sh" "$here/pi-lock" "$H/pi-infer/m9/"
+  mkdir -p "$H/bin" "$H/pi-infer/"{bin,m9v2,logs,runs,campaigns}
+  cp "$here/m9-chain.sh" "$here/pi-lock" "$H/pi-infer/m9v2/"
   cp "$here/pi-lock" "$H/pi-infer/bin/"
-  echo deadbeef >"$H/pi-infer/m9/COMMIT"
+  echo deadbeef >"$H/pi-infer/m9v2/COMMIT"
   touch "$H/fan"
   echo ondemand >"$H/gov"
   # The word becomes 0xe0000 once a stand-in run has set $HOME/hot.
   printf '#!/bin/sh\n[ -e "$HOME/hot" ] && echo throttled=0xe0000 || echo throttled=%s\n' "$thr" >"$H/bin/vcgencmd"
   printf '#!/bin/sh\necho benchmode: off\n' >"$H/bin/sudo"
   printf '#!/bin/sh\necho 6.12.105-lab+\n' >"$H/bin/uname"
-  printf '#!/bin/sh\necho "extras:$STAGES" >>"$HOME/order"\nexit ${EXTRAS_RC:-0}\n' >"$H/pi-infer/m9/m9-extras.sh"
+  printf '#!/bin/sh\necho "extras:$STAGES" >>"$HOME/order"\nexit ${EXTRAS_RC:-0}\n' >"$H/pi-infer/m9v2/m9-extras.sh"
   # The fake runner: a block completes in its second session unless told otherwise.
-  cat >"$H/pi-infer/m9/pinfer-lab" <<'R'
+  cat >"$H/pi-infer/m9v2/pinfer-lab" <<'R'
 #!/usr/bin/env bash
 n=$(basename "$3" .toml)
 echo "$n" >>"$HOME/order"
@@ -33,7 +33,7 @@ d=$HOME/pi-infer/runs/$n; mkdir -p "$d"
 rec() { echo "{\"verdict\":{\"flags\":[],\"reasons\":[$1],\"valid\":$2},\"warmup\":false}" >>"$d/runs.jsonl"; }
 k=$(grep -c "^$n$" "$HOME/order")
 case $n in
-  pilot-m9)
+  pilot-v2)
     # LATE: done 2 s after the planned end. HANG: never done, ends only when told to.
     [[ -n ${LATE:-} ]] && while (($(date +%s) < WANT_STOP_BY / 1000 + 2)); do sleep 0.2; done
     if [[ -n ${HANG:-} ]]; then
@@ -43,7 +43,7 @@ case $n in
     [[ -n ${PILOT_REASON:-} ]] && rec "\"$PILOT_REASON\"" false
     rec "" true
     echo "$n s01: ended (complete); this session 12 valid / 0 invalid; campaign 12/12 valid, complete" ;;
-  results-v1*)
+  results-v2*)
     [[ -n ${FAIL_A:-} ]] && { echo "$n s01: error (disk full); this session 3 valid / 0 invalid; campaign 3/240 valid"; exit 1; }
     for _ in 1 2 3 4 5; do rec "" true; done
     [[ -n ${BAD_RESULTS:-} ]] && rec '"busy_cpus:0.9"' false
@@ -55,7 +55,7 @@ case $n in
   *) echo "$n s01: ended (complete); this session 12 valid / 0 invalid; campaign 12/12 valid, complete" ;;
 esac
 R
-  chmod +x "$H"/bin/* "$H"/pi-infer/{bin,m9}/*
+  chmod +x "$H"/bin/* "$H"/pi-infer/{bin,m9v2}/*
   : >"$H/order"
   begun() { # <campaign> <valid runs>
     mkdir -p "$H/pi-infer/runs/$1"
@@ -68,11 +68,11 @@ R
     [[ $v == FIRST=* ]] && first=${v#*=}
     [[ $v == BEGUN=* ]] && begun "${v#*=}" 1
     # A pilot from an earlier slot: how many valid runs, and one invalid run's reason.
-    [[ $v == PILOT_DONE=* ]] && begun pilot-m9 "${v#*=}"
+    [[ $v == PILOT_DONE=* ]] && begun pilot-v2 "${v#*=}"
     [[ $v == GOVERNOR=* ]] && echo "${v#*=}" >"$H/gov"
-    [[ $v == DEEP_DONE=* ]] && begun pilot-m9-d2048 "${v#*=}"
-    [[ $v == DEEP_WAS=* ]] && echo "{\"verdict\":{\"reasons\":[\"${v#*=}\"],\"valid\":false},\"warmup\":false}" >>"$H/pi-infer/runs/pilot-m9-d2048/runs.jsonl"
-    [[ $v == PILOT_WAS=* ]] && echo "{\"verdict\":{\"reasons\":[\"${v#*=}\"],\"valid\":false},\"warmup\":false}" >>"$H/pi-infer/runs/pilot-m9/runs.jsonl"
+    [[ $v == DEEP_DONE=* ]] && begun pilot-v2-d2048 "${v#*=}"
+    [[ $v == DEEP_WAS=* ]] && echo "{\"verdict\":{\"reasons\":[\"${v#*=}\"],\"valid\":false},\"warmup\":false}" >>"$H/pi-infer/runs/pilot-v2-d2048/runs.jsonl"
+    [[ $v == PILOT_WAS=* ]] && echo "{\"verdict\":{\"reasons\":[\"${v#*=}\"],\"valid\":false},\"warmup\":false}" >>"$H/pi-infer/runs/pilot-v2/runs.jsonl"
   done
   # chain <start in s> <latest in s> <lock poll s>: runs it in place of this shell.
   chain() {
@@ -81,9 +81,9 @@ R
     read -r up _ </proc/uptime
     up=$((${up%.*} * 1000 + 10#${up#*.} * 10))
     exec env HOME="$H" PATH="$H/bin:$PATH" FAN="$H/fan" GOV="$H/gov" LOCK_POLL_S="$3" WANT_STOP_BY="$(((s + secs - 240) * 1000))" "${@:4}" \
-      bash "$H/pi-infer/m9/m9-chain.sh" "$((s + $1))" "$((s + $2))" "$((s + secs))" "$ms" "$up" \
-      pilot-m9:g-pilot-m9:b results-v1a:g-results-v1a:b results-v1b:g-results-v1b:b pilot-m9-d2048:g-pilot-m9-d2048:b \
-      results-v1c-d2048:g-results-v1c-d2048:b results-v1d-d2048:g-results-v1d-d2048:b
+      bash "$H/pi-infer/m9v2/m9-chain.sh" "$((s + $1))" "$((s + $2))" "$((s + secs))" "$ms" "$up" \
+      pilot-v2:g-pilot-v2:b results-v2a:g-results-v2a:b results-v2b:g-results-v2b:b pilot-v2-d2048:g-pilot-v2-d2048:b \
+      results-v2c-d2048:g-results-v2c-d2048:b results-v2d-d2048:g-results-v2d-d2048:b
   }
   # FIRST: an earlier chain waits for its start or for the lock; it is alive, or
   # it was killed and only its sleep is left.
@@ -108,51 +108,51 @@ R
   fi
 }
 
-all="pilot-m9 results-v1a results-v1a results-v1b results-v1b extras:prof extras:load"
+all="pilot-v2 results-v2a results-v2a results-v2b results-v2b extras:prof extras:load"
 mkdir -p "$T/held" "$T/out"
 echo "project-b now test" >"$T/held/pi-lock"
 # Each scenario has its own HOME, so they run at the same time.
 n=0
 go() { n=$((n + 1)); scenario "$@" >"$T/out/$n" & }
 go clean 0x0 400 "$all" "chain end"
-go with-d2048 0x0 400 "pilot-m9 results-v1a results-v1a results-v1b results-v1b extras:prof extras:load pilot-m9-d2048" "postpones blocks C and D only" STAGES="d2048 extras b a pilot"
+go with-d2048 0x0 400 "pilot-v2 results-v2a results-v2a results-v2b results-v2b extras:prof extras:load pilot-v2-d2048" "postpones blocks C and D only" STAGES="d2048 extras b a pilot"
 go sticky 0xe0000 400 "" "GIVE UP: throttled=0xe0000"
 go wrong-governor 0x0 400 "" "GIVE UP: governor performance, want ondemand" GOVERNOR=performance
-go hot-pilot 0x0 400 "pilot-m9" "no block was started" PILOT_REASON=temp_max:75.2
+go hot-pilot 0x0 400 "pilot-v2" "no block was started" PILOT_REASON=temp_max:75.2
 go busy-pilot 0x0 400 "$all" "chain end" PILOT_REASON=busy_cpus:0.7
-go too-many-invalid 0x0 400 "pilot-m9 results-v1a" "more than 10 %" BAD_RESULTS=1
-go late-start 0x0 200 "pilot-m9 results-v1b results-v1b extras:prof extras:load" "SKIP results-v1a"
-go no-time-for-b 0x0 100 "pilot-m9 extras:prof extras:load" "SKIP results-v1b"
-go short-slot 0x0 24 "pilot-m9" "SKIP extras load"
-go night-b 0x0 170 "results-v1b results-v1b" "chain end" STAGES=b PILOT_DONE=12
-go resume-b 0x0 60 "results-v1b results-v1b" "chain end" STAGES=b BEGUN=results-v1b PILOT_DONE=12
-go failed 0x0 400 "pilot-m9 results-v1a" "STOP: results-v1a failed" FAIL_A=1
-go killed 0x0 400 "pilot-m9 results-v1a" "ended by a signal" SIGNAL=1
-go throttled-midway 0x0 400 "pilot-m9 results-v1a" "STOP: throttled=0xe0000 before results-v1a" STICKY=1
+go too-many-invalid 0x0 400 "pilot-v2 results-v2a" "more than 10 %" BAD_RESULTS=1
+go late-start 0x0 200 "pilot-v2 results-v2b results-v2b extras:prof extras:load" "SKIP results-v2a"
+go no-time-for-b 0x0 100 "pilot-v2 extras:prof extras:load" "SKIP results-v2b"
+go short-slot 0x0 24 "pilot-v2" "SKIP extras load"
+go night-b 0x0 170 "results-v2b results-v2b" "chain end" STAGES=b PILOT_DONE=18
+go resume-b 0x0 60 "results-v2b results-v2b" "chain end" STAGES=b BEGUN=results-v2b PILOT_DONE=18
+go failed 0x0 400 "pilot-v2 results-v2a" "STOP: results-v2a failed" FAIL_A=1
+go killed 0x0 400 "pilot-v2 results-v2a" "ended by a signal" SIGNAL=1
+go throttled-midway 0x0 400 "pilot-v2 results-v2a" "STOP: throttled=0xe0000 before results-v2a" STICKY=1
 go extras-killed 0x0 400 "extras:prof" "extras prof was ended by a signal" STAGES="extras d2048" EXTRAS_RC=143
 # Refused at once, with the start still an hour away (START).
-go second-pilot 0x0 400 "" "pilot-m9 is already complete" PILOT_DONE=12 START=3600
-go b-after-hot-pilot 0x0 400 "" "pilot-m9 has 1 runs with a heat" STAGES=b PILOT_DONE=12 PILOT_WAS=temp_max:75.2 START=3600
-go b-without-pilot 0x0 400 "" "0 of 12 valid runs" STAGES=b START=3600
+go second-pilot 0x0 400 "" "pilot-v2 is already complete" PILOT_DONE=18 START=3600
+go b-after-hot-pilot 0x0 400 "" "pilot-v2 has 1 runs with a heat" STAGES=b PILOT_DONE=18 PILOT_WAS=temp_max:75.2 START=3600
+go b-without-pilot 0x0 400 "" "0 of 18 valid runs" STAGES=b START=3600
 go pilot-cut-short 0x0 400 "$all" "chain end" PILOT_DONE=5
-go out-of-time 0x0 60 "results-v1a extras:prof extras:load" "chain end" STAGES="a extras" BEGUN=results-v1a NO_TIME=1 PILOT_DONE=12
+go out-of-time 0x0 60 "results-v2a extras:prof extras:load" "chain end" STAGES="a extras" BEGUN=results-v2a NO_TIME=1 PILOT_DONE=18
 # Blocks C and D: only after their own clean pilot, and only if the slot holds them.
-go deep-d 0x0 310 "results-v1d-d2048 results-v1d-d2048" "chain end" STAGES=d DEEP_DONE=12
-go deep-both 0x0 1000 "results-v1d-d2048 results-v1d-d2048 results-v1c-d2048 results-v1c-d2048" "chain end" STAGES="c d" DEEP_DONE=12
-go deep-c-short-slot 0x0 480 "" "SKIP results-v1c-d2048: " STAGES=c DEEP_DONE=12
-go deep-c-need-set 0x0 480 "results-v1c-d2048 results-v1c-d2048" "chain end" STAGES=c DEEP_DONE=12 NEED_C=470
-go deep-without-pilot 0x0 1000 "" "pilot-m9-d2048 has 0 of 12 valid runs" STAGES=d PILOT_DONE=12 START=3600
-go deep-pilot-cut-short 0x0 1000 "" "pilot-m9-d2048 has 5 of 12 valid runs" STAGES=c DEEP_DONE=5 START=3600
-go deep-hot-pilot 0x0 1000 "" "pilot-m9-d2048 has 1 runs with a heat" STAGES="c d" DEEP_DONE=12 DEEP_WAS=temp_max:75.2 START=3600
-go deep-same-chain 0x0 1000 "" "pilot-m9-d2048 has 0 of 12 valid runs" STAGES="d2048 d" START=3600
-go second-deep-pilot 0x0 400 "" "pilot-m9-d2048 is already complete" STAGES=d2048 DEEP_DONE=12 START=3600
+go deep-d 0x0 350 "results-v2d-d2048 results-v2d-d2048" "chain end" STAGES=d DEEP_DONE=18
+go deep-both 0x0 1000 "results-v2d-d2048 results-v2d-d2048 results-v2c-d2048 results-v2c-d2048" "chain end" STAGES="c d" DEEP_DONE=18
+go deep-c-short-slot 0x0 480 "" "SKIP results-v2c-d2048: " STAGES=c DEEP_DONE=18
+go deep-c-need-set 0x0 480 "results-v2c-d2048 results-v2c-d2048" "chain end" STAGES=c DEEP_DONE=18 NEED_C=470
+go deep-without-pilot 0x0 1000 "" "pilot-v2-d2048 has 0 of 18 valid runs" STAGES=d PILOT_DONE=18 START=3600
+go deep-pilot-cut-short 0x0 1000 "" "pilot-v2-d2048 has 5 of 18 valid runs" STAGES=c DEEP_DONE=5 START=3600
+go deep-hot-pilot 0x0 1000 "" "pilot-v2-d2048 has 1 runs with a heat" STAGES="c d" DEEP_DONE=18 DEEP_WAS=temp_max:75.2 START=3600
+go deep-same-chain 0x0 1000 "" "pilot-v2-d2048 has 0 of 18 valid runs" STAGES="d2048 d" START=3600
+go second-deep-pilot 0x0 400 "" "pilot-v2-d2048 is already complete" STAGES=d2048 DEEP_DONE=18 START=3600
 # The runner plans to be done 4 min before it is killed (WANT_STOP_BY).
-go late-finish 0x0 0 "pilot-m9" "chain end" STAGES=pilot SECS=248 LATE=1
-go killed-at-stop 0x0 0 "pilot-m9" "rc=124" STAGES=pilot SECS=30 HANG=1
+go late-finish 0x0 0 "pilot-v2" "chain end" STAGES=pilot SECS=248 LATE=1
+go killed-at-stop 0x0 0 "pilot-v2" "rc=124" STAGES=pilot SECS=30 HANG=1
 if command -v flock >/dev/null; then
   go second-chain 0x0 400 "" "GIVE UP: another chain" FIRST=alive
-  go orphan-start-sleep 0x0 400 "results-v1b results-v1b" "chain end" STAGES=b FIRST=start-killed PILOT_DONE=12
-  go orphan-lock-sleep 0x0 400 "results-v1b results-v1b" "chain end" STAGES=b FIRST=lock-killed PILOT_DONE=12
+  go orphan-start-sleep 0x0 400 "results-v2b results-v2b" "chain end" STAGES=b FIRST=start-killed PILOT_DONE=18
+  go orphan-lock-sleep 0x0 400 "results-v2b results-v2b" "chain end" STAGES=b FIRST=lock-killed PILOT_DONE=18
 else
   echo "no flock here: the three one-chain scenarios are left out"
 fi

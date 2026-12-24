@@ -1,4 +1,4 @@
-# DRAFT, NOT FROZEN. Results campaign v1, block D: Qwen3-0.6B, tg128 from a cache already
+# DRAFT, NOT FROZEN, NEVER RUN: replaced by campaign v2 (METHOD.md §10). Results campaign v1, block D: Qwen3-0.6B, tg128 from a cache already
 # holding 2048 tokens, the last part of PLAN.md's D4 matrix (METHOD.md §9). It is
 # frozen only after pilot-m9-d2048 has shown the time and the temperature of
 # these runs. Don't run it before this header says FROZEN.

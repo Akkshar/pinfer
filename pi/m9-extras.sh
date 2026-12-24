@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# On the Pi (METHOD.md §9), under the pi-lock: M9's measurements that are not
+# On the Pi (METHOD.md §9, §10), under the pi-lock: M9's measurements that are not
 # campaign cells.
 #
-#   STAGES="tests prof load" pi-lock run pi-infer "M9 extras" -- ~/pi-infer/m9/m9-extras.sh
+#   STAGES="tests prof load" pi-lock run pi-infer "M9 extras" -- ~/pi-infer/m9v2/m9-extras.sh
 #
 #   tests  the unit-test binaries on the A76, NEON and forced scalar.
 #   prof   per-op profile of pp512 and tg128 with the `prof` build (timers on;
@@ -13,7 +13,7 @@
 #          which needs no root; m9-cached.py records how much was still cached).
 # Every timed line is bracketed by temperature and throttle readings.
 set -euo pipefail
-cd "$HOME/pi-infer/m9"
+cd "$HOME/pi-infer/m9v2"
 STAGES=${STAGES:-"tests prof load"}
 MODELS=$HOME/pi-infer/models
 LD=$HOME/pi-infer/llama.cpp/build-default/bin/llama-bench
