@@ -14,7 +14,8 @@ computed from `data/raw/`; no derived file is read. Written:
 Optional keys of [report]: `version` (the campaign's name in the text, v1 if
 absent); `threads`, the planned thread counts of a test that was not planned at
 all four, and `not_planned`, why; `before`, the campaigns of an older pinfer
-build that docs/RESULTS.md compares the new ones with.
+build, whose speeds docs/RESULTS.md shows beside the new ones, without a ratio
+(METHOD.md §10).
 
 `facts()` gives every number under a name; claims.py checks the prose with it.
 """
@@ -191,24 +192,6 @@ def ratio(d: Data, a: tuple[str, int], b: tuple[str, int], model: str, test: str
     return {"ratio": r, "lo": lo, "hi": hi, "words": claim_words(r, lo, hi, a[0]), "a": a, "b": b}
 
 
-def changes(d: Data) -> dict:
-    """New / old speed of every cell both builds have, by (engine, model, test, T).
-
-    llama.cpp's binaries are the same in both, so its ratios show how much the days differ.
-    """
-    out = {}
-    for m in MODELS if d.before else ():
-        for test in TESTS:
-            for t in THREADS:
-                for e in (PINFER, *LLAMA):
-                    x, y = ts(d, e, m, test, t), ts(d.before, e, m, test, t)
-                    if x and y:
-                        rng = np.random.default_rng([SEED, zlib.crc32(f"before{(e, m, test, t)}".encode())])
-                        lo, hi = boot_ratio(x, y, rng)
-                        out[(e, m, test, t)] = {"ratio": med(x) / med(y), "lo": lo, "hi": hi, "new": med(x), "old": med(y)}
-    return out
-
-
 def ceiling_pct(d: Data, engine: str, model: str, test: str, t: int) -> float | None:
     """Decode: streamed weight bytes against membw read at T. Prefill: matrix ops against the SDOT peak at T.
     Both ceilings are those of the cell's own campaign."""
@@ -296,8 +279,6 @@ def facts(d: Data) -> dict[str, float | str]:
         f |= {"rss_ratio/min": min(rss), "rss_ratio/max": max(rss)}
     for c, x in d.ceil.items():
         f |= {f"membw_read/{c}/T{t}": v for t, v in x.membw.items()} | {f"sdot/{c}/T{t}": v for t, v in x.sdot.items()}
-    for (e, m, test, t), r in changes(d).items():
-        f[f"change/{e}/{m}/{test}/T{t}"] = r["ratio"]
     v = validity(d)
     f |= {"attempts": v["attempts"], "invalid_pct": 100 * v["invalid"], "max_temp_c": v["max_temp"]}
     return f
@@ -425,19 +406,19 @@ def results_md(d: Data) -> str:
             if (m, test) in cmp:
                 b = cmp[(m, test)]["best"]
                 L += [f"Each at its best T: {b['a'][0]} T={b['a'][1]} / {b['b'][0]} T={b['b'][1]} = {r_cell(b)}, {b['words']}.", ""]
-    if ch := changes(d):
+    if d.before:
         names = ", ".join(f"`{m['campaign']}`" for m in d.before.manifests)
-        L += ["## Change from the older pinfer build", "", f"Speed now / speed in {names}, at the same thread count: ratio of medians "
-              "with a bootstrap 95 % CI. Only pinfer changed. The llama.cpp columns compare the same binaries on two days, so "
-              "they show how much the days differ, which the pinfer column's CI does not include.", "",
-              "| Model | Test | T | pinfer before, tok/s | pinfer now, tok/s | pinfer now / before | llama.cpp (OpenMP) | llama.cpp (pthread) |",
-              "|" + "---|" * 8]
+        L += ["## Before the last pinfer change", "", f"Median tok/s, {names} (an older pinfer build) → this campaign. The two ran on "
+              "different days, so no ratio is taken between them (METHOD.md §10). llama.cpp's binaries did not change: the "
+              "difference in its columns is a difference between the days.", "",
+              "| Model | Test | T | pinfer | llama.cpp (OpenMP) | llama.cpp (pthread) |", "|" + "---|" * 6]
         for m in MODELS:
             for test in TESTS:
                 for t in THREADS:
-                    if p := ch.get((PINFER, m, test, t)):
-                        L.append(f"| {' '.join(name(m))} | {test} | {t} | {p['old']:.2f} | {p['new']:.2f} | "
-                                 + " | ".join(r_cell(ch.get((e, m, test, t))) for e in (PINFER, *LLAMA)) + " |")
+                    cols = [(ts(d.before, e, m, test, t), ts(d, e, m, test, t)) for e in (PINFER, *LLAMA)]
+                    if all(cols[0]):
+                        L.append(f"| {' '.join(name(m))} | {test} | {t} | "
+                                 + " | ".join(f"{med(a):.2f} → {med(b):.2f}" if a and b else "–" for a, b in cols) + " |")
         L.append("")
     if d.loads:
         L += ["## Load time", "", "Process start to the end of a one-token prompt, T=4, no warm-up; median ms (n). Cold: the file's "

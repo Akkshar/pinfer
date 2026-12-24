@@ -173,23 +173,22 @@ def test_a_plan_without_a_reason_or_with_a_wrong_name_is_refused(tmp_path, more)
         report.gather(tmp_path)
 
 
-def test_the_change_from_an_older_build(tmp_path):
+def test_an_older_build_is_shown_beside_the_new_one_without_a_ratio(tmp_path):
     old = full({"pp512": 20.0, "tg128": 3.0})
     del old[("pinfer", "qwen3-0.6b-q8_0", 1)]
     campaign(tmp_path, "old", old)
     new = full({"pp512": 20.0, "tg128": 3.0, "tg128@d2048": 2.0})
     campaign(tmp_path, "new", {k: {t: s * (1.25 if k[0] == "pinfer" else 1) for t, s in v.items()} for k, v in new.items()})
     config(tmp_path, "new")
-    assert "older pinfer build" not in report.results_md(report.gather(tmp_path))
+    assert "last pinfer change" not in report.results_md(report.gather(tmp_path))
     config(tmp_path, "new", more='before = ["old"]\n')
     d = report.gather(tmp_path)
     f = report.facts(d)
-    assert f["change/pinfer/qwen3-1.7b-q4_0/pp512/T3"] == pytest.approx(1.25)
-    assert f["change/llama-default/qwen3-1.7b-q4_0/pp512/T3"] == 1.0
-    assert "change/pinfer/qwen3-0.6b-q8_0/pp512/T1" not in f and not any(k.startswith("change/") and "d2048" in k for k in f)
     assert f["tok_s/pinfer/qwen3-1.7b-q4_0/pp512/T4"] == pytest.approx(50.0)  # the old build is in no other number
-    section = report.results_md(d).split("## Change from the older pinfer build")[1]
-    assert section.count("| Qwen3-") == 4 * 2 * 4 - 2 and "| 1.250 [" in section
+    section = report.results_md(d).split("## Before the last pinfer change")[1]
+    assert section.count("| Qwen3-") == 4 * 2 * 4 - 2 and "d2048" not in section
+    assert "| Qwen3-1.7B Q4_0 | pp512 | 4 | 40.00 → 50.00 | 80.00 → 80.00 |" in section
+    assert "1.25" not in section  # METHOD.md §10: no ratio between two campaigns
 
 
 def test_too_many_invalid_attempts_or_a_pilot_is_not_a_result(tmp_path):
