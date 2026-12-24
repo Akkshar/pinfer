@@ -277,6 +277,12 @@ unsafe impl Send for AttnOut {}
 // SAFETY: as above.
 unsafe impl Sync for AttnOut {}
 
+// Threads used by this thread's last `attend_tiled` call.
+#[cfg(test)]
+thread_local! {
+    pub(crate) static LAST_ACTIVE: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
 /// Causal attention of the `t` query rows of a call (`q`: `[t][q_dim]`,
 /// `out`: `[t][q_dim]`) over the cached keys and values, in tiles of
 /// [`ATTN_ROWS`] query rows by one KV head, on up to `threads` threads.
@@ -304,6 +310,8 @@ pub(crate) fn attend_tiled<E: KvElem>(
     let n_kv = g.n_head / g.group;
     let items = n_kv * t.div_ceil(ATTN_ROWS);
     let active = threads.min(items).min(pool.threads()).max(1);
+    #[cfg(test)]
+    LAST_ACTIVE.set(active);
     let o = AttnOut(out.as_mut_ptr());
     // Items run row-block-major and are dealt out round-robin, so that every
     // thread gets early (short) and late (long) query rows.

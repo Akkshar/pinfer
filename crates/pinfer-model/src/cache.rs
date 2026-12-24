@@ -31,6 +31,7 @@ pub(crate) enum KvLayer<'a> {
 /// An element type the attention loop can read, one f32 row at a time.
 pub(crate) trait KvElem: Copy + Sync {
     /// `a · b`: `ops::dot` of `a` with `b` as f32.
+    #[cfg(test)]
     fn dot(a: &[f32], b: &[Self]) -> f32;
 
     /// `out[i] += w * v[i]`.
@@ -42,6 +43,7 @@ pub(crate) trait KvElem: Copy + Sync {
 
 impl KvElem for f32 {
     #[inline]
+    #[cfg(test)]
     fn dot(a: &[f32], b: &[f32]) -> f32 {
         crate::ops::dot(a, b)
     }
@@ -61,6 +63,7 @@ impl KvElem for f32 {
 
 impl KvElem for u16 {
     #[inline]
+    #[cfg(test)]
     fn dot(a: &[f32], b: &[u16]) -> f32 {
         pinfer_kernels::attn::dot_f16(a, b)
     }

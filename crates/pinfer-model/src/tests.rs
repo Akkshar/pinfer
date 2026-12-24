@@ -978,6 +978,27 @@ fn decode_path_equals_the_general_pass_for_every_fusion_subset() {
     }
 }
 
+/// A generated token's attention is split over the KV heads, so it runs on
+/// more than one thread. (It was once handed to the pool as a single chunk.)
+#[test]
+fn generation_attention_uses_the_threads() {
+    use crate::prefill::LAST_ACTIVE;
+    let mut m = quant_model(&Tiny::qwen3(), 23, GgmlType::Q8_0);
+    m.repack_with(Fusions::ALL).unwrap();
+    assert!(m.decode_fast());
+    m.par_min_macs = 0;
+    let n_kv = m.cfg.n_kv_head;
+    assert!(n_kv > 1);
+    for threads in [1, 2, 4] {
+        m.set_threads(threads);
+        let mut c = m.new_cache(16);
+        m.forward(&mut c, &PROMPT, LogitsAt::None, None).unwrap();
+        LAST_ACTIVE.set(0);
+        m.forward(&mut c, &[9], LogitsAt::Last, None).unwrap();
+        assert_eq!(LAST_ACTIVE.get(), threads.min(n_kv));
+    }
+}
+
 /// `forward_topk`, streaming or not, equals the top-k of the logits.
 #[test]
 fn forward_topk_equals_top_k_of_the_logits() {
@@ -1203,7 +1224,6 @@ fn tiled_attention_equals_attend_bit_for_bit() {
             q_dim,
             kv_dim,
             scale: 0.2,
-            n_keys_max,
         };
         let mut want32 = vec![0f32; t * q_dim];
         attend(&g, &k, &v, &q, 0, &mut want32);

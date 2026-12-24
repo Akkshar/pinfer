@@ -15,9 +15,9 @@ use pinfer_kernels::quant::{QK, quantize_row_q8_0, vec_dot_q4_0_q8_0, vec_dot_q8
 use pinfer_kernels::{q4x4, q8x4};
 use pinfer_pool::Pool;
 
-use crate::cache::{KvCache, KvElem, KvLayer};
+use crate::cache::{KvCache, KvLayer};
 use crate::error::{Error, Result};
-use crate::ops::{RopeTable, dot, rmsnorm, rmsnorm_inplace, rope, silu, softmax};
+use crate::ops::{RopeTable, dot, rmsnorm, rmsnorm_inplace, rope, silu};
 use crate::packed::{Kind, Packed, ROWS};
 use crate::prefill::attend_tiled;
 use crate::prof::Op;
@@ -161,7 +161,6 @@ impl Model {
                 q_dim,
                 kv_dim,
                 scale,
-                n_keys_max,
             };
             let threads = self.attn_threads(t, n_keys_max, self.threads);
             // Tiled (M7): the same bits as `attend` per query row.
@@ -412,13 +411,16 @@ pub(crate) struct Attn {
     pub q_dim: usize,
     pub kv_dim: usize,
     pub scale: f32,
-    pub n_keys_max: usize,
 }
 
 /// Causal attention for the query rows `first ..` (as many as `part` has
 /// `[q_dim]`-chunks) over cached keys and values of element type `E`. The
 /// arithmetic is f32 and its order does not depend on `E`.
-pub(crate) fn attend<E: KvElem>(
+///
+/// The simple form of `attend_tiled`, which has to give the same bits; only
+/// the tests use it.
+#[cfg(test)]
+pub(crate) fn attend<E: crate::cache::KvElem>(
     g: &Attn,
     kc: &[E],
     vc: &[E],
@@ -427,7 +429,7 @@ pub(crate) fn attend<E: KvElem>(
     part: &mut [f32],
 ) {
     let (hd, q_dim, kv_dim) = (g.hd, g.q_dim, g.kv_dim);
-    let mut scores = vec![0f32; g.n_keys_max];
+    let mut scores = vec![0f32; g.pos0 + first + part.len() / q_dim];
     for (j, out) in part.chunks_exact_mut(q_dim).enumerate() {
         let ti = first + j;
         let n_keys = g.pos0 + ti + 1;
@@ -439,7 +441,7 @@ pub(crate) fn attend<E: KvElem>(
                 let at = p * kv_dim + kvh * hd;
                 *sp = E::dot(qh, &kc[at..at + hd]) * g.scale;
             }
-            softmax(s);
+            crate::ops::softmax(s);
             let o = &mut out[h * hd..(h + 1) * hd];
             o.fill(0.0);
             for (p, &w) in s.iter().enumerate() {
