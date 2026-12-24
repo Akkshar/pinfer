@@ -978,6 +978,27 @@ fn decode_path_equals_the_general_pass_for_every_fusion_subset() {
     }
 }
 
+/// A generated token's attention is split over the KV heads, so it runs on
+/// more than one thread. (It was once handed to the pool as a single chunk.)
+#[test]
+fn generation_attention_uses_the_threads() {
+    use crate::prefill::LAST_ACTIVE;
+    let mut m = quant_model(&Tiny::qwen3(), 23, GgmlType::Q8_0);
+    m.repack_with(Fusions::ALL).unwrap();
+    assert!(m.decode_fast());
+    m.par_min_macs = 0;
+    let n_kv = m.cfg.n_kv_head;
+    assert!(n_kv > 1);
+    for threads in [1, 2, 4] {
+        m.set_threads(threads);
+        let mut c = m.new_cache(16);
+        m.forward(&mut c, &PROMPT, LogitsAt::None, None).unwrap();
+        LAST_ACTIVE.set(0);
+        m.forward(&mut c, &[9], LogitsAt::Last, None).unwrap();
+        assert_eq!(LAST_ACTIVE.get(), threads.min(n_kv));
+    }
+}
+
 /// `forward_topk`, streaming or not, equals the top-k of the logits.
 #[test]
 fn forward_topk_equals_top_k_of_the_logits() {
@@ -1122,6 +1143,46 @@ fn prefill_gemm_equals_the_gemv_bit_for_bit() {
     }
 }
 
+/// The steps between the products (norms, RoPE, cache write, residuals,
+/// SiLU) split their rows over the threads: the same logits and the same
+/// cache for any thread count, both cache types, more threads than rows, and
+/// a second call that starts past position 0.
+#[test]
+fn row_steps_are_thread_independent_bit_for_bit() {
+    use crate::KvType;
+    let bits = |v: &[f32]| v.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
+    let long: Vec<u32> = (0..13).map(|i| (i * 7 + 3) % 50).collect();
+    for t in [Tiny::qwen3(), Tiny::llama()] {
+        let mut m = model(&t, 31, GgmlType::F32);
+        for kv in [KvType::F32, KvType::F16] {
+            let mut want = None;
+            for threads in [1, 2, 3, 4, 7] {
+                m.set_threads(threads);
+                m.par_min_macs = if threads == 1 { usize::MAX } else { 0 };
+                let mut c = m.new_cache_typed(32, kv);
+                let mut got = Vec::new();
+                for call in [&long[..], &long[..5], &long[..2]] {
+                    let out = m.forward(&mut c, call, LogitsAt::All, None).unwrap();
+                    got.push(bits(&out));
+                }
+                for li in 0..m.cfg.n_layers {
+                    match c.layer(li, c.len()) {
+                        crate::cache::KvLayer::F32(k, v) => got.extend([bits(k), bits(v)]),
+                        crate::cache::KvLayer::F16(k, v) => {
+                            got.extend([k, v].map(|x| x.iter().map(|&h| u32::from(h)).collect()));
+                        }
+                    }
+                }
+                assert_eq!(
+                    want.get_or_insert_with(|| got.clone()),
+                    &got,
+                    "{kv:?} T={threads}"
+                );
+            }
+        }
+    }
+}
+
 /// The tiled prefill attention is `attend` with the loops interchanged: the
 /// same bits for several row blocks, keys before the call, f32 and f16
 /// caches, and any thread count.
@@ -1130,43 +1191,55 @@ fn tiled_attention_equals_attend_bit_for_bit() {
     use crate::forward::{Attn, attend};
     use crate::prefill::attend_tiled;
     use half::f16;
-    let (n_head, group, hd, pos0, t) = (6, 3, 24, 5, 37);
-    let (q_dim, kv_dim) = (n_head * hd, n_head / group * hd);
-    let n_keys_max = pos0 + t;
-    let mut s = 0x9E37_79B9u32;
-    let mut val = || {
-        s ^= s << 13;
-        s ^= s >> 17;
-        s ^= s << 5;
-        (s % 2001) as f32 / 1000.0 - 1.0
-    };
-    let q: Vec<f32> = (0..t * q_dim).map(|_| val()).collect();
-    let k: Vec<f32> = (0..n_keys_max * kv_dim).map(|_| val()).collect();
-    let v: Vec<f32> = (0..n_keys_max * kv_dim).map(|_| val()).collect();
-    let k16: Vec<u16> = k.iter().map(|&x| f16::from_f32(x).to_bits()).collect();
-    let v16: Vec<u16> = v.iter().map(|&x| f16::from_f32(x).to_bits()).collect();
-    let g = Attn {
-        pos0,
-        n_head,
-        group,
-        hd,
-        q_dim,
-        kv_dim,
-        scale: 0.2,
-        n_keys_max,
-    };
-    let mut want32 = vec![0f32; t * q_dim];
-    attend(&g, &k, &v, &q, 0, &mut want32);
-    let mut want16 = vec![0f32; t * q_dim];
-    attend(&g, &k16, &v16, &q, 0, &mut want16);
-    for threads in [1, 2, 3, 4] {
-        let pool = pinfer_pool::Pool::new(threads, false);
-        let mut got = vec![f32::NAN; t * q_dim];
-        attend_tiled(&pool, threads, &g, &k, &v, &q, t, &mut got);
-        assert_eq!(got, want32, "f32 T={threads}");
-        let mut got = vec![f32::NAN; t * q_dim];
-        attend_tiled(&pool, threads, &g, &k16, &v16, &q, t, &mut got);
-        assert_eq!(got, want16, "f16 T={threads}");
+    // (heads, queries per KV head, head size, keys before the call, rows):
+    // whole and ragged tiles, key blocks and groups of four; head sizes with
+    // a tail.
+    for (n_head, group, hd, pos0, t) in [
+        (6, 3, 24, 5, 37),
+        (4, 2, 128, 0, 48),
+        (4, 2, 32, 30, 35),
+        (3, 1, 20, 17, 19),
+        (4, 4, 9, 0, 2),
+        (2, 2, 16, 15, 1),
+        // A generated token in Qwen3-1.7B's shape: 8 KV heads, 3/3/2 on 3 threads.
+        (16, 2, 128, 2048, 1),
+    ] {
+        let (q_dim, kv_dim) = (n_head * hd, n_head / group * hd);
+        let n_keys_max = pos0 + t;
+        let mut s = 0x9E37_79B9u32;
+        let mut val = || {
+            s ^= s << 13;
+            s ^= s >> 17;
+            s ^= s << 5;
+            (s % 2001) as f32 / 1000.0 - 1.0
+        };
+        let q: Vec<f32> = (0..t * q_dim).map(|_| val()).collect();
+        let k: Vec<f32> = (0..n_keys_max * kv_dim).map(|_| val()).collect();
+        let v: Vec<f32> = (0..n_keys_max * kv_dim).map(|_| val()).collect();
+        let k16: Vec<u16> = k.iter().map(|&x| f16::from_f32(x).to_bits()).collect();
+        let v16: Vec<u16> = v.iter().map(|&x| f16::from_f32(x).to_bits()).collect();
+        let g = Attn {
+            pos0,
+            n_head,
+            group,
+            hd,
+            q_dim,
+            kv_dim,
+            scale: 0.2,
+        };
+        let mut want32 = vec![0f32; t * q_dim];
+        attend(&g, &k, &v, &q, 0, &mut want32);
+        let mut want16 = vec![0f32; t * q_dim];
+        attend(&g, &k16, &v16, &q, 0, &mut want16);
+        for threads in [1, 2, 3, 4] {
+            let pool = pinfer_pool::Pool::new(threads, false);
+            let mut got = vec![f32::NAN; t * q_dim];
+            attend_tiled(&pool, threads, &g, &k, &v, &q, t, &mut got);
+            assert_eq!(got, want32, "f32 T={threads}");
+            let mut got = vec![f32::NAN; t * q_dim];
+            attend_tiled(&pool, threads, &g, &k16, &v16, &q, t, &mut got);
+            assert_eq!(got, want16, "f16 T={threads}");
+        }
     }
 }
 

@@ -14,10 +14,11 @@ use pinfer_kernels::quant::{QK, quantize_row_q8_0};
 
 use crate::cache::{KvCache, KvLayer};
 use crate::error::{Error, Result};
-use crate::forward::{Acts, Attn, LogitsAt, attend, dot4, matmul_acts};
+use crate::forward::{Acts, Attn, LogitsAt, dot4, matmul_acts};
 use crate::generate::push_top;
 use crate::ops::{RopeTable, rmsnorm, rmsnorm_inplace, rope, silu};
 use crate::packed::ROWS;
+use crate::prefill::attend_tiled;
 use crate::prof::Op;
 use crate::weights::{Layer, Mat, Model, Numerics};
 
@@ -190,22 +191,16 @@ impl Model {
                 q_dim,
                 kv_dim,
                 scale,
-                n_keys_max: n_keys,
             };
             let threads = self.attn_threads(1, n_keys, self.decode_threads());
             let q = &qkv[..q_dim];
+            // One query row: the tiles split it by KV head over the threads.
             match cache.layer(li, n_keys) {
                 KvLayer::F32(kc, vc) => {
-                    self.pool
-                        .par_chunks_mut(&mut attn, q_dim, threads, |first, part| {
-                            attend(&geom, kc, vc, q, first, part)
-                        })
+                    attend_tiled(&self.pool, threads, &geom, kc, vc, q, 1, &mut attn)
                 }
                 KvLayer::F16(kc, vc) => {
-                    self.pool
-                        .par_chunks_mut(&mut attn, q_dim, threads, |first, part| {
-                            attend(&geom, kc, vc, q, first, part)
-                        })
+                    attend_tiled(&self.pool, threads, &geom, kc, vc, q, 1, &mut attn)
                 }
             }
             self.prof.stop(

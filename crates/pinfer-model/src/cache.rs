@@ -2,6 +2,7 @@
 //! (llama.cpp's default `-ctk f16 -ctv f16`, PLAN.md §3.5).
 
 use half::f16;
+use pinfer_pool::Pool;
 
 use crate::config::ModelConfig;
 use crate::error::{Error, Result};
@@ -30,14 +31,19 @@ pub(crate) enum KvLayer<'a> {
 /// An element type the attention loop can read, one f32 row at a time.
 pub(crate) trait KvElem: Copy + Sync {
     /// `a · b`: `ops::dot` of `a` with `b` as f32.
+    #[cfg(test)]
     fn dot(a: &[f32], b: &[Self]) -> f32;
 
     /// `out[i] += w * v[i]`.
     fn axpy(out: &mut [f32], w: f32, v: &[Self]);
+
+    /// `out[i] = v[i]` as f32.
+    fn widen(out: &mut [f32], v: &[Self]);
 }
 
 impl KvElem for f32 {
     #[inline]
+    #[cfg(test)]
     fn dot(a: &[f32], b: &[f32]) -> f32 {
         crate::ops::dot(a, b)
     }
@@ -48,10 +54,16 @@ impl KvElem for f32 {
             *o += w * x;
         }
     }
+
+    #[inline]
+    fn widen(out: &mut [f32], v: &[f32]) {
+        out.copy_from_slice(v);
+    }
 }
 
 impl KvElem for u16 {
     #[inline]
+    #[cfg(test)]
     fn dot(a: &[f32], b: &[u16]) -> f32 {
         pinfer_kernels::attn::dot_f16(a, b)
     }
@@ -59,6 +71,11 @@ impl KvElem for u16 {
     #[inline]
     fn axpy(out: &mut [f32], w: f32, v: &[u16]) {
         pinfer_kernels::attn::axpy_f16(out, w, v)
+    }
+
+    #[inline]
+    fn widen(out: &mut [f32], v: &[u16]) {
+        pinfer_kernels::attn::widen_f16(out, v)
     }
 }
 
@@ -148,25 +165,49 @@ impl KvCache {
 
     /// Store the key and value rows (`kv_dim` floats each) of `layer` at `pos`.
     pub(crate) fn put(&mut self, layer: usize, pos: usize, k: &[f32], v: &[f32]) {
-        let r = pos * self.kv_dim..(pos + 1) * self.kv_dim;
+        debug_assert_eq!(k.len(), self.kv_dim);
+        self.put_head(layer, pos, 0, k, v);
+    }
+
+    /// Store consecutive key and value rows (`kv_dim` floats each) of `layer`
+    /// from position `pos` on, on up to `threads` threads of `pool`.
+    pub(crate) fn put_rows(
+        &mut self,
+        pool: &Pool,
+        threads: usize,
+        layer: usize,
+        pos: usize,
+        k: &[f32],
+        v: &[f32],
+    ) {
+        assert_eq!(k.len(), v.len(), "put_rows: length mismatch");
+        let n = self.kv_dim;
+        let r = pos * n..pos * n + k.len();
         match &mut self.store {
             Store::F32 { k: kc, v: vc } => {
-                kc[layer][r.clone()].copy_from_slice(k);
-                vc[layer][r].copy_from_slice(v);
+                let (kc, vc) = (&mut kc[layer][r.clone()], &mut vc[layer][r]);
+                pool.par_zip_chunks_mut(kc, n, vc, n, threads, |first, kp, vp| {
+                    let r = first * n..first * n + kp.len();
+                    kp.copy_from_slice(&k[r.clone()]);
+                    vp.copy_from_slice(&v[r]);
+                });
             }
             Store::F16 { k: kc, v: vc } => {
-                for (d, &s) in kc[layer][r.clone()].iter_mut().zip(k) {
-                    *d = f16::from_f32(s).to_bits();
-                }
-                for (d, &s) in vc[layer][r].iter_mut().zip(v) {
-                    *d = f16::from_f32(s).to_bits();
-                }
+                let (kc, vc) = (&mut kc[layer][r.clone()], &mut vc[layer][r]);
+                pool.par_zip_chunks_mut(kc, n, vc, n, threads, |first, kp, vp| {
+                    for (d, &s) in kp.iter_mut().zip(&k[first * n..]) {
+                        *d = f16::from_f32(s).to_bits();
+                    }
+                    for (d, &s) in vp.iter_mut().zip(&v[first * n..]) {
+                        *d = f16::from_f32(s).to_bits();
+                    }
+                });
             }
         }
     }
 
     /// Store `k.len()` key and value values of `layer` at `pos`, starting
-    /// `off` values into the row (one head, as [`KvCache::put`] converts).
+    /// `off` values into the row (one head, or the whole row).
     pub(crate) fn put_head(&mut self, layer: usize, pos: usize, off: usize, k: &[f32], v: &[f32]) {
         let at = pos * self.kv_dim + off;
         let r = at..at + k.len();
