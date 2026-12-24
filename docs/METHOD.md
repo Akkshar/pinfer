@@ -560,6 +560,9 @@ that build. Everything in §9 applies unless it is changed here.
   pilot and were faster than its T = 3 runs for Q4_0 (one run each), so "best T"
   at depth 2048 means the best of T = 1–3 and favours pinfer. PLAN.md's D4 as
   first written (T = 1–4 everywhere) is therefore not met by v2.
+  Correction (2026-12-24, before any d2048 data of v2; no rule changes): in that
+  pilot llama.cpp was faster at T = 4 than at T = 3 for Q8_0 too, by about 8–9 %,
+  against 12–13 % for Q4_0 (one run per build).
 - **Pilots.** `pilot-v2` (1.7B, T = 4, pp512 + tg128) decides on A and B, and
   `pilot-v2-d2048` (1.7B, T = 3) on C and D. Each has three rounds, 18 runs,
   because the margins are thin: v1's hottest run in A reached 73.25 °C, and at
