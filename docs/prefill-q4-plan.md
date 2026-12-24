@@ -1,0 +1,67 @@
+# Faster 4-bit prompts: why pinfer is behind, and a plan (2026-12-24)
+
+A plan on paper. No engine code was changed and nothing was measured for it. Measured inputs: `data/derived/m7-window1/window1.md` (kernel sweep) and the per-operation profile in [ROOFLINE.md](ROOFLINE.md), both of the older build. Projections are arithmetic, not results. None of this goes into M9.
+
+## Finding
+
+**pinfer's 4-bit kernel isn't unusually slow. It runs at nearly the speed of its 8-bit kernel, and llama.cpp's 4-bit kernel is much better than llama.cpp's own 8-bit one.**
+
+pp512, Qwen3-1.7B, each engine at its best thread count, tokens per second (`results-v1a`):
+
+| | Q8_0 | Q4_0 |
+|---|---|---|
+| pinfer | 70.2 | 67.7 |
+| llama.cpp | 59.6 | 95.0 |
+
+The source of b13385 shows why the second row differs. `ggml_gemm_q4_0_4x4_q8_0` is hand-scheduled assembly that does 16 tokens per pass over the weights. `ggml_gemm_q8_0_4x4_q8_0` is a plain intrinsics loop that does 4. (That this explains the whole difference is an inference; llama.cpp's operations weren't profiled.)
+
+So the target is the kernel both formats share in pinfer, `gemm.rs`, and a better one helps both.
+
+## Where the kernel's time goes
+
+The SDOT peak assumes that the two vector pipes do nothing but SDOT. The kernel also has to turn each block's integer sum into a float and add it up. Vector operations per accumulator (4 rows × 1 token) and 32-element block:
+
+| | pinfer now | llama.cpp Q4_0 | step 1 below | step 3 below |
+|---|---|---|---|---|
+| SDOT | 8 | 8 | 8 | 8 |
+| start value of the integer sum | 1 | 1 | 1 | 1 |
+| integer to float | 2 (`scvtf`) | 2 (`scvtf`) | 1 (`fsub`) | 1 (`fsub`) |
+| scale and add | 3 (`fmul`, `fmul`, `fadd`) | 2 (`fmul`, `fmla`) | 3 | 2 |
+| **total** | **14** | **13** | **13** | **12** |
+| **most it can reach of the SDOT peak** | **57 %** | **62 %** | **62 %** | **67 %** |
+
+Smaller costs (widening the fp16 scales, unpacking) are left out. pinfer's kernel measures 51 % for Q4_0 and 54 % for Q8_0 (2048 × 2048, one thread), so it's already close to its own limit. Other tile shapes and blockings can't fix that, which agrees with M7's sweep: the best shapes were within 2 % of each other.
+
+**Source of the costs.** `scvtf` on four lanes counts as two operations, both on pipe V0, in LLVM's scheduling model for the Neoverse N1 (`AArch64SchedNeoverseN1.td`). The N1 is taken here as a stand-in for the A76. Arm's own A76 and N1 guides couldn't be opened (404), and the LLVM file has no SDOT entry. Step 0 therefore measures these costs before anything is built on them.
+
+## Plan
+
+**Step 0: check the costs on the Pi (a few minutes).** Add `scvtf`, `fsub`, `fcvtl` and SDOT with a mixed-in `scvtf` to `tools/peakops`. If `scvtf` turns out to cost one operation, step 1 gains nothing: skip it.
+
+**Step 1: convert to float without `scvtf`. Same output bits.** Start each integer sum at `0x4B400000` instead of 0. Read as a float, the finished register then holds 12582912 + sum, and one `fsub` of 12582912 gives the sum. This is exact while the sum stays below 2²² in size. The largest possible sum is 32 × 128 × 127 = 520,192, and that holds for Q4_0 too, because its weights are stored times 16. Checked with NumPy: all 1,040,385 values from −520,192 to 520,192 give the same 32 bits as an ordinary conversion. Existing NEON-against-scalar tests cover the kernel; add one with extreme inputs (weights −128, activations ±127).
+
+**Step 2: close the gap between Q4_0 and Q8_0 (51 % against 54 %). Same output bits.** The causes aren't known. Time `unpack_q4` apart from the tile first. Candidates:
+- Unpack for more tokens at once (`nc` 128 instead of 64), so that each unpacked strip is used twice as often.
+- Unpack inside the first tile, as llama.cpp does, instead of storing the strip and loading it again.
+- Widen the fp16 weight scales once per strip, not once per tile. This helps Q8_0 too.
+
+**Step 3: fused multiply-add. Changes output bits, so it's the user's decision.** `fmla` replaces `fmul` + `fadd`. llama.cpp does the same. pinfer currently promises output identical to ggml's scalar code, and the batch path identical to the one-token path; both the decode and prompt kernels would have to change together, and M4's accuracy gates and M8's perplexity comparison would have to run again. Do it only if steps 1 and 2 leave a gap that matters.
+
+## What it could give
+
+Qwen3-1.7B Q4_0, pp512, T=4. The older build spent 4803 of 7541 ms in matrix products; llama.cpp needed 5392 ms for everything. Assuming that the kernel reaches 95 % of its limit:
+
+| | Share of SDOT peak | Matrix products |
+|---|---|---|
+| older build | 51 % | 4.8 s |
+| after steps 1 and 2 | 58 % | about 4.2 s |
+| after step 3 | 63 % | about 3.9 s |
+
+Matrix products alone don't close the gap. The other steps took 2.7 s in the older build. The build used in M9 has already shortened them, and its profile will show how much is left. The order is therefore: read M9's new profile, then steps 0, 1 and 2, then decide on step 3.
+
+## Rules for the measurement
+
+- Steps 1 and 2 are judged by `pinfer gemm` (T = 1 and 4, both formats, the four 1.7B shapes) and then by an interleaved pp512 comparison of old and new binaries, under the gates of [METHOD.md](METHOD.md) §2.
+- A step that gains less than 2 % on pp512 isn't kept: it adds code for nothing.
+- Dumped logits must be byte-identical before and after steps 1 and 2, on the Pi, at T = 1 and 4.
+- New speeds need a new campaign. They never replace M9's numbers.
