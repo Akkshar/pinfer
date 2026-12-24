@@ -1,4 +1,5 @@
-# DRAFT, NOT FROZEN: the pinfer build is still open.
+# FROZEN: once committed this file is never edited; a changed spec is a new
+# campaign with a new name.
 # Results campaign v2, pilot for blocks A and B: their hottest cells (1.7B, T=4, pp512 + tg128),
 # three rounds, for temperature and wall time. A heat, throttle or clock reason
 # stops those blocks. Never reported as a result (METHOD.md §10).
@@ -51,8 +52,8 @@ build = "llama.cpp b13385, GGML_OPENMP=OFF (pthread), GGML_NATIVE=ON, Release; p
 pinning = "cpumask"
 args = ["-fa", "on", "-ctk", "f16", "-ctv", "f16", "-b", "2048", "-ub", "512", "-r", "1"]
 
-# pinfer: the build with threaded prefill steps and threaded decode attention;
-# the final commit is open until it is tested on the Pi. All fusions on.
+# pinfer: the build with threaded prefill steps and threaded decode attention
+# (engine of commit e6d05ac, unchanged up to 0814476), all fusions on
 [[engine]]
 name = "pinfer"
 kind = "llama-bench"

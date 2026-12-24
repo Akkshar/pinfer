@@ -1,5 +1,5 @@
-# DRAFT, NOT FROZEN: the pinfer build is still open. Don't run it before this
-# header says FROZEN.
+# DRAFT, NOT FROZEN: frozen only after a clean pilot-v2-d2048. Don't run it
+# before this header says FROZEN.
 # Results campaign v2, block D: Qwen3-0.6B, tg128 from a cache holding 2048 tokens (METHOD.md §10).
 # 3 engine builds x 2 quants x T=1..3 = 18 runs per round, N=10: 180 runs.
 # T=4 is left out for every engine: pinfer broke the 75 C gate there in
@@ -59,8 +59,8 @@ build = "llama.cpp b13385, GGML_OPENMP=OFF (pthread), GGML_NATIVE=ON, Release; p
 pinning = "cpumask"
 args = ["-fa", "on", "-ctk", "f16", "-ctv", "f16", "-b", "2048", "-ub", "512", "-r", "1"]
 
-# pinfer: the build with threaded prefill steps and threaded decode attention;
-# the final commit is open until it is tested on the Pi. All fusions on.
+# pinfer: the build with threaded prefill steps and threaded decode attention
+# (engine of commit e6d05ac, unchanged up to 0814476), all fusions on
 [[engine]]
 name = "pinfer"
 kind = "llama-bench"

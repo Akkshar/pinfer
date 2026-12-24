@@ -531,7 +531,7 @@ ratio does not depend on which tables are printed before it.
   `claims.toml` lists every measured number in the README's prose. The `claims`
   CI job recomputes all of it and fails on any difference.
 
-## 10. M9 again on a faster build: campaign v2 (draft, 2026-12-24)
+## 10. M9 again on a faster build: campaign v2 (2026-12-24)
 
 Written before any v2 data. The user decided on 2026-12-24 to fix pinfer's
 single-threaded attention during generation first, and then to repeat all of M9 on
@@ -540,8 +540,9 @@ that build. Everything in §9 applies unless it is changed here.
 - **Why.** A and B were measured on a build whose generated tokens ran attention
   on one thread. They stay in the repository as the "before" numbers. v1 and v2
   are different days and builds, so no ratio is ever taken between them.
-- **Blocks.** All specs are drafts until the build is final and its pilots are
-  clean. Every block has its own ceilings.
+- **Blocks.** A, B and both pilots are frozen with this section; the chain
+  starts A and B only after a clean `pilot-v2`. C and D stay drafts until
+  `pilot-v2-d2048` is clean. Every block has its own ceilings.
 
   | Block | Spec | Cells | Runs | Estimate |
   |---|---|---|---|---|
@@ -566,4 +567,9 @@ that build. Everything in §9 applies unless it is changed here.
   clock reason and the blocks don't start.
 - **Cool start.** Unchanged: a run starts at 55 °C or less, after at most ten
   minutes of waiting. All 240 runs of v1's block A passed with it.
+- **Build.** The engine of commit e6d05ac (unchanged up to 0814476). On the Pi its
+  output on 1–4 threads is byte-identical to v1's binary for all four models
+  (`docs/prefill-ab.md`: prompts of 300 and 37 tokens, 8 generated). Its generation at
+  depth 2048 and T = 3 was 2.0–3.2× as fast as v1's in that exploratory test, so
+  the estimates above are upper bounds for pinfer's share.
 - **Binaries** go to `~/pi-infer/m9v2`; v1's stay in `~/pi-infer/m9`.
