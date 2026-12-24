@@ -72,21 +72,21 @@ impl Kernel {
     ];
 
     fn parse(s: &str) -> Result<Vec<Kernel>, String> {
-        if s == "all" {
-            return Ok(Kernel::ALL.to_vec());
+        let mut out = Vec::new();
+        for x in s.split(',') {
+            match x {
+                "all" => out.extend(Kernel::ALL),
+                "cost" => out.extend(Kernel::COST),
+                _ => out.push(
+                    Kernel::ALL
+                        .into_iter()
+                        .chain(Kernel::COST)
+                        .find(|k| k.name() == x)
+                        .ok_or_else(|| format!("--kernel {x:?}\n{USAGE}"))?,
+                ),
+            }
         }
-        if s == "cost" {
-            return Ok(Kernel::COST.to_vec());
-        }
-        s.split(',')
-            .map(|x| {
-                Kernel::ALL
-                    .into_iter()
-                    .chain(Kernel::COST)
-                    .find(|k| k.name() == x)
-                    .ok_or_else(|| format!("--kernel {x:?}\n{USAGE}"))
-            })
-            .collect()
+        Ok(out)
     }
 
     fn name(self) -> &'static str {
@@ -537,5 +537,9 @@ mod tests {
             Kernel::parse("sdot,fmla_f16").unwrap(),
             [Kernel::Sdot, Kernel::FmlaF16]
         );
+        let c = Kernel::parse("sdot,cost").unwrap();
+        assert_eq!((c.len(), c[0], c[1]), (8, Kernel::Sdot, Kernel::Scvtf));
+        assert_eq!(Kernel::parse("all").unwrap(), Kernel::ALL);
+        assert!(Kernel::parse("nope").is_err());
     }
 }
