@@ -5,6 +5,7 @@ import re
 import shutil
 import sys
 from pathlib import Path
+from xml.etree import ElementTree
 
 import pytest
 
@@ -13,14 +14,15 @@ import claims  # noqa: E402
 import report  # noqa: E402
 
 CAMPAIGN = "m7-prefill"
+FIGURES = [f"docs/fig-{x}.svg" for x in ("roofline", "threads", "time", "perplexity")]
 
 
 @pytest.fixture
 def repo(tmp_path):
     """A copy of what the check reads, so a test can break it."""
     cfg = (report.ROOT / "claims.toml").read_text(encoding="utf-8")
-    paths = ["claims.toml", "README.md", "docs/RESULTS.md", "docs/ROOFLINE.md", "docs/roofline.svg"]
-    paths += re.findall(r'"(data/raw/[^"]+)"', cfg)
+    paths = ["claims.toml", "README.md", "docs/RESULTS.md", "docs/ROOFLINE.md", "docs/roofline.svg", *FIGURES]
+    paths += re.findall(r'"(data/(?:raw|derived)/[^"]+)"', cfg)
     rep = report.tomllib.loads(cfg)["report"]
     for name in rep["campaigns"] + rep.get("before", []):
         raw = report.ROOT / "data" / "raw" / name
@@ -50,7 +52,7 @@ def test_a_changed_table_number_fails(repo):
     assert any("README.md: differs" in e for e in claims.check(repo))
 
 
-@pytest.mark.parametrize("name", ["docs/RESULTS.md", "docs/ROOFLINE.md", "docs/roofline.svg"])
+@pytest.mark.parametrize("name", ["docs/RESULTS.md", "docs/ROOFLINE.md", "docs/roofline.svg", *FIGURES])
 def test_a_changed_generated_file_fails(repo, name):
     edit(repo / name, "1", "2")
     assert any(name in e for e in claims.check(repo))
@@ -258,3 +260,16 @@ def test_profile_and_load_logs(tmp_path):
     line = json.dumps(rec, separators=(",", ":"))
     log.write_text(f"prof model=qwen3-0.6b-q4_0 T=2\n{line}\nflags: q=q8_0 T=4 prof\n{line}\n")
     assert [m for m, _ in report.read_prof_log(log)] == ["qwen3-0.6b-q4_0", "qwen3-1.7b-q8_0"]
+
+
+def test_the_figures_show_the_numbers_of_the_tables(repo):
+    f, svg = report.facts(report.gather(repo)), {x: (repo / x).read_text(encoding="utf-8") for x in FIGURES}
+    for x in svg.values():
+        ElementTree.fromstring(x)
+    best = max(f[f"tok_s/pinfer/qwen3-1.7b-q4_0/pp512/T{t}"] for t in report.THREADS)
+    assert f">{best:.1f}</text>" in svg["docs/fig-threads.svg"]
+    rows = json.loads((repo / "data/derived/m8-quality/quality.json").read_text(encoding="utf-8"))["rows"]
+    assert all(f"{r['ppl']['ratio']:.5f}</text>" in svg["docs/fig-perplexity.svg"] for r in rows)
+    # Each bar of the time split adds up to the whole run.
+    shares = [float(x) for x in re.findall(r": ([\d.]+) %</title>", svg["docs/fig-time.svg"])]
+    assert len(shares) == 24 and all(abs(sum(shares[i:i + 3]) - 100) < 0.2 for i in range(0, 24, 3))

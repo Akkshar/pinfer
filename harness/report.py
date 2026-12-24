@@ -4,12 +4,14 @@
     uv run python report.py --check    exit 1 if a committed file differs from what the raw data gives
 
 `claims.toml` ([report]) names the campaigns and profile logs. Everything is
-computed from `data/raw/`; no derived file is read. Written:
+computed from `data/raw/`, with the one exception named below. Written:
 
 * README.md, the table between the `results:begin/end` markers;
 * docs/RESULTS.md: every cell, the ratios, the validity report, load times;
 * docs/ROOFLINE.md and docs/roofline.svg: both phases against the measured
-  ceilings, and pinfer's per-op breakdown.
+  ceilings, and pinfer's per-op breakdown;
+* docs/fig-*.svg: the figures of docs/writeup-1.md (harness/figures.py). The
+  perplexity one reads `quality`, the only derived file used.
 
 Optional keys of [report]: `version` (the campaign's name in the text, v1 if
 absent); `threads`, the planned thread counts of a test that was not planned at
@@ -47,6 +49,7 @@ from baseline_table import (  # noqa: E402
     load,
     quartiles,
 )
+from m6_roofline import is_product  # noqa: E402, F401  (used by figures.py)
 from m6_roofline import report as op_table  # noqa: E402
 from m6_table import LLAMA, STREAMED  # noqa: E402
 
@@ -484,14 +487,14 @@ def svg(d: Data) -> str:
     step = min(13, (H - 8 - top) / max(len(pts), 1))
     for i, p in enumerate(pts):
         cx, cy = X(p["x"]), Y(p["y"])
-        c = "#c0392b" if p["engine"] == PINFER else "#2874a6"
+        c = "#257de0" if p["engine"] == PINFER else "#f47230"
         fill = "#fff" if p["guess"] else c
         S.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="4.5" fill="{fill}" stroke="{c}" stroke-width="1.5">'
                  f"<title>{p['label']}, {p['engine']} T={p['t']}: {p['y']:.0f} GOP/s</title></circle>")
         S.append(f'<circle cx="{x1 + 12}" cy="{top + step * i - 3:.1f}" r="3.5" fill="{fill}" stroke="{c}" stroke-width="1.5"/>'
                  f'<text x="{x1 + 20}" y="{top + step * i:.1f}" font-size="9">{p["label"].removeprefix("Qwen3-")}, T={p["t"]}: {p["y"]:.0f}</text>')
-    S.append(f'<circle cx="{x0 + 14}" cy="{y0 + 12}" r="4.5" fill="#c0392b"/><text x="{x0 + 24}" y="{y0 + 16}">pinfer</text>'
-             f'<circle cx="{x0 + 74}" cy="{y0 + 12}" r="4.5" fill="#2874a6"/><text x="{x0 + 84}" y="{y0 + 16}">llama.cpp '
+    S.append(f'<circle cx="{x0 + 14}" cy="{y0 + 12}" r="4.5" fill="#257de0"/><text x="{x0 + 24}" y="{y0 + 16}">pinfer</text>'
+             f'<circle cx="{x0 + 74}" cy="{y0 + 12}" r="4.5" fill="#f47230"/><text x="{x0 + 84}" y="{y0 + 16}">llama.cpp '
              "(hollow: x not known)</text></svg>")
     return "\n".join(S) + "\n"
 
@@ -547,8 +550,10 @@ def outputs(d: Data, root: Path = ROOT) -> dict[Path, str]:
     readme = (root / "README.md").read_text(encoding="utf-8")
     if readme.count(BEGIN) != 1 or readme.count(END) != 1:
         raise ValueError("README.md needs exactly one results:begin and one results:end marker")
+    import figures  # here, because it imports this module
+
     head, rest = readme.split(BEGIN)
-    return {
+    return figures.figures(d, root) | {
         root / "README.md": head + readme_table(d) + rest.split(END)[1],
         root / "docs" / "RESULTS.md": results_md(d),
         root / "docs" / "ROOFLINE.md": roofline_md(d),

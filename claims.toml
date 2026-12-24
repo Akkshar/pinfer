@@ -8,6 +8,7 @@ campaigns = ["results-v1a", "results-v1b"]
 prof_logs = ["data/raw/m9-extras/m9-extras-prof-20261223T120216Z.log"]
 load_logs = ["data/raw/m9-extras/m9-extras-load-20261223T121710Z.log"]
 prose = ["README.md"]
+quality = "data/derived/m8-quality/quality.json"
 
 [[claim]]
 id = "q8-prefill-best"

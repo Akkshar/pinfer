@@ -1,6 +1,6 @@
 # A prefill and decode roofline for LLM inference on the Raspberry Pi 5, and what a from-scratch engine learns from it
 
-> **Draft of 2026-12-24. Not published.** Every `[M9: …]` is a gap for a number from results campaign v2, which was still running when this was written. Sentences marked `(check)` state an expectation that the campaign has to confirm; if it doesn't, the sentence goes. Every speed comes from M9, except the fusion test and profile in section 6, which come from earlier campaigns of their own. Outline: [writeup-1-outline.md](writeup-1-outline.md).
+> **Draft of 2026-12-24. Not published.** Every `[M9: …]` is a gap for a number from results campaign v2, which was still running when this was written. Sentences marked `(check)` state an expectation that the campaign has to confirm; if it doesn't, the sentence goes. Every speed comes from M9, except the fusion test and profile in section 6, which come from earlier campaigns of their own. The figures are generated from the older build's data until v2 is in. Outline: [writeup-1-outline.md](writeup-1-outline.md).
 
 I wrote an LLM inference engine from scratch in Rust for one machine, the Raspberry Pi 5, and measured it against llama.cpp on the same board, with the same model files and the same kernel. This post is about what limits each of them.
 
@@ -36,6 +36,8 @@ Both are measured on the board at the start and end of every measurement session
 
 The two columns behave differently. The SDOT peak grows with every core. The read bandwidth doesn't grow at all: one core can already use up the bus that all four share. (check) Most of what follows comes from that difference.
 
+![Both engines against the measured limits](fig-roofline.svg)
+
 ## 3. Generating text hits the memory wall
 
 To produce one token, the engine reads every weight once. For the 1.7B model in 4-bit form that is about a gigabyte per token. It does very little arithmetic with each byte, so the cores mostly wait for memory.
@@ -44,7 +46,7 @@ That makes the ceiling easy to calculate: read bandwidth divided by bytes per to
 
 It also means that more cores stop helping early. The 1.7B model in 4-bit form is fastest on two threads in both engines, and adding a third and fourth makes both slower. In 8-bit form one thread is about as good as any number. (check)
 
-[Figure 2: tokens per second against threads, prefill and decode side by side]
+![Tokens per second against threads, for the prompt and for generation](fig-threads.svg)
 
 In 8-bit form the two engines are about equal. In 4-bit form llama.cpp is ahead: on one core the two are close, and the gap opens as threads are added. (check) That fits an explanation in which the cores share the bus less efficiently in my engine. The profile is consistent with it but doesn't prove it.
 
@@ -88,6 +90,10 @@ pinfer can fuse neighbouring steps, so that data is used again while it is still
 
 One of the five was worth building on its own. The profile explains why: the matrix products take 96.9 % of the time of a generated token, so a fusion that only touches the rest has almost nothing to win.
 
+The prompt looks different. There attention takes a large share of the time:
+
+![Where pinfer's time goes](fig-time.svg)
+
 ## 7. Is it still the same model?
 
 A fast engine that computes something slightly different is not an achievement. I compared the answers in two ways, on the 1.7B model.
@@ -100,6 +106,8 @@ A fast engine that computes something slightly different is not an achievement. 
 | Q4_0 | 21.3755 | 21.3913 | 1.00074 | 0.99960 to 1.00184 |
 
 Both pass. This shows equivalence within half a percent on this text. It doesn't show that the numbers are identical, and they aren't.
+
+![Perplexity ratio with its interval inside the allowed range](fig-perplexity.svg)
 
 **The distance between the two engines' predictions** (KL divergence). Any two correct programs differ a little through rounding, so I needed a yardstick. I used llama.cpp against itself, with its flash attention switched off and on. pinfer differs from llama.cpp by 0.995 times that distance in 8-bit form and 1.121 times in 4-bit form. My limit was 1.5.
 
