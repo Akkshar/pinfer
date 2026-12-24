@@ -151,4 +151,4 @@ I fixed it and then repeated the whole campaign on the new build, instead of mix
 
 Every number above can be recomputed from the raw logs in the repository. A script generates the tables, and a check fails if a number in the README no longer matches the data. The measurement rules, including the limits a run must respect, were written down before the runs: [METHOD.md](METHOD.md). All results: [RESULTS.md](RESULTS.md).
 
-[M10: link to the reproduction script]
+To repeat one of the ratios on your own Pi 5, run [harness/repro.sh](../harness/repro.sh) in a clone of the repository. It builds both engines, takes turns between them and prints your ratio beside mine.

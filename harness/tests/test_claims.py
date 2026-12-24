@@ -21,7 +21,7 @@ FIGURES = [f"docs/fig-{x}.svg" for x in ("roofline", "threads", "time", "perplex
 def repo(tmp_path):
     """A copy of what the check reads, so a test can break it."""
     cfg = (report.ROOT / "claims.toml").read_text(encoding="utf-8")
-    paths = ["claims.toml", "README.md", "docs/RESULTS.md", "docs/ROOFLINE.md", "docs/roofline.svg", *FIGURES]
+    paths = ["claims.toml", "README.md", "docs/RESULTS.md", "docs/ROOFLINE.md", "docs/roofline.svg", "docs/repro-cells.json", *FIGURES]
     paths += re.findall(r'"(data/(?:raw|derived)/[^"]+)"', cfg)
     rep = report.tomllib.loads(cfg)["report"]
     for name in rep["campaigns"] + rep.get("before", []):
@@ -52,7 +52,7 @@ def test_a_changed_table_number_fails(repo):
     assert any("README.md: differs" in e for e in claims.check(repo))
 
 
-@pytest.mark.parametrize("name", ["docs/RESULTS.md", "docs/ROOFLINE.md", "docs/roofline.svg", *FIGURES])
+@pytest.mark.parametrize("name", ["docs/RESULTS.md", "docs/ROOFLINE.md", "docs/roofline.svg", "docs/repro-cells.json", *FIGURES])
 def test_a_changed_generated_file_fails(repo, name):
     edit(repo / name, "1", "2")
     assert any(name in e for e in claims.check(repo))

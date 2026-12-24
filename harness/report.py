@@ -546,6 +546,22 @@ def roofline_md(d: Data) -> str:
     return "\n".join(L).rstrip() + "\n"
 
 
+def repro_cells(d: Data) -> str:
+    """What harness/repro.py needs to repeat a cell: each engine at its best T, as in the README table."""
+    out = {}
+    for (m, test), by in comparisons(d).items():
+        r = by["best"]
+        (e, t), (q, u) = r["a"], r["b"]
+        if (camp := d.source[e, m, test, t]) != d.source[q, m, test, u]:
+            raise ValueError(f"{m} {test}: the two engines come from different campaigns")
+        out[f"{m}/{test}"] = {
+            "campaign": camp, "pinfer_t": t, "llama": q, "llama_t": u,
+            "pinfer_tok_s": round(med(ts(d, e, m, test, t)), 3), "llama_tok_s": round(med(ts(d, q, m, test, u)), 3),
+            **{k: round(r[k], 4) for k in ("ratio", "lo", "hi")},
+        }
+    return json.dumps(out, indent=1) + "\n"
+
+
 def outputs(d: Data, root: Path = ROOT) -> dict[Path, str]:
     readme = (root / "README.md").read_text(encoding="utf-8")
     if readme.count(BEGIN) != 1 or readme.count(END) != 1:
@@ -558,6 +574,7 @@ def outputs(d: Data, root: Path = ROOT) -> dict[Path, str]:
         root / "docs" / "RESULTS.md": results_md(d),
         root / "docs" / "ROOFLINE.md": roofline_md(d),
         root / "docs" / "roofline.svg": svg(d),
+        root / "docs" / "repro-cells.json": repro_cells(d),
     }
 
 
