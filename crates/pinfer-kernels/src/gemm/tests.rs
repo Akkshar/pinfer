@@ -408,6 +408,48 @@ fn proptest_gemm_equals_the_scalar_reference_on_ragged_shapes() {
         .unwrap();
 }
 
+/// Rows further apart than the product is wide, for every blocking: the sums
+/// land in their own columns and the ones between stay untouched.
+#[test]
+fn wide_output_keeps_the_columns_past_the_rows() {
+    let mut rng = Rng(0x082e_fa98_ec4e_6c89);
+    for kind in [Kind::Q8, Kind::Q4] {
+        for (rows, tokens, ld) in [(8, 8, 11), (12, 16, 40), (13, 9, 13), (10, 5, 17)] {
+            let nb = 3;
+            let stored = stored_rows(&mut rng, kind, rows, nb);
+            let groups = pack_groups(kind, &stored, nb);
+            let x: Vec<f32> = (0..tokens * nb * QK).map(|_| rng.act()).collect();
+            let want = reference(kind, &groups, rows, &x, nb * QK);
+            let mut panels = Panels::new(tokens, nb * QK);
+            panels.quantize(&x);
+            let get = |i: usize| (&groups[i].0[..], &groups[i].1[..]);
+            let w = Weights {
+                kind,
+                rows,
+                blocks: nb,
+                group: &get,
+            };
+            for blk in &BLOCKINGS {
+                // One more token's worth of memory after the output.
+                let mut mem = vec![f32::NAN; (tokens + 1) * ld];
+                let om = OutMat::new(&mut mem, tokens, ld, rows);
+                let (all, pan) = ((0, w.groups()), (0, panels.panels()));
+                // SAFETY: this call is the only user of `mem`.
+                unsafe { gemm_part(&w, &panels, om, all, pan, blk, &mut Vec::new()) };
+                for (t, row) in mem.chunks(ld).enumerate() {
+                    let n = if t < tokens { rows } else { 0 };
+                    let want = &want[(t * rows).min(want.len())..][..n];
+                    assert_eq!(bits(&row[..n]), bits(want), "{kind:?} t={t} {blk:?}");
+                    assert!(
+                        row[n..].iter().all(|v| v.is_nan()),
+                        "{kind:?} t={t} {blk:?}"
+                    );
+                }
+            }
+        }
+    }
+}
+
 /// Every sum a block can have, converted as the NEON tile does it.
 #[test]
 fn float_bias_converts_every_block_sum_exactly() {
