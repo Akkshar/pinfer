@@ -30,7 +30,7 @@ The SDOT peak assumes that the two vector pipes do nothing but SDOT. The kernel 
 | **total** | **14** | **13** | **13** | **12** |
 | **most it can reach of the SDOT peak** | **57 %** | **62 %** | **62 %** | **67 %** |
 
-Smaller costs (widening the fp16 scales, unpacking) are left out. pinfer's kernel measures 51 % for Q4_0 and 54 % for Q8_0 (2048 × 2048, one thread), so it's already close to its own limit. Other tile shapes and blockings can't fix that, which agrees with M7's sweep: the best shapes were within 2 % of each other.
+Smaller costs (widening the fp16 scales, unpacking) are left out. pinfer's kernel measures 51 % for Q4_0 and 54 % for Q8_0 (2048 × 2048, one thread), so it's already close to its own limit. Other tile shapes can't fix that, which agrees with M7's sweep: the best shapes were within 2 % of each other. The cost around the loop is a different matter: see "What was built" below.
 
 **Source of the costs.** `scvtf` on four lanes counts as two operations, both on pipe V0, in LLVM's scheduling model for the Neoverse N1 (`AArch64SchedNeoverseN1.td`). The N1 is taken here as a stand-in for the A76. Arm's own A76 and N1 guides couldn't be opened (404), and the LLVM file has no SDOT entry. Step 0 therefore measures these costs before anything is built on them.
 
@@ -65,3 +65,14 @@ Matrix products alone don't close the gap. The other steps took 2.7 s in the old
 - A step that gains less than 2 % on pp512 isn't kept: it adds code for nothing.
 - Dumped logits must be byte-identical before and after steps 1 and 2, on the Pi, at T = 1 and 4.
 - New speeds need a new campaign. They never replace M9's numbers.
+
+## What was built (25 December, branch `q4-kernel`)
+
+**No speed has been measured yet.** Everything here is tested for identical output only, in the emulator.
+
+- **Step 0:** `peakops --kernel cost` times `scvtf`, `fcvtl`, `fsub`, `fmul` by lane, `fadd`, `mov` and `movi`.
+- **Step 1:** done as planned. In the compiled 4 × 8 tile, the 8 `scvtf` per block became 8 additions, and nothing else in the loop changed.
+- **Step 2, a cause the plan had missed.** In M7's sweep the speed depends strongly on the strip length `KC`: 37 % of the peak at 16 blocks, 44 % at 32 and 51 % at 64 (Q4_0, 6144 × 2048, one thread, 2 × 1 tile). A fit to that sweep (`harness/analysis/tile_call_cost.py`) puts about 260 (Q4_0) to 360 (Q8_0) cycles on every tile call, outside its loop. With a loop of 55 cycles per block and 64 blocks, that is 7 to 10 % of the time. Part of it was the copying of the sums between the output and a small array: 8 to 16 calls of `memcpy` with a length known only at run time. A full tile now reads and writes the output directly, with about 70 instructions outside the loop. How much of the cost this removes is what the test on the Pi will show.
+- **Blocking 1,2,128,128** (longer strips, each unpacked strip used twice as often) needs no code. The test runs it next to the default.
+
+The test is `pi/q4-ab.sh`, and `harness/q4_ab.py` applies the 2 % rule to its log.
