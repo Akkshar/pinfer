@@ -1,0 +1,71 @@
+tokens: the first 20480 of 299078 equal the base file's
+eval kld: qwen3-1.7b-q4_0.gguf vs 1.7b-f16.kld, 40 chunks of 512 (255 scored each), numerics quant, kv f16, 4 threads
+chunk 1/40: 10.2 s; so far PPL 12.6299, mean KLD 0.166927, same top 83.137 %
+chunk 2/40: 11.8 s; so far PPL 18.3281, mean KLD 0.184579, same top 83.137 %
+chunk 3/40: 10.9 s; so far PPL 18.0971, mean KLD 0.216172, same top 83.268 %
+chunk 4/40: 11.2 s; so far PPL 18.8738, mean KLD 0.214766, same top 82.451 %
+chunk 5/40: 12.9 s; so far PPL 19.8897, mean KLD 0.235581, same top 81.569 %
+chunk 6/40: 10.8 s; so far PPL 19.7473, mean KLD 0.221670, same top 81.765 %
+chunk 7/40: 10.8 s; so far PPL 19.9339, mean KLD 0.220568, same top 81.345 %
+chunk 8/40: 11.8 s; so far PPL 21.0820, mean KLD 0.219476, same top 80.980 %
+chunk 9/40: 12.7 s; so far PPL 22.3763, mean KLD 0.212840, same top 81.220 %
+chunk 10/40: 10.8 s; so far PPL 22.8731, mean KLD 0.207379, same top 80.824 %
+chunk 11/40: 11.2 s; so far PPL 23.0357, mean KLD 0.204854, same top 80.642 %
+chunk 12/40: 10.3 s; so far PPL 22.7945, mean KLD 0.199497, same top 80.588 %
+chunk 13/40: 10.7 s; so far PPL 23.4619, mean KLD 0.195325, same top 80.513 %
+chunk 14/40: 12.7 s; so far PPL 23.1529, mean KLD 0.197396, same top 80.896 %
+chunk 15/40: 10.0 s; so far PPL 22.7606, mean KLD 0.196684, same top 81.020 %
+chunk 16/40: 13.3 s; so far PPL 23.1528, mean KLD 0.195534, same top 80.858 %
+chunk 17/40: 11.6 s; so far PPL 21.7202, mean KLD 0.196284, same top 80.946 %
+chunk 18/40: 11.7 s; so far PPL 21.9461, mean KLD 0.198521, same top 81.046 %
+chunk 19/40: 12.2 s; so far PPL 21.6734, mean KLD 0.196624, same top 81.280 %
+chunk 20/40: 12.2 s; so far PPL 21.5396, mean KLD 0.193949, same top 81.314 %
+chunk 21/40: 13.2 s; so far PPL 21.0465, mean KLD 0.195902, same top 81.419 %
+chunk 22/40: 12.8 s; so far PPL 21.0185, mean KLD 0.195363, same top 81.444 %
+chunk 23/40: 10.2 s; so far PPL 20.3051, mean KLD 0.199508, same top 81.449 %
+chunk 24/40: 10.5 s; so far PPL 19.2950, mean KLD 0.203174, same top 81.422 %
+chunk 25/40: 10.7 s; so far PPL 18.9916, mean KLD 0.208811, same top 81.475 %
+chunk 26/40: 10.7 s; so far PPL 18.4933, mean KLD 0.208260, same top 81.523 %
+chunk 27/40: 10.7 s; so far PPL 17.9197, mean KLD 0.207746, same top 81.714 %
+chunk 28/40: 12.7 s; so far PPL 17.8575, mean KLD 0.211408, same top 81.667 %
+chunk 29/40: 12.8 s; so far PPL 18.0362, mean KLD 0.211343, same top 81.717 %
+chunk 30/40: 10.6 s; so far PPL 17.9975, mean KLD 0.213057, same top 81.647 %
+chunk 31/40: 13.8 s; so far PPL 17.7282, mean KLD 0.212044, same top 81.682 %
+chunk 32/40: 12.2 s; so far PPL 17.7465, mean KLD 0.213768, same top 81.667 %
+chunk 33/40: 10.7 s; so far PPL 17.5252, mean KLD 0.214770, same top 81.592 %
+chunk 34/40: 10.6 s; so far PPL 17.8034, mean KLD 0.216795, same top 81.522 %
+chunk 35/40: 13.5 s; so far PPL 17.9097, mean KLD 0.218029, same top 81.389 %
+chunk 36/40: 13.8 s; so far PPL 18.2014, mean KLD 0.218156, same top 81.318 %
+chunk 37/40: 11.2 s; so far PPL 18.5238, mean KLD 0.219093, same top 81.198 %
+chunk 38/40: 11.1 s; so far PPL 18.6495, mean KLD 0.219550, same top 81.187 %
+chunk 39/40: 10.6 s; so far PPL 18.5240, mean KLD 0.218199, same top 81.237 %
+chunk 40/40: 12.7 s; so far PPL 18.5818, mean KLD 0.216459, same top 81.235 %
+====== Perplexity statistics ======
+Mean PPL(Q)                   :  18.581800 ±   0.686313
+Mean PPL(base)                :  14.964530 ±   0.514366
+Cor(ln(PPL(Q)), ln(PPL(base))):  95.64%
+Mean ln(PPL(Q)/PPL(base))     :   0.216500 ±   0.010832
+
+====== KL divergence statistics ======
+Mean    KLD:   0.216459 ±   0.004996
+Maximum KLD:  16.535349
+99.9%   KLD:   6.054054
+99.0%   KLD:   2.043878
+95.0%   KLD:   0.803929
+90.0%   KLD:   0.503207
+Median  KLD:   0.087595
+10.0%   KLD:   0.000513
+ 5.0%   KLD:   0.000041
+ 1.0%   KLD:   0.000000
+ 0.1%   KLD:  -0.000001
+Minimum KLD:  -0.000003
+
+====== Token probability statistics ======
+Mean    Δp: -1.926 ± 0.125 %
+Maximum Δp: 87.482%
+99.0%   Δp: 31.869%
+Median  Δp: -0.026%
+ 1.0%   Δp: -51.785%
+Minimum Δp: -98.644%
+RMS Δp    : 12.772 ± 0.247 %
+Same top p: 81.235 ± 0.387 %

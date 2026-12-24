@@ -1,0 +1,70 @@
+eval kld: qwen3-1.7b-q8_0.gguf vs 1.7b-q8_0.kld, 40 chunks of 512 (255 scored each), numerics quant, kv f16, 4 threads
+chunk 1/40: 11.8 s; so far PPL 11.5623, mean KLD 0.002555, same top 97.255 %
+chunk 2/40: 12.7 s; so far PPL 15.1553, mean KLD 0.002088, same top 97.451 %
+chunk 3/40: 11.9 s; so far PPL 15.0417, mean KLD 0.002079, same top 98.170 %
+chunk 4/40: 14.3 s; so far PPL 15.5795, mean KLD 0.001965, same top 98.137 %
+chunk 5/40: 12.2 s; so far PPL 15.5373, mean KLD 0.001915, same top 98.039 %
+chunk 6/40: 10.3 s; so far PPL 15.6428, mean KLD 0.001876, same top 97.778 %
+chunk 7/40: 12.8 s; so far PPL 16.0347, mean KLD 0.001834, same top 98.039 %
+chunk 8/40: 12.7 s; so far PPL 16.7345, mean KLD 0.001841, same top 97.892 %
+chunk 9/40: 12.3 s; so far PPL 17.8378, mean KLD 0.001800, same top 97.952 %
+chunk 10/40: 14.1 s; so far PPL 18.3676, mean KLD 0.001773, same top 97.804 %
+chunk 11/40: 10.7 s; so far PPL 18.4847, mean KLD 0.001749, same top 97.754 %
+chunk 12/40: 12.8 s; so far PPL 18.5529, mean KLD 0.001726, same top 97.843 %
+chunk 13/40: 13.3 s; so far PPL 19.1871, mean KLD 0.001718, same top 97.979 %
+chunk 14/40: 13.4 s; so far PPL 18.7881, mean KLD 0.001735, same top 97.983 %
+chunk 15/40: 11.7 s; so far PPL 18.7220, mean KLD 0.001733, same top 97.987 %
+chunk 16/40: 12.8 s; so far PPL 19.0875, mean KLD 0.001736, same top 97.990 %
+chunk 17/40: 10.5 s; so far PPL 18.0046, mean KLD 0.001729, same top 97.970 %
+chunk 18/40: 12.8 s; so far PPL 18.1546, mean KLD 0.001742, same top 98.017 %
+chunk 19/40: 13.2 s; so far PPL 17.9771, mean KLD 0.001728, same top 98.060 %
+chunk 20/40: 10.2 s; so far PPL 17.9834, mean KLD 0.001724, same top 98.020 %
+chunk 21/40: 13.4 s; so far PPL 17.7053, mean KLD 0.001730, same top 98.039 %
+chunk 22/40: 12.4 s; so far PPL 17.7457, mean KLD 0.001732, same top 98.057 %
+chunk 23/40: 10.7 s; so far PPL 17.0721, mean KLD 0.001727, same top 98.056 %
+chunk 24/40: 10.2 s; so far PPL 16.1678, mean KLD 0.001731, same top 98.039 %
+chunk 25/40: 12.4 s; so far PPL 15.7804, mean KLD 0.001729, same top 98.024 %
+chunk 26/40: 11.4 s; so far PPL 15.3478, mean KLD 0.001731, same top 98.039 %
+chunk 27/40: 10.3 s; so far PPL 14.8903, mean KLD 0.001748, same top 98.083 %
+chunk 28/40: 12.9 s; so far PPL 14.7357, mean KLD 0.001793, same top 98.109 %
+chunk 29/40: 11.4 s; so far PPL 14.8016, mean KLD 0.001789, same top 98.120 %
+chunk 30/40: 10.6 s; so far PPL 14.7410, mean KLD 0.001820, same top 98.105 %
+chunk 31/40: 10.8 s; so far PPL 14.5438, mean KLD 0.001809, same top 98.128 %
+chunk 32/40: 11.3 s; so far PPL 14.5319, mean KLD 0.001884, same top 98.150 %
+chunk 33/40: 10.2 s; so far PPL 14.2844, mean KLD 0.001877, same top 98.182 %
+chunk 34/40: 12.7 s; so far PPL 14.5576, mean KLD 0.001912, same top 98.166 %
+chunk 35/40: 10.9 s; so far PPL 14.6515, mean KLD 0.001926, same top 98.162 %
+chunk 36/40: 11.4 s; so far PPL 14.8919, mean KLD 0.001929, same top 98.148 %
+chunk 37/40: 10.8 s; so far PPL 15.1168, mean KLD 0.001929, same top 98.103 %
+chunk 38/40: 11.4 s; so far PPL 15.2102, mean KLD 0.001916, same top 98.091 %
+chunk 39/40: 11.9 s; so far PPL 15.1716, mean KLD 0.001917, same top 98.089 %
+chunk 40/40: 10.7 s; so far PPL 15.2785, mean KLD 0.001916, same top 98.078 %
+====== Perplexity statistics ======
+Mean PPL(Q)                   :  15.278526 ±   0.539162
+Mean PPL(base)                :  14.961957 ±   0.513321
+Cor(ln(PPL(Q)), ln(PPL(base))):  99.45%
+Mean ln(PPL(Q)/PPL(base))     :   0.020938 ±   0.003782
+
+====== KL divergence statistics ======
+Mean    KLD:   0.001916 ±   0.000072
+Maximum KLD:   0.579297
+99.9%   KLD:   0.058159
+99.0%   KLD:   0.016314
+95.0%   KLD:   0.006745
+90.0%   KLD:   0.004248
+Median  KLD:   0.000761
+10.0%   KLD:   0.000003
+ 5.0%   KLD:   0.000000
+ 1.0%   KLD:  -0.000002
+ 0.1%   KLD:  -0.000004
+Minimum KLD:  -0.000014
+
+====== Token probability statistics ======
+Mean    Δp: -0.005 ± 0.013 %
+Maximum Δp: 20.936%
+99.0%   Δp:  4.071%
+Median  Δp:  0.000%
+ 1.0%   Δp: -4.257%
+Minimum Δp: -14.996%
+RMS Δp    :  1.279 ± 0.037 %
+Same top p: 98.078 ± 0.136 %
