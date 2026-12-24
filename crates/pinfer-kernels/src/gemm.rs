@@ -23,6 +23,14 @@
 //! [`crate::q4x4::gemv`] on the same row and token, and therefore to ggml's
 //! scalar block dots (`crate::quant`), whatever the tile shape, blocking or
 //! thread count.
+//!
+//! **Integer to float without a conversion.** The NEON tile starts each
+//! integer sum at [`FLOAT_BIAS`] instead of 0. Read as an `f32`, the finished
+//! register is then exactly 12582912 + sum, and subtracting 12582912 gives the
+//! sum: the same bits as `scvtf`, for one instruction that both vector pipes
+//! take. It is exact while |sum| <= 2^22; a block's sum is at most
+//! 32 * 128 * 127 = 520192 (for Q4_0 too: its weights are `16 * w`, in
+//! -128..=112).
 
 use half::f16;
 
@@ -40,6 +48,11 @@ pub const ROWS: usize = 4;
 pub const GROUP_SCALE_BYTES: usize = 2 * ROWS;
 /// Quant bytes of one block of a stored Q4_0 group.
 pub const Q4_GROUP_BYTES: usize = ROWS * QK / 2;
+
+/// 1.5 * 2^23 = 12582912.0 as bits. Adding an integer of up to 22 bits plus
+/// sign to it as an `i32` adds the same amount to the value as an `f32`,
+/// because one unit in the last place is 1.0 there.
+pub const FLOAT_BIAS: i32 = 0x4B40_0000;
 
 /// The stored weight type, which fixes the float arithmetic per block.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -662,7 +675,9 @@ pub fn split_range(len: usize, n: usize, i: usize) -> (usize, usize) {
 mod neon {
     use std::arch::aarch64::*;
 
-    use super::{Acc, GROUP_SCALE_BYTES, PANEL, PANEL_BYTES, PANEL_SCALES, Q4_GROUP_BYTES};
+    use super::{
+        Acc, FLOAT_BIAS, GROUP_SCALE_BYTES, PANEL, PANEL_BYTES, PANEL_SCALES, Q4_GROUP_BYTES,
+    };
 
     /// # Safety
     /// The CPU must support NEON, and the lengths must agree.
@@ -722,8 +737,10 @@ mod neon {
                 }
             }
         }
+        let bias = vdupq_n_s32(FLOAT_BIAS);
+        let biasf = vreinterpretq_f32_s32(bias);
         for b in 0..nb {
-            let mut s: [[[int32x4_t; PANEL]; PN]; GM] = [[[vdupq_n_s32(0); PANEL]; PN]; GM];
+            let mut s: [[[int32x4_t; PANEL]; PN]; GM] = [[[bias; PANEL]; PN]; GM];
             for j in 0..8 {
                 // SAFETY: b < nb and j < 8, so each 16-byte load lies inside
                 // block b of its slice.
@@ -754,12 +771,15 @@ mod neon {
                 for p in 0..PN {
                     let sv = &s[g][p];
                     let fv = &mut f[g][p];
+                    // The integer sums as floats, exactly ([`FLOAT_BIAS`]).
+                    let i: [float32x4_t; PANEL] =
+                        std::array::from_fn(|c| vsubq_f32(vreinterpretq_f32_s32(sv[c]), biasf));
                     // Separate multiplies and an add (no fmla), in the GEMV's order.
                     if Q4 {
-                        let t0 = vmulq_f32(vcvtq_f32_s32(sv[0]), dw[g]);
-                        let t1 = vmulq_f32(vcvtq_f32_s32(sv[1]), dw[g]);
-                        let t2 = vmulq_f32(vcvtq_f32_s32(sv[2]), dw[g]);
-                        let t3 = vmulq_f32(vcvtq_f32_s32(sv[3]), dw[g]);
+                        let t0 = vmulq_f32(i[0], dw[g]);
+                        let t1 = vmulq_f32(i[1], dw[g]);
+                        let t2 = vmulq_f32(i[2], dw[g]);
+                        let t3 = vmulq_f32(i[3], dw[g]);
                         fv[0] = vaddq_f32(fv[0], vmulq_laneq_f32::<0>(t0, dx[p]));
                         fv[1] = vaddq_f32(fv[1], vmulq_laneq_f32::<1>(t1, dx[p]));
                         fv[2] = vaddq_f32(fv[2], vmulq_laneq_f32::<2>(t2, dx[p]));
@@ -769,10 +789,10 @@ mod neon {
                         let d1 = vmulq_laneq_f32::<1>(dw[g], dx[p]);
                         let d2 = vmulq_laneq_f32::<2>(dw[g], dx[p]);
                         let d3 = vmulq_laneq_f32::<3>(dw[g], dx[p]);
-                        fv[0] = vaddq_f32(fv[0], vmulq_f32(vcvtq_f32_s32(sv[0]), d0));
-                        fv[1] = vaddq_f32(fv[1], vmulq_f32(vcvtq_f32_s32(sv[1]), d1));
-                        fv[2] = vaddq_f32(fv[2], vmulq_f32(vcvtq_f32_s32(sv[2]), d2));
-                        fv[3] = vaddq_f32(fv[3], vmulq_f32(vcvtq_f32_s32(sv[3]), d3));
+                        fv[0] = vaddq_f32(fv[0], vmulq_f32(i[0], d0));
+                        fv[1] = vaddq_f32(fv[1], vmulq_f32(i[1], d1));
+                        fv[2] = vaddq_f32(fv[2], vmulq_f32(i[2], d2));
+                        fv[3] = vaddq_f32(fv[3], vmulq_f32(i[3], d3));
                     }
                 }
             }
