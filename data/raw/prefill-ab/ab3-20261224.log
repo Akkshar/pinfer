@@ -1,0 +1,79 @@
+pi-lock: acquired: pi-infer 2026-12-24T06:15:16+00:00 M8 threaded output check
+on: governor=performance, fan=max, active trips lowered (saved to /run/pinfer-benchmode.state)
+policy0 cpus=[0 1 2 3] governor=performance cur_khz=2400000
+thermal policy=step_wise temp_mC=57300 active_trips=[1:20000 2:20500 3:21000 4:21500]
+fan cur_state=4/4 rpm=2430
+benchmode: ON (saved state in /run/pinfer-benchmode.state)
+6.12.105-lab+
+2026-12-24T06:15:16+00:00
+rows de69472, attn 77bd1bf, dec e6d05ac
+6e42d476a3cce60032d933e2031e3e26d57bda8d
+c552ef39e2c95bcb84bc58cf3cbd33030fe22c86f5482fa6dcaaaf08381497f1  pinfer-attn
+27438f7421365169907f4372103cb933bee7a6f957d7a2a2b89d622d5a8a474c  pinfer-attn-prof
+232a6044e7365c438d32ddaa1d20e6062e2ae483a53bdd003519af6d57650b50  pinfer-dec
+c083d9c2b4ed4b300dd951f23fc7f5e9cf022a20bc4ea223789ccef070bab232  pinfer-dec-prof
+3cda144ab5d17cd1c491ffe241420c6219086e0851549e8c8845365d7162d8f1  pinfer-rows
+0e8a16f615f9ba7cca142eca76372898c992ffe6785876cad48a47b2c628eed2  /home/akksh/pi-infer/m9/pinfer-musl
+r300: 300 tokens, prefill 15119 ms, 8 greedy in 1206 ms
+r37: 37 tokens, prefill 1806 ms, 8 greedy in 1039 ms
+r300: 300 tokens, prefill 14336 ms, 8 greedy in 1114 ms
+r37: 37 tokens, prefill 1797 ms, 8 greedy in 1035 ms
+SAME 1.7b-q8_0 dec T=1 12 files
+r300: 300 tokens, prefill 7246 ms, 8 greedy in 1234 ms
+r37: 37 tokens, prefill 898 ms, 8 greedy in 1284 ms
+SAME 1.7b-q8_0 dec T=2 12 files
+r300: 300 tokens, prefill 4942 ms, 8 greedy in 1183 ms
+r37: 37 tokens, prefill 653 ms, 8 greedy in 1145 ms
+SAME 1.7b-q8_0 dec T=3 12 files
+r300: 300 tokens, prefill 3857 ms, 8 greedy in 1297 ms
+r37: 37 tokens, prefill 478 ms, 8 greedy in 1343 ms
+SAME 1.7b-q8_0 dec T=4 12 files
+r300: 300 tokens, prefill 16094 ms, 8 greedy in 778 ms
+r37: 37 tokens, prefill 1976 ms, 8 greedy in 653 ms
+r300: 300 tokens, prefill 15216 ms, 8 greedy in 757 ms
+r37: 37 tokens, prefill 1938 ms, 8 greedy in 653 ms
+SAME 1.7b-q4_0 dec T=1 12 files
+r300: 300 tokens, prefill 7734 ms, 8 greedy in 691 ms
+r37: 37 tokens, prefill 991 ms, 8 greedy in 605 ms
+SAME 1.7b-q4_0 dec T=2 12 files
+r300: 300 tokens, prefill 5236 ms, 8 greedy in 693 ms
+r37: 37 tokens, prefill 659 ms, 8 greedy in 646 ms
+SAME 1.7b-q4_0 dec T=3 12 files
+r300: 300 tokens, prefill 4038 ms, 8 greedy in 749 ms
+r37: 37 tokens, prefill 535 ms, 8 greedy in 767 ms
+SAME 1.7b-q4_0 dec T=4 12 files
+r300: 300 tokens, prefill 6813 ms, 8 greedy in 496 ms
+r37: 37 tokens, prefill 682 ms, 8 greedy in 369 ms
+r300: 300 tokens, prefill 5979 ms, 8 greedy in 472 ms
+r37: 37 tokens, prefill 674 ms, 8 greedy in 370 ms
+SAME 0.6b-q8_0 dec T=1 12 files
+r300: 300 tokens, prefill 3070 ms, 8 greedy in 470 ms
+r37: 37 tokens, prefill 341 ms, 8 greedy in 408 ms
+SAME 0.6b-q8_0 dec T=2 12 files
+r300: 300 tokens, prefill 2112 ms, 8 greedy in 459 ms
+r37: 37 tokens, prefill 235 ms, 8 greedy in 411 ms
+SAME 0.6b-q8_0 dec T=3 12 files
+r300: 300 tokens, prefill 1644 ms, 8 greedy in 504 ms
+r37: 37 tokens, prefill 185 ms, 8 greedy in 484 ms
+SAME 0.6b-q8_0 dec T=4 12 files
+r300: 300 tokens, prefill 7073 ms, 8 greedy in 375 ms
+r37: 37 tokens, prefill 748 ms, 8 greedy in 250 ms
+r300: 300 tokens, prefill 6263 ms, 8 greedy in 355 ms
+r37: 37 tokens, prefill 728 ms, 8 greedy in 251 ms
+SAME 0.6b-q4_0 dec T=1 12 files
+r300: 300 tokens, prefill 3204 ms, 8 greedy in 294 ms
+r37: 37 tokens, prefill 365 ms, 8 greedy in 228 ms
+SAME 0.6b-q4_0 dec T=2 12 files
+r300: 300 tokens, prefill 2188 ms, 8 greedy in 303 ms
+r37: 37 tokens, prefill 250 ms, 8 greedy in 246 ms
+SAME 0.6b-q4_0 dec T=3 12 files
+r300: 300 tokens, prefill 1748 ms, 8 greedy in 323 ms
+r37: 37 tokens, prefill 222 ms, 8 greedy in 286 ms
+SAME 0.6b-q4_0 dec T=4 12 files
+ALL DONE 2026-12-24T06:18:37+00:00 64450 mC throttled=0x0
+off: governor, trip points and fan restored
+policy0 cpus=[0 1 2 3] governor=ondemand cur_khz=2400000
+thermal policy=step_wise temp_mC=64450 active_trips=[1:50000 2:60000 3:67500 4:75000]
+fan cur_state=1/4 rpm=8561
+benchmode: off
+pi-lock: released (pi-infer)

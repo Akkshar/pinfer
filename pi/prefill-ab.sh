@@ -54,7 +54,7 @@ fi
 # one, for every model. (dump runs on one thread unless told otherwise.)
 same() {
   local b=$1 m t; shift
-  dump() { rm -rf "dump-$1"; taskset -c "${cpus[$3]}" "${BIN[$1]}" dump -t "$3" --numerics quant --prompts prompts.json --out "dump-$1" "$M/qwen3-$2.gguf" >/dev/null
+  dump() { rm -rf "dump-$1"; taskset -c "${cpus[$3]}" "${BIN[$1]}" dump --threads "$3" --numerics quant --prompts prompts.json --out "dump-$1" "$M/qwen3-$2.gguf" >/dev/null
     (cd "dump-$1" && find . -type f -name '*.npy' | sort | xargs sha256sum >"../$1.sums"); }
   for m in "${MODELS[@]}"; do
     dump base "$m" 1
