@@ -831,7 +831,7 @@ fn f16_cache_is_close_to_f32_and_rounds_to_nearest_even() {
     k[1] = 1.0 + 3.0 * 2f32.powi(-11); // ties to even rounds up
     let v = vec![65504.0f32; kv_dim];
     c.put(0, 0, &k, &v);
-    match c.layer(0, 1) {
+    match c.layer(0) {
         crate::cache::KvLayer::F16(kc, vc) => {
             assert_eq!(half::f16::from_bits(kc[0]).to_f32(), 1.0);
             assert_eq!(half::f16::from_bits(kc[1]).to_f32(), 1.0 + 2f32.powi(-9));
@@ -1166,7 +1166,7 @@ fn row_steps_are_thread_independent_bit_for_bit() {
                     got.push(bits(&out));
                 }
                 for li in 0..m.cfg.n_layers {
-                    match c.layer(li, c.len()) {
+                    match c.layer(li) {
                         crate::cache::KvLayer::F32(k, v) => got.extend([bits(k), bits(v)]),
                         crate::cache::KvLayer::F16(k, v) => {
                             got.extend([k, v].map(|x| x.iter().map(|&h| u32::from(h)).collect()));
@@ -1206,6 +1206,7 @@ fn tiled_attention_equals_attend_bit_for_bit() {
     ] {
         let (q_dim, kv_dim) = (n_head * hd, n_head / group * hd);
         let n_keys_max = pos0 + t;
+        let capacity = n_keys_max + 3;
         let mut s = 0x9E37_79B9u32;
         let mut val = || {
             s ^= s << 13;
@@ -1224,9 +1225,23 @@ fn tiled_attention_equals_attend_bit_for_bit() {
             group,
             hd,
             q_dim,
-            kv_dim,
+            head_stride: capacity * hd,
             scale: 0.2,
         };
+        // The cache's order, `[kv_head][position][head_dim]`, NaN past the keys.
+        let cached = |x: &[f32]| {
+            let mut c = vec![f32::NAN; capacity * kv_dim];
+            for (p, row) in x.chunks_exact(kv_dim).enumerate() {
+                for (h, head) in row.chunks_exact(hd).enumerate() {
+                    c[(h * capacity + p) * hd..][..hd].copy_from_slice(head);
+                }
+            }
+            c
+        };
+        let (kc, vc) = (cached(&k), cached(&v));
+        let half =
+            |x: &[f32]| -> Vec<u16> { x.iter().map(|&x| f16::from_f32(x).to_bits()).collect() };
+        let (kc16, vc16) = (half(&kc), half(&vc));
         let mut want32 = vec![0f32; t * q_dim];
         attend(&g, &k, &v, &q, 0, &mut want32);
         let mut want16 = vec![0f32; t * q_dim];
@@ -1234,10 +1249,10 @@ fn tiled_attention_equals_attend_bit_for_bit() {
         for threads in [1, 2, 3, 4] {
             let pool = pinfer_pool::Pool::new(threads, false);
             let mut got = vec![f32::NAN; t * q_dim];
-            attend_tiled(&pool, threads, &g, &k, &v, &q, t, &mut got);
+            attend_tiled(&pool, threads, &g, &kc, &vc, &q, t, &mut got);
             assert_eq!(got, want32, "f32 T={threads}");
             let mut got = vec![f32::NAN; t * q_dim];
-            attend_tiled(&pool, threads, &g, &k16, &v16, &q, t, &mut got);
+            attend_tiled(&pool, threads, &g, &kc16, &vc16, &q, t, &mut got);
             assert_eq!(got, want16, "f16 T={threads}");
         }
     }

@@ -159,12 +159,12 @@ impl Model {
                 group,
                 hd,
                 q_dim,
-                kv_dim,
+                head_stride: cache.head_stride(),
                 scale,
             };
             let threads = self.attn_threads(t, n_keys_max, self.threads);
             // Tiled (M7): the same bits as `attend` per query row.
-            match cache.layer(li, n_keys_max) {
+            match cache.layer(li) {
                 KvLayer::F32(kc, vc) => {
                     attend_tiled(&self.pool, threads, &geom, kc, vc, &q, t, &mut attn)
                 }
@@ -409,7 +409,8 @@ pub(crate) struct Attn {
     pub group: usize,
     pub hd: usize,
     pub q_dim: usize,
-    pub kv_dim: usize,
+    /// Elements from one KV head's rows in the cache to the next head's.
+    pub head_stride: usize,
     pub scale: f32,
 }
 
@@ -418,7 +419,8 @@ pub(crate) struct Attn {
 /// arithmetic is f32 and its order does not depend on `E`.
 ///
 /// The simple form of `attend_tiled`, which has to give the same bits; only
-/// the tests use it.
+/// the tests use it. Its keys and values are `[position][kv_head][head_dim]`,
+/// not in the order of the cache.
 #[cfg(test)]
 pub(crate) fn attend<E: crate::cache::KvElem>(
     g: &Attn,
@@ -428,7 +430,7 @@ pub(crate) fn attend<E: crate::cache::KvElem>(
     first: usize,
     part: &mut [f32],
 ) {
-    let (hd, q_dim, kv_dim) = (g.hd, g.q_dim, g.kv_dim);
+    let (hd, q_dim, kv_dim) = (g.hd, g.q_dim, g.n_head / g.group * g.hd);
     let mut scores = vec![0f32; g.pos0 + first + part.len() / q_dim];
     for (j, out) in part.chunks_exact_mut(q_dim).enumerate() {
         let ti = first + j;

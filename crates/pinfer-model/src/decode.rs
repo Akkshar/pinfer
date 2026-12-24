@@ -166,7 +166,7 @@ impl Model {
                 for (h, head) in k.chunks_exact(hd).enumerate() {
                     kscratch.copy_from_slice(head);
                     rope(c.rope, &mut kscratch, cos, sin);
-                    cache.put_head(li, pos0, h * hd, &kscratch, &v[h * hd..(h + 1) * hd]);
+                    cache.put_heads(li, pos0, h, &kscratch, &v[h * hd..(h + 1) * hd]);
                 }
             } else {
                 for head in k.chunks_exact_mut(hd) {
@@ -189,13 +189,13 @@ impl Model {
                 group,
                 hd,
                 q_dim,
-                kv_dim,
+                head_stride: cache.head_stride(),
                 scale,
             };
             let threads = self.attn_threads(1, n_keys, self.decode_threads());
             let q = &qkv[..q_dim];
             // One query row: the tiles split it by KV head over the threads.
-            match cache.layer(li, n_keys) {
+            match cache.layer(li) {
                 KvLayer::F32(kc, vc) => {
                     attend_tiled(&self.pool, threads, &geom, kc, vc, q, 1, &mut attn)
                 }

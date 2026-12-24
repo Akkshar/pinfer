@@ -22,7 +22,8 @@ enum Store {
     F16 { k: Vec<Vec<u16>>, v: Vec<Vec<u16>> },
 }
 
-/// One layer's cached keys and values for positions `0..n`.
+/// One layer's cached keys and values, `[kv_head][position][head_dim]` with room
+/// for `capacity` positions per head.
 pub(crate) enum KvLayer<'a> {
     F32(&'a [f32], &'a [f32]),
     F16(&'a [u16], &'a [u16]),
@@ -79,10 +80,15 @@ impl KvElem for u16 {
     }
 }
 
-/// Keys and values of every layer, laid out `[layer][position][kv_head][head_dim]`.
+/// Keys and values of every layer, laid out `[layer][kv_head][position][head_dim]`.
+///
+/// Attention reads one head over all positions, so a head's rows are
+/// consecutive: with the heads of a position side by side, it would read 256
+/// bytes and skip 2 KB, over and over (Qwen3-1.7B, f16).
 #[derive(Clone)]
 pub struct KvCache {
     kv_dim: usize,
+    head_dim: usize,
     capacity: usize,
     len: usize,
     store: Store,
@@ -111,6 +117,7 @@ impl KvCache {
         };
         KvCache {
             kv_dim,
+            head_dim: cfg.head_dim,
             capacity,
             len: 0,
             store,
@@ -159,6 +166,11 @@ impl KvCache {
         Ok(())
     }
 
+    /// Elements from one KV head's rows to the next head's.
+    pub(crate) fn head_stride(&self) -> usize {
+        self.capacity * self.head_dim
+    }
+
     pub(crate) fn advance(&mut self, n: usize) {
         self.len += n;
     }
@@ -166,11 +178,12 @@ impl KvCache {
     /// Store the key and value rows (`kv_dim` floats each) of `layer` at `pos`.
     pub(crate) fn put(&mut self, layer: usize, pos: usize, k: &[f32], v: &[f32]) {
         debug_assert_eq!(k.len(), self.kv_dim);
-        self.put_head(layer, pos, 0, k, v);
+        self.put_heads(layer, pos, 0, k, v);
     }
 
     /// Store consecutive key and value rows (`kv_dim` floats each) of `layer`
-    /// from position `pos` on, on up to `threads` threads of `pool`.
+    /// from position `pos` on, on up to `threads` threads of `pool`, which
+    /// take whole heads.
     pub(crate) fn put_rows(
         &mut self,
         pool: &Pool,
@@ -181,58 +194,75 @@ impl KvCache {
         v: &[f32],
     ) {
         assert_eq!(k.len(), v.len(), "put_rows: length mismatch");
-        let n = self.kv_dim;
-        let r = pos * n..pos * n + k.len();
+        let (n, hd, hs) = (self.kv_dim, self.head_dim, self.head_stride());
+        assert!(
+            pos + k.len() / n <= self.capacity,
+            "put_rows: past the capacity"
+        );
+        // The rows of head `h` of `src`, to `dst`, the storage of that head.
+        fn head<E>(dst: &mut [E], src: &[f32], n: usize, at: usize, hd: usize, f: fn(f32) -> E) {
+            for (d, s) in dst.chunks_exact_mut(hd).zip(src.chunks_exact(n)) {
+                for (d, &s) in d.iter_mut().zip(&s[at..at + hd]) {
+                    *d = f(s);
+                }
+            }
+        }
         match &mut self.store {
             Store::F32 { k: kc, v: vc } => {
-                let (kc, vc) = (&mut kc[layer][r.clone()], &mut vc[layer][r]);
-                pool.par_zip_chunks_mut(kc, n, vc, n, threads, |first, kp, vp| {
-                    let r = first * n..first * n + kp.len();
-                    kp.copy_from_slice(&k[r.clone()]);
-                    vp.copy_from_slice(&v[r]);
+                let (kc, vc) = (&mut kc[layer][..], &mut vc[layer][..]);
+                pool.par_zip_chunks_mut(kc, hs, vc, hs, threads, |first, kp, vp| {
+                    let heads = kp.chunks_exact_mut(hs).zip(vp.chunks_exact_mut(hs));
+                    for (h, (kh, vh)) in (first..).zip(heads) {
+                        head(&mut kh[pos * hd..], k, n, h * hd, hd, |x| x);
+                        head(&mut vh[pos * hd..], v, n, h * hd, hd, |x| x);
+                    }
                 });
             }
             Store::F16 { k: kc, v: vc } => {
-                let (kc, vc) = (&mut kc[layer][r.clone()], &mut vc[layer][r]);
-                pool.par_zip_chunks_mut(kc, n, vc, n, threads, |first, kp, vp| {
-                    for (d, &s) in kp.iter_mut().zip(&k[first * n..]) {
-                        *d = f16::from_f32(s).to_bits();
-                    }
-                    for (d, &s) in vp.iter_mut().zip(&v[first * n..]) {
-                        *d = f16::from_f32(s).to_bits();
+                let (kc, vc) = (&mut kc[layer][..], &mut vc[layer][..]);
+                pool.par_zip_chunks_mut(kc, hs, vc, hs, threads, |first, kp, vp| {
+                    let bits = |x| f16::from_f32(x).to_bits();
+                    let heads = kp.chunks_exact_mut(hs).zip(vp.chunks_exact_mut(hs));
+                    for (h, (kh, vh)) in (first..).zip(heads) {
+                        head(&mut kh[pos * hd..], k, n, h * hd, hd, bits);
+                        head(&mut vh[pos * hd..], v, n, h * hd, hd, bits);
                     }
                 });
             }
         }
     }
 
-    /// Store `k.len()` key and value values of `layer` at `pos`, starting
-    /// `off` values into the row (one head, or the whole row).
-    pub(crate) fn put_head(&mut self, layer: usize, pos: usize, off: usize, k: &[f32], v: &[f32]) {
-        let at = pos * self.kv_dim + off;
-        let r = at..at + k.len();
-        match &mut self.store {
-            Store::F32 { k: kc, v: vc } => {
-                kc[layer][r.clone()].copy_from_slice(k);
-                vc[layer][r].copy_from_slice(v);
-            }
-            Store::F16 { k: kc, v: vc } => {
-                for (d, &s) in kc[layer][r.clone()].iter_mut().zip(k) {
-                    *d = f16::from_f32(s).to_bits();
+    /// Store the key and value vectors of the KV heads `h0 ..` of `layer` at
+    /// `pos` (as many heads as `k` and `v` hold).
+    pub(crate) fn put_heads(&mut self, layer: usize, pos: usize, h0: usize, k: &[f32], v: &[f32]) {
+        let (hd, hs) = (self.head_dim, self.head_stride());
+        assert!(pos < self.capacity, "put_heads: past the capacity");
+        for (h, (k, v)) in (h0..).zip(k.chunks_exact(hd).zip(v.chunks_exact(hd))) {
+            let at = h * hs + pos * hd;
+            let r = at..at + hd;
+            match &mut self.store {
+                Store::F32 { k: kc, v: vc } => {
+                    kc[layer][r.clone()].copy_from_slice(k);
+                    vc[layer][r].copy_from_slice(v);
                 }
-                for (d, &s) in vc[layer][r].iter_mut().zip(v) {
-                    *d = f16::from_f32(s).to_bits();
+                Store::F16 { k: kc, v: vc } => {
+                    for (d, &s) in kc[layer][r.clone()].iter_mut().zip(k) {
+                        *d = f16::from_f32(s).to_bits();
+                    }
+                    for (d, &s) in vc[layer][r].iter_mut().zip(v) {
+                        *d = f16::from_f32(s).to_bits();
+                    }
                 }
             }
         }
     }
 
-    /// Keys and values of `layer` for positions `0..n`.
-    pub(crate) fn layer(&self, layer: usize, n: usize) -> KvLayer<'_> {
-        let r = ..n * self.kv_dim;
+    /// Keys and values of `layer`; positions past [`KvCache::len`] hold
+    /// zeros or old values.
+    pub(crate) fn layer(&self, layer: usize) -> KvLayer<'_> {
         match &self.store {
-            Store::F32 { k, v } => KvLayer::F32(&k[layer][r], &v[layer][r]),
-            Store::F16 { k, v } => KvLayer::F16(&k[layer][r], &v[layer][r]),
+            Store::F32 { k, v } => KvLayer::F32(&k[layer], &v[layer]),
+            Store::F16 { k, v } => KvLayer::F16(&k[layer], &v[layer]),
         }
     }
 }
