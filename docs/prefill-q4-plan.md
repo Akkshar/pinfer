@@ -1,17 +1,17 @@
 # Faster 4-bit prompts: why pinfer is behind, and a plan (2026-12-24)
 
-A plan on paper. No engine code was changed and nothing was measured for it. Measured inputs: `data/derived/m7-window1/window1.md` (kernel sweep) and the per-operation profile in [ROOFLINE.md](ROOFLINE.md), both of the older build. Projections are arithmetic, not results. None of this goes into M9.
+Written as a plan before any code; what was built since is in the last section. Measured inputs: `data/derived/m7-window1/window1.md` (kernel sweep, older build) and the per-operation profile in [ROOFLINE.md](ROOFLINE.md) (the build of results campaign v2). Projections are arithmetic, not results. None of this goes into M9.
 
 ## Finding
 
 **pinfer's 4-bit kernel isn't unusually slow. It runs at nearly the speed of its 8-bit kernel, and llama.cpp's 4-bit kernel is much better than llama.cpp's own 8-bit one.**
 
-pp512, Qwen3-1.7B, each engine at its best thread count, tokens per second (`results-v1a`):
+pp512, Qwen3-1.7B, each engine at its best thread count, tokens per second (`results-v2a`):
 
 | | Q8_0 | Q4_0 |
 |---|---|---|
-| pinfer | 70.2 | 67.7 |
-| llama.cpp | 59.6 | 95.0 |
+| pinfer | 85.2 | 80.9 |
+| llama.cpp | 59.0 | 94.7 |
 
 The source of b13385 shows why the second row differs. `ggml_gemm_q4_0_4x4_q8_0` is hand-scheduled assembly that does 16 tokens per pass over the weights. `ggml_gemm_q8_0_4x4_q8_0` is a plain intrinsics loop that does 4. (That this explains the whole difference is an inference; llama.cpp's operations weren't profiled.)
 
@@ -49,15 +49,15 @@ Smaller costs (widening the fp16 scales, unpacking) are left out. pinfer's kerne
 
 ## What it could give
 
-Qwen3-1.7B Q4_0, pp512, T=4. The older build spent 4803 of 7541 ms in matrix products; llama.cpp needed 5392 ms for everything. Assuming that the kernel reaches 95 % of its limit:
+Qwen3-1.7B Q4_0, pp512, T=4. The profile of the campaign's build gives 6297 ms for the prompt: 4836 ms of matrix products, at 49 % of the SDOT peak, and 1461 ms of everything else. llama.cpp needed 5408 ms for everything (512 tokens at 94.7 tok/s). Assuming that the kernel reaches 95 % of its limit and the rest stays as it is:
 
-| | Share of SDOT peak | Matrix products |
-|---|---|---|
-| older build | 51 % | 4.8 s |
-| after steps 1 and 2 | 58 % | about 4.2 s |
-| after step 3 | 63 % | about 3.9 s |
+| | Share of SDOT peak | Matrix products | Whole prompt |
+|---|---|---|---|
+| build of campaign v2 | 49 % | 4.8 s | 6.3 s |
+| after steps 1 and 2 | 58 % | about 4.1 s | about 5.5 s |
+| after step 3 | 63 % | about 3.7 s | about 5.2 s |
 
-Matrix products alone don't close the gap. The other steps took 2.7 s in the older build. The build used in M9 has already shortened them, and its profile will show how much is left. The order is therefore: read M9's new profile, then steps 0, 1 and 2, then decide on step 3.
+So steps 1 and 2 could close most of the gap, and step 3 could close it. The other steps took 2.7 s in the build before campaign v2 and now take 1.5 s; making them faster no longer helps as much as the kernel does.
 
 ## Rules for the measurement
 
