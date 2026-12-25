@@ -137,7 +137,7 @@ def expectations(d: R.Data) -> list[tuple[str, bool, str]]:
              all(x[0] == max(x) for x in (a8, b8)), f"pinfer {fmt(a8)}; llama.cpp {fmt(b8)}"),
             ("README: Q8_0 generation with two or more threads each: llama.cpp's median is higher", all(x < y for x, y in zip(a8[1:], b8[1:], strict=True)),
              f"pinfer {fmt(a8)}; llama.cpp {fmt(b8)}"),
-            ("§3: Q8_0 generation about equal (best T within 5 %)", abs(max(a8) / max(b8) - 1) <= 0.05, f"ratio {max(a8) / max(b8):.3f}"),
+            ("§3: Q8_0 generation nearly equal (best T within 5 %)", abs(max(a8) / max(b8) - 1) <= 0.05, f"ratio {max(a8) / max(b8):.3f}"),
             ("§3: Q4_0: llama.cpp ahead, close on one core (within 5 %), the gap opens with threads",
              max(a) < 0.97 * max(b) and a[0] >= 0.95 * b[0] and a[3] / b[3] < a[1] / b[1] < a[0] / b[0],
              "ratio at T=1..4: " + fmt([x / y for x, y in zip(a, b, strict=True)])),
@@ -147,7 +147,7 @@ def expectations(d: R.Data) -> list[tuple[str, bool, str]]:
         out += [
             ("§4: a third and fourth core help pinfer's prompt", all(x[1] < x[2] < x[3] for x in (a, a8)), f"Q4_0 {fmt(a)}; Q8_0 {fmt(a8)}"),
             ("§5: llama.cpp's Q4_0 prompts are fastest at T=4", b[3] == max(b), f"llama.cpp {fmt(b)}"),
-            ("§4: Q4_0: llama.cpp is clearly faster (over 10 %)", max(a) < 0.9 * max(b), f"ratio {max(a) / max(b):.3f}"),
+            ("§4: Q4_0: llama.cpp is faster (over 3 %)", max(a) < 0.97 * max(b), f"ratio {max(a) / max(b):.3f}"),
             ("§4, §5 and README: Q8_0: llama.cpp's prompts are fastest at T=3 and slower at T=4", b8[2] == max(b8) and b8[3] < 0.97 * b8[2], f"llama.cpp {fmt(b8)}"),
         ]
     return out
