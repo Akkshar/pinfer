@@ -636,6 +636,14 @@ build before measuring depth 2048, and to repeat blocks A and B on it. §9 and
 - **If `pilot-v3-d2048` fails,** C and D are not run as they are, and the 75 °C
   gate doesn't move. What happens then (T = 1–2 only, or no depth-2048 numbers)
   is the user's decision, taken and written here before any run of C or D.
+- **The decision: T = 1–2 if it fails on heat** (the user's, 2026-12-26 01:30
+  IST, with block A running and `pilot-v3-d2048` not started). If that pilot has
+  a run with a heat reason (`temp_max` or `start_temp`), C and D run with T = 1
+  and 2 only, for every engine and both quants: 120 runs each. Gates, N, order
+  seeds and everything else stay. T = 3 at depth 2048 then has no numbers, and
+  the report says why. If the pilot has a throttle or clock reason, with or
+  without a heat reason, neither block runs. T = 2 gets no pilot of its own: the
+  gates judge every run, and more than 10 % invalid attempts end a block.
 - **What is published.** v3 replaces v2 in the README and RESULTS.md only once A
   and B are complete; until then v2 stays. v1 and v2 remain in the repository as
   earlier builds. No ratio is ever taken between campaigns.
