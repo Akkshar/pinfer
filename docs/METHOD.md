@@ -613,9 +613,10 @@ build before measuring depth 2048, and to repeat blocks A and B on it. §9 and
 
 - **Pilots.** `pilot-v3` decides on A and B, `pilot-v3-d2048` on C and D, each
   with 18 runs and §9's rule: one heat, throttle or clock reason and the blocks
-  don't start. Both changes did more work per second than v2's build in
-  the exploratory tests, and the cache layout ran about 1 °C hotter there. v2's
-  pilot at depth 2048 peaked at 73.8 °C, so `pilot-v3-d2048` may well fail.
+  don't start. The margin at depth 2048 is thin: v2's pilot peaked at 73.8 °C,
+  and in the exploratory test of the cache layout (starts at up to 57 °C) the
+  1.7B runs at T = 3 averaged 0.2–0.6 °C more than without it, the hottest at
+  74.35 °C.
 - **If `pilot-v3-d2048` fails,** C and D are not run as they are, and the 75 °C
   gate doesn't move. What happens then (T = 1–2 only, or no depth-2048 numbers)
   is the user's decision, taken and written here before any run of C or D.
