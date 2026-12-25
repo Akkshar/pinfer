@@ -36,8 +36,29 @@ Log `ab2-20261224.log`: attn against dec, order alternating, runs started below 
 
 - **Depth 0** (1.7B Q4_0, 48 tokens): ratio 1.014 at T=2, 1.009 at T=3, so nothing lost.
 - **Against llama.cpp:** M9's pilot had it at 3.26 (1.7B Q8_0) and 4.24 tok/s (1.7B Q4_0) at T=3. That is one round from another session, so the comparison is only a hint.
-- **Still depth-dependent:** 1.7B Q4_0 at T=3 makes 6.05 tok/s at depth 2048 against 11.2 at depth 0. Untested idea (M9): the cache is laid out by position, so a head jumps 2 KB from key to key and may wait on memory; a per-head layout or a prefetch would test it.
+- **Still depth-dependent:** 1.7B Q4_0 at T=3 makes 6.05 tok/s at depth 2048 against 11.2 at depth 0. The cache was laid out by position, so a head jumped 2 KB from key to key; the next section changes that.
 - **Heat:** T=3 at depth 2048 peaked at 71.6-73.8 C on every model when started below 57 C.
+
+## Cache laid out per head (kv = 1ffff72)
+
+Log `ab4-20261225.log`: dec against kv, order alternating, runs started below 57 C. The cache order is `[head][position][values]` instead of `[position][head][values]`, so a head reads its keys and values as one block; the arithmetic is unchanged. All 53 speed runs valid, highest 74.35 C. Median tok/s, three rounds (T=2 at depth 2048: two):
+
+| Test | Model | T | dec | kv | paired ratio [min, max] |
+|---|---|---|---|---|---|
+| tg24 at depth 2048 | 1.7B Q8_0 | 3 | 4.14 | 4.91 | 1.19 [1.18, 1.19] |
+| | 1.7B Q4_0 | 3 | 6.05 | 7.81 | 1.29 [1.28, 1.29] |
+| | 0.6B Q8_0 | 3 | 7.62 | 10.68 | 1.40 [1.40, 1.42] |
+| | 0.6B Q4_0 | 3 | 9.26 | 14.70 | 1.58 [1.56, 1.59] |
+| | 1.7B Q4_0 | 2 | 5.52 | 7.72 | 1.40 [1.39, 1.40] |
+| tg48 at depth 0 | 1.7B Q4_0 | 2 | 11.68 | 11.93 | 1.02 [1.00, 1.04] |
+| | 1.7B Q4_0 | 3 | 11.21 | 11.21 | 1.00 [1.00, 1.00] |
+| pp512 | 1.7B Q4_0 | 4 | 80.8 | 81.1 | 1.00 [0.99, 1.01] |
+| | 0.6B Q4_0 | 4 | 183.7 | 187.0 | 1.02 [0.99, 1.02] |
+
+- **Same output:** kv on 1, 2, 3 and 4 threads against M9's first binary (the engine before all of these changes) on one thread, all four models: 16 of 16 byte-identical. Unit tests pass on the A76 (25 + 37).
+- **Short contexts lose nothing measurable**, although one new token now writes to 16 places per layer instead of 2. Depth 0 was only measured on 1.7B Q4_0.
+- **T=2 is now level with T=3** for 1.7B Q4_0 at depth 2048 (7.72 against 7.81), about 5 C cooler.
+- **Heat:** kv peaked up to about 1 C above dec at depth 2048, 0.65 C under the 75 C gate at worst. A campaign on it needs its own pilot.
 
 ## Same output on 1 to 4 threads
 
