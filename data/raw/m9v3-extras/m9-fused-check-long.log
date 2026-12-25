@@ -1,0 +1,37 @@
+pi-lock: acquired: pi-infer 2026-12-25T14:55:44+00:00 M9 fused check, long part
+on: governor=performance, fan=max, active trips lowered (saved to /run/pinfer-benchmode.state)
+policy0 cpus=[0 1 2 3] governor=performance cur_khz=2400000
+thermal policy=step_wise temp_mC=59500 active_trips=[1:20000 2:20500 3:21000 4:21500]
+fan cur_state=4/4 rpm=4855
+benchmode: ON (saved state in /run/pinfer-benchmode.state)
+6.12.105-lab+
+2026-12-25T14:55:44+00:00
+new a2f0660077b69237cdff21596e529822dcb8e6f8 66e0ca1d36f2b219983bebb29c9b6d5ea8a3beda588d7f63b3d4d99b2f553d7d
+old 0b24075d0bec0b83f82f7254ee9e6c59f8ee2ecb eec8471edf5f9e34f2eb11d4281a9a9212a37e4e2ab255901105885aaeaa39dc
+RUN old rc=0 peak_mC=68850 throttled=0x0
+2040 prompt tokens
+RUN new rc=0 peak_mC=69400 throttled=0x0
+2040 prompt tokens
+SAME long qwen3-0.6b-q8_0 T=3 d94f1fa5c7950855
+RUN old rc=0 peak_mC=68850 throttled=0x0
+2040 prompt tokens
+RUN new rc=0 peak_mC=69400 throttled=0x0
+2040 prompt tokens
+SAME long qwen3-0.6b-q4_0 T=3 f14e79674af2fa9d
+RUN old rc=0 peak_mC=70500 throttled=0x0
+2040 prompt tokens
+RUN new rc=0 peak_mC=71050 throttled=0x0
+2040 prompt tokens
+SAME long qwen3-1.7b-q4_0 T=3 7c6be30a0a3db6b7
+RUN old rc=0 peak_mC=71050 throttled=0x0
+2040 prompt tokens
+RUN new rc=0 peak_mC=71600 throttled=0x0
+2040 prompt tokens
+SAME long qwen3-1.7b-q8_0 T=3 abd51e1e46e36c36
+result: 4 of 4 identical
+off: governor, trip points and fan restored
+policy0 cpus=[0 1 2 3] governor=ondemand cur_khz=2400000
+thermal policy=step_wise temp_mC=62800 active_trips=[1:50000 2:60000 3:67500 4:75000]
+fan cur_state=2/4 rpm=8178
+benchmode: off
+pi-lock: released (pi-infer)

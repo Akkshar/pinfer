@@ -606,6 +606,15 @@ build before measuring depth 2048, and to repeat blocks A and B on it. §9 and
   All 16 comparisons must be byte-identical. Otherwise no campaign starts, not
   even a pilot. The check is tied to the binary's sha256, so another build needs
   its own.
+  It passed on 2026-12-25. Its command, `pinfer dump`, runs without the decode
+  fusions that the campaign uses, so a second check with `--fuse all`
+  (`pi/m9-fused-check.sh`) followed on the same day, before the first pilot: the
+  whole vocabulary's log-probabilities at 149 positions of a 300-token prompt,
+  one token at a time, on 1–4 threads, and 32 greedy tokens after a 2040-token
+  prompt on 3 threads. All 20 comparisons with v2's binary are identical. The
+  first try of the long part was cut off by the script's own limit of 77.5 °C,
+  because its runs could start at up to 60 °C; the repeat started them at up to
+  52 °C, with the same limit. Logs: `data/raw/m9v3-extras/`.
 - **Frozen with this section:** `pilot-v3`, A, B and `pilot-v3-d2048`. C and D
   stay drafts until `pilot-v3-d2048` is clean; the queue script refuses drafts.
 - **Blocks, cells, N, gates, statistics, cool start: as in v2.** Only the names,
