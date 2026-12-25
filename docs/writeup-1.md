@@ -73,7 +73,7 @@ If prompts want four threads and generation wants one or two, a single `--thread
 | Q8_0 | 4 | 1 | generation 20 % slower |
 | Q4_0 | 4 | 2 | generation 14 % slower |
 
-Both engines accept a separate thread count for each phase: `-t` and `-tb` in llama.cpp, `-t` and `--threads-decode` in pinfer. The table comes from runs with one count for both phases. I haven't measured the split setting, because in the build tested here one matrix product per layer ignores `--threads-decode` and stays on the prompt's thread count.
+Both engines accept a separate thread count for each phase: `-t` and `-tb` in llama.cpp, `-t` and `--threads-decode` in pinfer. The table comes from runs with one count for both phases. I haven't measured the split setting, because in the build tested here some matrix products ignore `--threads-decode` and stay on the prompt's thread count. The output is the same either way. A fix exists, but it isn't part of the measured build.
 
 I expect the same on other boards where all cores share one memory bus, but I have only tested this one. Finding out needs no new kernel, only a measurement on your own board.
 
