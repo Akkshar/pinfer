@@ -424,6 +424,10 @@ throttle bits 0, clock canary and firmware samples ≥ 2.35 GHz, i.e. the
   0.5 %. The larger NC/KC settings swept on the gate/up and down
   shapes were within 2 % and were not measured on every layer shape, so the
   default keeps 64,64.*
+  *Changed 2026-12-25 on branch `q4-kernel`, after campaign v2: `1,2,128,128`,
+  measured on every 1.7B layer shape and in pp512
+  ([prefill-q4-plan.md](prefill-q4-plan.md), second series). Everything
+  published so far was measured with 64,64.*
 - **Decode no-regression.** `m7-decode`: 1.7B Q4_0 and Q8_0 tg128, N = 5,
   T = 1–4, on the M7 binary with the M6 arguments (`--fuse all`), each
   compared with the same M6 engine (`pinfer` in `m6-decode`, `pinfer-q8` in

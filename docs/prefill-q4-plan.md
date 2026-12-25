@@ -86,3 +86,17 @@ The test is `pi/q4-ab.sh`, and `harness/q4_ab.py` applies the 2 % rule to its lo
 
 **Decided before the second series:** pp512 is repeated in full with a start at 55 °C or less. Nothing else changes: the same binaries, order, six rounds, 75 °C gate and 2 % rule. The second series replaces the first for every version, including `new`, which passed the first one narrowly (1.025×).
 
+### Second series (25 December, `data/raw/ab-q4/q4-ab-20261225T0235Z.log`): both changes stay
+
+All 54 runs count; the hottest reached 73.3 °C. pp512 at T = 4, as a ratio to campaign v2's build in the same round (geometric mean of six rounds, 95 % interval):
+
+| Model | new kernel | new kernel, blocking 1,2,128,128 |
+|---|---|---|
+| 1.7B Q4_0 | 1.030 [1.019, 1.041] | **1.054 [1.043, 1.065]** |
+| 1.7B Q8_0 | 1.006 [0.999, 1.014] | 1.026 [1.020, 1.032] |
+| 0.6B Q4_0 | 1.020 [1.011, 1.029] | 1.035 [1.021, 1.050] |
+
+- **The larger blocks were not covered by the first series' output check.** The script's comment said they were, but `dump` has no blocking option, so only the old default had been compared. They became the default in a build of their own (2284d13), whose tests pass on the board and whose dumps are byte-identical to the campaign's build for all four models at T = 1 and 4 (8 of 8, `q4-ab-20261225T0301Z.log`). `q4_ab.py` now asks for a binary's own dumps before it says KEEP.
+- **Verdict:** both pass the 2 % rule with identical output. The branch's default is now `1,2,128,128`.
+- **Against the forecast:** the gain is about 0.3 s of the 6.3 s prompt, where the table above hoped for 0.8 s. For Q4_0 the kernel reaches 50 to 53 % of the SDOT peak at T = 4, not 58 %. The conversion is gone from the loop, so the rest of the gap has another cause, which isn't known yet.
+- **Not a published speed.** These are six rounds of one cell. README and RESULTS keep campaign v2's numbers until a new campaign measures this build.
