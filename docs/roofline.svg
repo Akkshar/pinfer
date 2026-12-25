@@ -5,46 +5,46 @@
 <line x1="70" x2="560" y1="156.7" y2="156.7" stroke="#ddd"/><text x="64" y="160.7" text-anchor="end">100</text><line y1="30" y2="410" x1="411.6" x2="411.6" stroke="#ddd"/><text x="411.6" y="426" text-anchor="middle">100</text>
 <line x1="70" x2="560" y1="30.0" y2="30.0" stroke="#ddd"/><text x="64" y="34.0" text-anchor="end">1000</text><line y1="30" y2="410" x1="560.0" x2="560.0" stroke="#ddd"/><text x="560.0" y="426" text-anchor="end">1000</text>
 <text x="315.0" y="444" text-anchor="middle">matrix operations per weight byte read</text><text transform="translate(20 220.0) rotate(-90)" text-anchor="middle">GOP/s</text>
-<polyline fill="none" stroke="#999" stroke-width="0.8" stroke-dasharray="3 3" points="70.0,222.8 175.2,133.1 560,133.1"><title>T=1, read at 32 KiB: 60.1 GB/s</title></polyline>
-<polyline fill="none" stroke="#999" stroke-width="0.8" stroke-dasharray="3 3" points="70.0,239.8 195.0,133.1 560,133.1"><title>T=1, read at 256 KiB: 44.2 GB/s</title></polyline>
-<polyline fill="none" stroke="#999" stroke-width="0.8" stroke-dasharray="3 3" points="70.0,249.9 206.9,133.1 560,133.1"><title>T=1, read at 1 MiB: 36.7 GB/s</title></polyline>
-<polyline fill="none" stroke="#999" stroke-width="2" points="70.0,303.5 269.7,133.1 560,133.1"><title>T=1, read at 512 MiB: 13.9 GB/s</title></polyline>
+<polyline fill="none" stroke="#999" stroke-width="0.8" stroke-dasharray="3 3" points="70.0,223.1 175.5,133.1 560,133.1"><title>T=1, read at 32 KiB: 59.7 GB/s</title></polyline>
+<polyline fill="none" stroke="#999" stroke-width="0.8" stroke-dasharray="3 3" points="70.0,239.6 194.9,133.1 560,133.1"><title>T=1, read at 256 KiB: 44.3 GB/s</title></polyline>
+<polyline fill="none" stroke="#999" stroke-width="0.8" stroke-dasharray="3 3" points="70.0,250.2 207.2,133.1 560,133.1"><title>T=1, read at 1 MiB: 36.6 GB/s</title></polyline>
+<polyline fill="none" stroke="#999" stroke-width="2" points="70.0,303.5 269.8,133.1 560,133.1"><title>T=1, read at 512 MiB: 13.9 GB/s</title></polyline>
 <text x="566" y="137.1">T=1: SDOT 154 GOP/s</text>
-<polyline fill="none" stroke="#333" stroke-width="0.8" stroke-dasharray="3 3" points="70.0,134.9 161.4,56.9 560,56.9"><title>T=4, read at 32 KiB: 297.1 GB/s</title></polyline>
-<polyline fill="none" stroke="#333" stroke-width="0.8" stroke-dasharray="3 3" points="70.0,147.4 176.0,56.9 560,56.9"><title>T=4, read at 256 KiB: 236.7 GB/s</title></polyline>
-<polyline fill="none" stroke="#333" stroke-width="0.8" stroke-dasharray="3 3" points="70.0,164.2 195.7,56.9 560,56.9"><title>T=4, read at 1 MiB: 174.5 GB/s</title></polyline>
-<polyline fill="none" stroke="#333" stroke-width="2" points="70.0,307.7 363.8,56.9 560,56.9"><title>T=4, read at 512 MiB: 12.9 GB/s</title></polyline>
-<text x="566" y="60.9">T=4: SDOT 613 GOP/s</text>
-<circle cx="423.6" cy="146.8" r="4.5" fill="#257de0" stroke="#257de0" stroke-width="1.5"><title>Qwen3-0.6B Q8_0 pp512, pinfer T=4: 120 GOP/s</title></circle>
-<circle cx="572" cy="150.1" r="3.5" fill="#257de0" stroke="#257de0" stroke-width="1.5"/><text x="580" y="153.1" font-size="9">0.6B Q8_0 pp512, T=4: 120</text>
-<circle cx="423.6" cy="126.9" r="4.5" fill="#fff" stroke="#f47230" stroke-width="1.5"><title>Qwen3-0.6B Q8_0 pp512, llama-default T=4: 172 GOP/s</title></circle>
+<polyline fill="none" stroke="#333" stroke-width="0.8" stroke-dasharray="3 3" points="70.0,134.7 161.2,56.8 560,56.8"><title>T=4, read at 32 KiB: 298.3 GB/s</title></polyline>
+<polyline fill="none" stroke="#333" stroke-width="0.8" stroke-dasharray="3 3" points="70.0,147.8 176.6,56.8 560,56.8"><title>T=4, read at 256 KiB: 234.9 GB/s</title></polyline>
+<polyline fill="none" stroke="#333" stroke-width="0.8" stroke-dasharray="3 3" points="70.0,163.5 195.0,56.8 560,56.8"><title>T=4, read at 1 MiB: 176.6 GB/s</title></polyline>
+<polyline fill="none" stroke="#333" stroke-width="2" points="70.0,308.6 365.0,56.8 560,56.8"><title>T=4, read at 512 MiB: 12.6 GB/s</title></polyline>
+<text x="566" y="60.8">T=4: SDOT 614 GOP/s</text>
+<circle cx="423.6" cy="128.5" r="4.5" fill="#257de0" stroke="#257de0" stroke-width="1.5"><title>Qwen3-0.6B Q8_0 pp512, pinfer T=4: 167 GOP/s</title></circle>
+<circle cx="572" cy="150.1" r="3.5" fill="#257de0" stroke="#257de0" stroke-width="1.5"/><text x="580" y="153.1" font-size="9">0.6B Q8_0 pp512, T=4: 167</text>
+<circle cx="423.6" cy="126.8" r="4.5" fill="#fff" stroke="#f47230" stroke-width="1.5"><title>Qwen3-0.6B Q8_0 pp512, llama-default T=4: 172 GOP/s</title></circle>
 <circle cx="572" cy="163.1" r="3.5" fill="#fff" stroke="#f47230" stroke-width="1.5"/><text x="580" y="166.1" font-size="9">0.6B Q8_0 pp512, T=4: 172</text>
-<circle cx="155.5" cy="238.1" r="4.5" fill="#257de0" stroke="#257de0" stroke-width="1.5"><title>Qwen3-0.6B Q8_0 tg128, pinfer T=1: 23 GOP/s</title></circle>
+<circle cx="155.5" cy="237.9" r="4.5" fill="#257de0" stroke="#257de0" stroke-width="1.5"><title>Qwen3-0.6B Q8_0 tg128, pinfer T=1: 23 GOP/s</title></circle>
 <circle cx="572" cy="176.1" r="3.5" fill="#257de0" stroke="#257de0" stroke-width="1.5"/><text x="580" y="179.1" font-size="9">0.6B Q8_0 tg128, T=1: 23</text>
 <circle cx="155.5" cy="239.9" r="4.5" fill="#f47230" stroke="#f47230" stroke-width="1.5"><title>Qwen3-0.6B Q8_0 tg128, llama-default T=2: 22 GOP/s</title></circle>
 <circle cx="572" cy="189.1" r="3.5" fill="#f47230" stroke="#f47230" stroke-width="1.5"/><text x="580" y="192.1" font-size="9">0.6B Q8_0 tg128, T=2: 22</text>
-<circle cx="464.6" cy="147.2" r="4.5" fill="#257de0" stroke="#257de0" stroke-width="1.5"><title>Qwen3-0.6B Q4_0 pp512, pinfer T=4: 119 GOP/s</title></circle>
-<circle cx="572" cy="202.1" r="3.5" fill="#257de0" stroke="#257de0" stroke-width="1.5"/><text x="580" y="205.1" font-size="9">0.6B Q4_0 pp512, T=4: 119</text>
-<circle cx="464.6" cy="119.0" r="4.5" fill="#fff" stroke="#f47230" stroke-width="1.5"><title>Qwen3-0.6B Q4_0 pp512, llama-default T=4: 198 GOP/s</title></circle>
+<circle cx="464.6" cy="129.3" r="4.5" fill="#257de0" stroke="#257de0" stroke-width="1.5"><title>Qwen3-0.6B Q4_0 pp512, pinfer T=4: 164 GOP/s</title></circle>
+<circle cx="572" cy="202.1" r="3.5" fill="#257de0" stroke="#257de0" stroke-width="1.5"/><text x="580" y="205.1" font-size="9">0.6B Q4_0 pp512, T=4: 164</text>
+<circle cx="464.6" cy="119.1" r="4.5" fill="#fff" stroke="#f47230" stroke-width="1.5"><title>Qwen3-0.6B Q4_0 pp512, llama-default T=4: 198 GOP/s</title></circle>
 <circle cx="572" cy="215.1" r="3.5" fill="#fff" stroke="#f47230" stroke-width="1.5"/><text x="580" y="218.1" font-size="9">0.6B Q4_0 pp512, T=4: 198</text>
-<circle cx="196.5" cy="212.4" r="4.5" fill="#257de0" stroke="#257de0" stroke-width="1.5"><title>Qwen3-0.6B Q4_0 tg128, pinfer T=2: 36 GOP/s</title></circle>
-<circle cx="572" cy="228.1" r="3.5" fill="#257de0" stroke="#257de0" stroke-width="1.5"/><text x="580" y="231.1" font-size="9">0.6B Q4_0 tg128, T=2: 36</text>
-<circle cx="196.5" cy="207.2" r="4.5" fill="#f47230" stroke="#f47230" stroke-width="1.5"><title>Qwen3-0.6B Q4_0 tg128, llama-pthread T=2: 40 GOP/s</title></circle>
+<circle cx="196.5" cy="210.1" r="4.5" fill="#257de0" stroke="#257de0" stroke-width="1.5"><title>Qwen3-0.6B Q4_0 tg128, pinfer T=2: 38 GOP/s</title></circle>
+<circle cx="572" cy="228.1" r="3.5" fill="#257de0" stroke="#257de0" stroke-width="1.5"/><text x="580" y="231.1" font-size="9">0.6B Q4_0 tg128, T=2: 38</text>
+<circle cx="196.5" cy="207.3" r="4.5" fill="#f47230" stroke="#f47230" stroke-width="1.5"><title>Qwen3-0.6B Q4_0 tg128, llama-pthread T=2: 40 GOP/s</title></circle>
 <circle cx="572" cy="241.1" r="3.5" fill="#f47230" stroke="#f47230" stroke-width="1.5"/><text x="580" y="244.1" font-size="9">0.6B Q4_0 tg128, T=2: 40</text>
-<circle cx="423.6" cy="119.1" r="4.5" fill="#257de0" stroke="#257de0" stroke-width="1.5"><title>Qwen3-1.7B Q8_0 pp512, pinfer T=4: 198 GOP/s</title></circle>
-<circle cx="572" cy="254.1" r="3.5" fill="#257de0" stroke="#257de0" stroke-width="1.5"/><text x="580" y="257.1" font-size="9">1.7B Q8_0 pp512, T=4: 198</text>
-<circle cx="423.6" cy="128.1" r="4.5" fill="#fff" stroke="#f47230" stroke-width="1.5"><title>Qwen3-1.7B Q8_0 pp512, llama-pthread T=3: 168 GOP/s</title></circle>
-<circle cx="572" cy="267.1" r="3.5" fill="#fff" stroke="#f47230" stroke-width="1.5"/><text x="580" y="270.1" font-size="9">1.7B Q8_0 pp512, T=3: 168</text>
-<circle cx="155.5" cy="235.0" r="4.5" fill="#257de0" stroke="#257de0" stroke-width="1.5"><title>Qwen3-1.7B Q8_0 tg128, pinfer T=1: 24 GOP/s</title></circle>
+<circle cx="423.6" cy="108.5" r="4.5" fill="#257de0" stroke="#257de0" stroke-width="1.5"><title>Qwen3-1.7B Q8_0 pp512, pinfer T=4: 240 GOP/s</title></circle>
+<circle cx="572" cy="254.1" r="3.5" fill="#257de0" stroke="#257de0" stroke-width="1.5"/><text x="580" y="257.1" font-size="9">1.7B Q8_0 pp512, T=4: 240</text>
+<circle cx="423.6" cy="128.7" r="4.5" fill="#fff" stroke="#f47230" stroke-width="1.5"><title>Qwen3-1.7B Q8_0 pp512, llama-pthread T=3: 166 GOP/s</title></circle>
+<circle cx="572" cy="267.1" r="3.5" fill="#fff" stroke="#f47230" stroke-width="1.5"/><text x="580" y="270.1" font-size="9">1.7B Q8_0 pp512, T=3: 166</text>
+<circle cx="155.5" cy="235.1" r="4.5" fill="#257de0" stroke="#257de0" stroke-width="1.5"><title>Qwen3-1.7B Q8_0 tg128, pinfer T=1: 24 GOP/s</title></circle>
 <circle cx="572" cy="280.1" r="3.5" fill="#257de0" stroke="#257de0" stroke-width="1.5"/><text x="580" y="283.1" font-size="9">1.7B Q8_0 tg128, T=1: 24</text>
-<circle cx="155.5" cy="236.6" r="4.5" fill="#f47230" stroke="#f47230" stroke-width="1.5"><title>Qwen3-1.7B Q8_0 tg128, llama-default T=1: 23 GOP/s</title></circle>
-<circle cx="572" cy="293.1" r="3.5" fill="#f47230" stroke="#f47230" stroke-width="1.5"/><text x="580" y="296.1" font-size="9">1.7B Q8_0 tg128, T=1: 23</text>
-<circle cx="464.6" cy="121.1" r="4.5" fill="#257de0" stroke="#257de0" stroke-width="1.5"><title>Qwen3-1.7B Q4_0 pp512, pinfer T=4: 191 GOP/s</title></circle>
-<circle cx="572" cy="306.1" r="3.5" fill="#257de0" stroke="#257de0" stroke-width="1.5"/><text x="580" y="309.1" font-size="9">1.7B Q4_0 pp512, T=4: 191</text>
-<circle cx="464.6" cy="102.5" r="4.5" fill="#fff" stroke="#f47230" stroke-width="1.5"><title>Qwen3-1.7B Q4_0 pp512, llama-default T=4: 268 GOP/s</title></circle>
-<circle cx="572" cy="319.1" r="3.5" fill="#fff" stroke="#f47230" stroke-width="1.5"/><text x="580" y="322.1" font-size="9">1.7B Q4_0 pp512, T=4: 268</text>
-<circle cx="196.5" cy="208.3" r="4.5" fill="#257de0" stroke="#257de0" stroke-width="1.5"><title>Qwen3-1.7B Q4_0 tg128, pinfer T=2: 39 GOP/s</title></circle>
-<circle cx="572" cy="332.1" r="3.5" fill="#257de0" stroke="#257de0" stroke-width="1.5"/><text x="580" y="335.1" font-size="9">1.7B Q4_0 tg128, T=2: 39</text>
-<circle cx="196.5" cy="202.1" r="4.5" fill="#f47230" stroke="#f47230" stroke-width="1.5"><title>Qwen3-1.7B Q4_0 tg128, llama-default T=2: 44 GOP/s</title></circle>
+<circle cx="155.5" cy="235.9" r="4.5" fill="#f47230" stroke="#f47230" stroke-width="1.5"><title>Qwen3-1.7B Q8_0 tg128, llama-pthread T=1: 24 GOP/s</title></circle>
+<circle cx="572" cy="293.1" r="3.5" fill="#f47230" stroke="#f47230" stroke-width="1.5"/><text x="580" y="296.1" font-size="9">1.7B Q8_0 tg128, T=1: 24</text>
+<circle cx="464.6" cy="111.3" r="4.5" fill="#257de0" stroke="#257de0" stroke-width="1.5"><title>Qwen3-1.7B Q4_0 pp512, pinfer T=4: 228 GOP/s</title></circle>
+<circle cx="572" cy="306.1" r="3.5" fill="#257de0" stroke="#257de0" stroke-width="1.5"/><text x="580" y="309.1" font-size="9">1.7B Q4_0 pp512, T=4: 228</text>
+<circle cx="464.6" cy="102.7" r="4.5" fill="#fff" stroke="#f47230" stroke-width="1.5"><title>Qwen3-1.7B Q4_0 pp512, llama-pthread T=4: 267 GOP/s</title></circle>
+<circle cx="572" cy="319.1" r="3.5" fill="#fff" stroke="#f47230" stroke-width="1.5"/><text x="580" y="322.1" font-size="9">1.7B Q4_0 pp512, T=4: 267</text>
+<circle cx="196.5" cy="207.4" r="4.5" fill="#257de0" stroke="#257de0" stroke-width="1.5"><title>Qwen3-1.7B Q4_0 tg128, pinfer T=2: 40 GOP/s</title></circle>
+<circle cx="572" cy="332.1" r="3.5" fill="#257de0" stroke="#257de0" stroke-width="1.5"/><text x="580" y="335.1" font-size="9">1.7B Q4_0 tg128, T=2: 40</text>
+<circle cx="196.5" cy="202.1" r="4.5" fill="#f47230" stroke="#f47230" stroke-width="1.5"><title>Qwen3-1.7B Q4_0 tg128, llama-pthread T=2: 44 GOP/s</title></circle>
 <circle cx="572" cy="345.1" r="3.5" fill="#f47230" stroke="#f47230" stroke-width="1.5"/><text x="580" y="348.1" font-size="9">1.7B Q4_0 tg128, T=2: 44</text>
 <circle cx="84" cy="42" r="4.5" fill="#257de0"/><text x="94" y="46">pinfer</text><circle cx="144" cy="42" r="4.5" fill="#f47230"/><text x="154" y="46">llama.cpp (hollow: x not known)</text></svg>

@@ -313,6 +313,9 @@ def banner(d: Data) -> str:
     names = ", ".join(f"`{m['campaign']}` ({'complete' if m.get('complete') else 'not complete'})" for m in d.manifests)
     gone = "; ".join(f"{test} at T={', '.join(map(str, left))}" for test in TESTS if (left := sorted(set(THREADS) - set(planned(d, test)))))
     gone = f" Not measured: {gone}. {d.cfg['not_planned']}" if gone else ""
+    have = {test for (_, _, test, _), c in d.cells.items() if c["ts"]}
+    if todo := [f"{test} at T={', '.join(map(str, planned(d, test)))}" for test in TESTS if test not in have]:
+        gone = f" Still to be measured: {'; '.join(todo)}.{gone}"
     if v["complete"]:
         return (
             f"Results campaign {d.cfg.get('version', 'v1')}: {names}, N = {n_range(d)} valid runs per cell, "
