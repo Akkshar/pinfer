@@ -35,7 +35,7 @@ So the narrow G1 result above is noise of a nine-chunk sample: on 40 chunks 1.7B
 
 **Perplexity, old against new engine,** 0.6B, 40 chunks: Q4_0 ratio 0.99981 [0.99855, 1.00107], Q8_0 1.00059 [0.99907, 1.00211].
 
-**Not run:** METHOD.md 6.4's test on the full text (584 chunks, about 8 hours on the laptop for both 1.7B files).
+**Full text: running since 2026-12-26 01:22 IST, no result yet.** METHOD.md 6.4's test for 1.7B Q8_0 and Q4_0, with its text (584 chunks), statistic, bootstrap, seed and limit unchanged: it passes if the whole 95 % interval of the perplexity ratio new engine / llama.cpp lies within 0.995–1.005, for each file on its own. New engine / old engine is reported too, without a limit. The new engine runs on the laptop (`harness/fast_math_ppl.sh`); the old engine and llama.cpp are M8's runs on the Pi. That mix is sound because the old engine on the laptop repeats M8's Pi sums digit for digit; the script checks this on two chunks per file before it starts. `harness/analysis/fast_math_ppl.py` evaluates it with M8's own code. This paragraph was committed before any result.
 
 ## The laptop's results hold for the Pi
 
