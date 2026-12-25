@@ -1,0 +1,44 @@
+# Two speed-ups that change output bits (branch `fast-math`, a trial)
+
+Not merged, and not used by any published number. Speed on the Pi is not measured yet (A/B booked for 2026-12-28); whether to use the changes is the user's decision.
+
+| Commit | Change | Replaces |
+|---|---|---|
+| fd55b43 | One fused multiply-add per step in the Q8_0 and Q4_0 matrix kernels and in attention | A multiply and an add, rounded separately |
+| 981acd6 | A vector `exp` for softmax and SiLU (`pinfer-kernels/src/vexp.rs`), within 1.01 ulp | The C library's `exp`, one value at a time |
+
+The scalar and NEON code, the batch and one-token paths, and every thread count still give the same bits as each other. What changes is the last bits of the output against every earlier build, so M4's accuracy gates had to be run again.
+
+## Accuracy
+
+Run on the laptop (x86, scalar code), 2026-12-25, with `harness/fast_math_gates.sh`. The gates and limits are those of METHOD.md section 6, unchanged; llama.cpp's and the floor's logs are M4's (`data/raw/m4/`, not copied here). As a control, the old engine first reproduced M4's saved log-probabilities byte for byte. Logs: `data/raw/fast-math/`.
+
+**M4's gates, 9 chunks (2,295 tokens): all four models pass.** M4's value for the old engine in brackets.
+
+| Model | G1, limit 1.05 | G2, limit 1.5 | G3, limit +1.0 pp |
+|---|---|---|---|
+| 0.6B Q8_0 | 0.982 (0.983) | 1.054 (1.048) | +0.35 (+0.26) |
+| 0.6B Q4_0 | 1.001 (1.000) | 1.066 (0.994) | -0.44 (-0.09) |
+| 1.7B Q8_0 | **1.045** (1.029) | 1.042 (1.062) | -0.35 (-0.17) |
+| 1.7B Q4_0 | 1.009 (1.006) | 1.070 (0.938) | +0.04 (-0.39) |
+
+1.7B Q8_0 passes G1 narrowly, but nine chunks can't place it: the 95 % interval of that ratio is [0.95, 1.14] (`harness/analysis/kld_pairs.py`, paired bootstrap over chunks).
+
+**40 chunks (10,200 tokens), 1.7B,** loss against F16 relative to llama.cpp's, against M8's runs on the Pi:
+
+| Model | Old engine | New engine | New / old |
+|---|---|---|---|
+| Q8_0 | 0.945 [0.878, 1.003] | 0.967 [0.902, 1.024] | 1.023 [0.983, 1.061] |
+| Q4_0 | 1.000 [0.993, 1.006] | 1.001 [0.994, 1.007] | 1.001 [0.994, 1.007] |
+
+So the narrow G1 result above is noise of a nine-chunk sample: on 40 chunks 1.7B Q8_0 is inside the 1.05 limit with its whole interval, and neither model's change against the old engine is distinguishable from zero. The new engine's loss is 2 % higher on Q8_0 as a point estimate. Perplexity went from 15.279 to 15.264 (Q8_0) and from 18.582 to 18.596 (Q4_0).
+
+**Perplexity, old against new engine,** 0.6B, 40 chunks: Q4_0 ratio 0.99981 [0.99855, 1.00107], Q8_0 1.00059 [0.99907, 1.00211].
+
+**Not run:** METHOD.md 6.4's test on the full text (584 chunks, about 8 hours on the laptop for both 1.7B files).
+
+## The laptop's results hold for the Pi
+
+- The three ARM programs built for the A/B (before, fused, fused + `exp`) ran in QEMU as a Cortex-A76. For 0.6B Q8_0 and Q4_0 and two prompts (45 and 7 tokens), their logits, hidden states and greedy tokens are byte-identical to the x86 builds of the same commits.
+- On real chunks, the one-token path and the batch path on 1 and 4 threads give the bytes of the 8-thread run, on all four models (one chunk each).
+- 49 deliberate bugs, one at a time: all 23 in the fused steps and the model code were caught, and 25 of 26 in `vexp.rs` (18 before c5e10ff). The last one reorders an f64 sum, which practically never changes the f32 result.

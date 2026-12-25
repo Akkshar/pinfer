@@ -1,0 +1,39 @@
+eval kld: qwen3-0.6b-q4_0.gguf vs 0.6b-q4_0.kld, 9 chunks of 512 (255 scored each), numerics quant, kv f16, 8 threads
+chunk 1/9: 8.6 s; so far PPL 14.6385, mean KLD 0.001482, same top 98.824 %
+chunk 2/9: 8.5 s; so far PPL 20.3850, mean KLD 0.001506, same top 98.431 %
+chunk 3/9: 8.9 s; so far PPL 20.8209, mean KLD 0.001985, same top 98.301 %
+chunk 4/9: 10.8 s; so far PPL 21.8502, mean KLD 0.001896, same top 97.745 %
+chunk 5/9: 10.0 s; so far PPL 21.9360, mean KLD 0.001775, same top 97.804 %
+chunk 6/9: 10.9 s; so far PPL 22.5706, mean KLD 0.001772, same top 97.712 %
+chunk 7/9: 11.4 s; so far PPL 22.7580, mean KLD 0.001733, same top 97.591 %
+chunk 8/9: 10.1 s; so far PPL 24.5998, mean KLD 0.001719, same top 97.647 %
+chunk 9/9: 10.6 s; so far PPL 26.2909, mean KLD 0.001686, same top 97.647 %
+====== Perplexity statistics ======
+Mean PPL(Q)                   :  26.290886 ±   1.828708
+Mean PPL(base)                :  26.062814 ±   1.795050
+Cor(ln(PPL(Q)), ln(PPL(base))):  99.87%
+Mean ln(PPL(Q)/PPL(base))     :   0.008713 ±   0.003573
+
+====== KL divergence statistics ======
+Mean    KLD:   0.001686 ±   0.000121
+Maximum KLD:   0.263807
+99.9%   KLD:   0.023826
+99.0%   KLD:   0.008831
+95.0%   KLD:   0.004521
+90.0%   KLD:   0.003234
+Median  KLD:   0.001158
+10.0%   KLD:   0.000088
+ 5.0%   KLD:   0.000017
+ 1.0%   KLD:  -0.000000
+ 0.1%   KLD:  -0.000012
+Minimum KLD:  -0.000020
+
+====== Token probability statistics ======
+Mean    Δp: -0.024 ± 0.022 %
+Maximum Δp:  7.418%
+99.0%   Δp:  2.642%
+Median  Δp: -0.000%
+ 1.0%   Δp: -2.942%
+Minimum Δp: -30.050%
+RMS Δp    :  1.063 ± 0.186 %
+Same top p: 97.647 ± 0.316 %
