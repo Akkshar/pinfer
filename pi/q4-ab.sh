@@ -20,7 +20,7 @@ set -euo pipefail
 cd "${AB_DIR:-$HOME/pi-infer/ab-q4}"
 STAGES=${STAGES:-"tests cost gemm same pp"}
 ROUNDS=${ROUNDS:-6}
-COOL=${COOL:-60000}
+COOL=${COOL:-55000}
 STOP_BY=${STOP_BY:-}   # "09:55": start no new run after it
 M=$HOME/pi-infer/models
 TEMP=${TEMP_FILE:-/sys/class/thermal/thermal_zone0/temp}
@@ -76,16 +76,18 @@ if want gemm; then
   done
 fi
 if want same; then
-  # new's logits on 1 and 4 threads, and big's on 4, against old's on one.
+  # The logits of each binary in SAME on 1 and 4 threads against old's on one.
+  # dump has no --gemm-blocking: a blocking is compared by a binary that has it
+  # as its default (SAME=big: pinfer-big, built from the commit that adopts it).
   dump() { rm -rf "dump-$1"; taskset -c "${cpus[$4]}" ./pinfer-"$2" dump --threads "$4" --numerics quant --prompts prompts.json --out "dump-$1" "$M/qwen3-$3.gguf" >/dev/null
     (cd "dump-$1" && find . -type f -name '*.npy' | sort | xargs sha256sum >"../$1.sums"); }
   for m in "${MODELS[@]}"; do
     if late; then echo "SKIPPED same $m: past $STOP_BY"; continue; fi
     cool; dump old old "$m" 1
-    for t in 1 4; do
-      cool; dump new new "$m" $t
-      cmp old.sums new.sums && echo "SAME $m T=$t $(wc -l <new.sums) files" || echo "DIFFERENT $m T=$t"
-    done
+    for b in ${SAME:-new}; do for t in 1 4; do
+      cool; dump new "$b" "$m" $t
+      cmp old.sums new.sums && echo "SAME $m T=$t $(wc -l <new.sums) files bin=$b" || echo "DIFFERENT $m T=$t bin=$b"
+    done; done
   done
   rm -rf dump-old dump-new
 fi

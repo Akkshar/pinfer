@@ -120,8 +120,14 @@ fn bits(v: &[f32]) -> Vec<u32> {
     v.iter().map(|x| x.to_bits()).collect()
 }
 
-const BLOCKINGS: [Blocking; 7] = [
+const BLOCKINGS: [Blocking; 8] = [
     Blocking::DEFAULT,
+    Blocking {
+        gm: 1,
+        pn: 2,
+        nc: 64,
+        kc: 64,
+    },
     Blocking {
         gm: 1,
         pn: 1,

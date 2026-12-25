@@ -1093,6 +1093,7 @@ fn prefill_gemm_equals_the_gemv_bit_for_bit() {
     let b = |gm, pn, nc, kc| Blocking { gm, pn, nc, kc };
     let blockings = [
         Blocking::DEFAULT,
+        b(1, 2, 64, 64),
         b(1, 1, 4, 1),
         b(3, 2, 8, 2),
         b(2, 2, 12, 64),
