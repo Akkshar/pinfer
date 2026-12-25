@@ -1,8 +1,9 @@
 """Reads the log of pi/q4-ab.sh and applies its decision rule.
 
-    python q4_ab.py ../data/raw/ab-q4/q4-ab.log
+    python q4_ab.py ../data/raw/ab-q4/q4-ab.log [other logs of the same binaries]
 
-A change stays only if every dump is byte-identical and pp512 at T=4 gains at
+Speeds come from the first log only; dumps are collected from all of them. A
+change stays only if every dump of its own binary is byte-identical and pp512 at T=4 gains at
 least 2 % for Qwen3-1.7B Q4_0. The gain is the geometric mean over the rounds
 of new / old, both measured in the same round, with a 95 % t interval. Runs
 that reached 75 C, set a throttle bit, or were killed don't count.
@@ -35,10 +36,10 @@ def parse(text: str) -> tuple[list[dict], dict]:
             runs.append(r)
         elif line.startswith("{") and runs:
             runs[-1]["records"].append(json.loads(line))
-        elif line.startswith("SAME "):
-            facts["same"].append(line)
-        elif line.startswith("DIFFERENT "):
-            facts["different"].append(line)
+        elif line.startswith(("SAME ", "DIFFERENT ")):
+            # Before the script named the binary, it dumped only `new`.
+            b = re.search(r"bin=(\S+)", line)
+            facts["same" if line.startswith("SAME ") else "different"].append((b[1] if b else "new", line))
         elif line.startswith(("FAILED", "SKIPPED", "THROTTLE", "warning")):
             facts["problems"].append(line)
         elif line.startswith("ALL DONE"):
@@ -72,6 +73,10 @@ def table(runs: list[dict], stage: str, key, value) -> dict:
 def main(argv: list[str]) -> int:
     runs, facts = parse(Path(argv[1]).read_text(encoding="utf-8"))
     print(f"{len(runs)} runs, {sum(not r['counts'] for r in runs)} don't count; finished: {facts['done']}")
+    for extra in argv[2:]:
+        _, more = parse(Path(extra).read_text(encoding="utf-8"))
+        for k in ("same", "different", "problems"):
+            facts[k] += more[k]
     for p in facts["problems"]:
         print("  ", p)
 
@@ -112,10 +117,12 @@ def main(argv: list[str]) -> int:
                 ok[model, v] = q
             print(line)
 
-    print(f"\nDumps: {len(facts['same'])} identical, {len(facts['different'])} different")
-    same = bool(facts["same"]) and not facts["different"]
+    print()
     verdicts = {}
     for v in ("new", "big"):
+        good, bad = (sum(b == v for b, _ in facts[k]) for k in ("same", "different"))
+        same = good > 0 and bad == 0
+        print(f"Dumps of {v}: {good} identical, {bad} different")
         q = ok.get(("1.7b-q4_0", v))
         verdicts[v] = bool(same and q and q[0] >= GAIN and q[1] > 1.0)
         why = "no data" if not q else f"x{q[0]:.4f}, needs >= {GAIN} with the interval above 1"
