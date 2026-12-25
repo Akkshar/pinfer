@@ -17,7 +17,7 @@ use pinfer_pool::Pool;
 
 use crate::cache::{KvCache, KvLayer};
 use crate::error::{Error, Result};
-use crate::ops::{RopeTable, dot, rmsnorm, rmsnorm_inplace, rope, silu};
+use crate::ops::{RopeTable, dot, rmsnorm, rmsnorm_inplace, rope, silu_mul};
 use crate::packed::{Kind, Packed, ROWS};
 use crate::prefill::attend_tiled;
 use crate::prof::Op;
@@ -288,9 +288,7 @@ impl Model {
         debug_assert_eq!(gate.len(), up.len());
         let threads = self.row_threads(gate.len() / n, n);
         self.pool.par_chunks_mut(gate, n, threads, |first, part| {
-            for (g, u) in part.iter_mut().zip(&up[first * n..]) {
-                *g = silu(*g) * *u;
-            }
+            silu_mul(part, &up[first * n..][..part.len()]);
         });
     }
 

@@ -16,7 +16,7 @@ use crate::cache::{KvCache, KvLayer};
 use crate::error::{Error, Result};
 use crate::forward::{Acts, Attn, LogitsAt, dot4, matmul_acts};
 use crate::generate::push_top;
-use crate::ops::{RopeTable, rmsnorm, rmsnorm_inplace, rope, silu};
+use crate::ops::{RopeTable, rmsnorm, rmsnorm_inplace, rope, silu_mul};
 use crate::packed::ROWS;
 use crate::prefill::attend_tiled;
 use crate::prof::Op;
@@ -250,9 +250,7 @@ impl Model {
                     }
                 }
                 let tk = self.prof.start();
-                for (g, u) in gate.iter_mut().zip(&up) {
-                    *g = silu(*g) * *u;
-                }
+                silu_mul(&mut gate, &up);
                 self.prof
                     .stop(tk, Op::Silu, li, (3 * 4 * n_ff) as u64, (5 * n_ff) as u64);
                 self.matmul_timed(Op::ProjDown, li, &ly.w_down, &gate, &mut proj);
@@ -291,7 +289,7 @@ impl Model {
         let per_unit = QK / ROWS;
         self.pool
             .par_zip_chunks_mut(&mut h.q, QK, &mut h.d, 1, threads, |first, qpart, dpart| {
-                let mut act = [0f32; QK];
+                let (mut act, mut up) = ([0f32; QK], [0f32; QK]);
                 for (n, (qb, db)) in qpart
                     .as_chunks_mut::<QK>()
                     .0
@@ -303,12 +301,11 @@ impl Model {
                         let gg = (first + n) * per_unit + j;
                         let (wg, sg) = p.group(g.group0 + gg * g.gstride);
                         let (wu, su) = p.group(u.group0 + gg * u.gstride);
-                        let gv = dot4(kind, wg, sg, d, q);
-                        let uv = dot4(kind, wu, su, d, q);
-                        for i in 0..ROWS {
-                            act[j * ROWS + i] = silu(gv[i]) * uv[i];
-                        }
+                        let at = j * ROWS..(j + 1) * ROWS;
+                        act[at.clone()].copy_from_slice(&dot4(kind, wg, sg, d, q));
+                        up[at].copy_from_slice(&dot4(kind, wu, su, d, q));
                     }
+                    silu_mul(&mut act, &up);
                     quantize_row_q8_0(&act, std::slice::from_mut(db), qb);
                 }
             });

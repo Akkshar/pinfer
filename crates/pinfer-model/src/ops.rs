@@ -1,12 +1,16 @@
 //! Scalar f32 building blocks of the reference forward pass.
 //!
 //! Plain loops with a fixed evaluation order, fused multiply-adds only where
-//! written, no fast-math, so a given input gives the same bits on every target (apart
-//! from the libm calls `exp`, `sin` and `cos`, which may differ in the last
-//! place between C libraries). Reductions that are cheap relative to the
+//! written, no fast-math, so a given input gives the same bits on every target
+//! (apart from the libm calls `sin` and `cos`, which may differ in the last
+//! place between C libraries). `exp` is our own (`pinfer_kernels::vexp`).
+//! Reductions that are cheap relative to the
 //! matrix products accumulate in f64.
 
 use crate::config::RopeKind;
+#[cfg(test)]
+pub use pinfer_kernels::vexp::silu;
+pub use pinfer_kernels::vexp::{silu_mul, softmax};
 
 /// Dot product with eight independent f32 accumulators and a fixed
 /// reduction tree. Accurate enough for the 1e-6 NMSE gate (the error grows
@@ -56,33 +60,6 @@ pub fn rmsnorm_inplace(x: &mut [f32], w: &[f32], eps: f32) {
     let r = 1.0f32 / (mean + eps).sqrt();
     for (v, &g) in x.iter_mut().zip(w) {
         *v = g * (*v * r);
-    }
-}
-
-/// `x * sigmoid(x)`.
-#[inline]
-pub fn silu(x: f32) -> f32 {
-    x / (1.0 + (-x).exp())
-}
-
-/// In-place softmax over `s` (max-subtracted; the sum is taken in f64).
-pub fn softmax(s: &mut [f32]) {
-    let mut m = f32::NEG_INFINITY;
-    for &v in s.iter() {
-        if v > m {
-            m = v;
-        }
-    }
-    let mut sum = 0f64;
-    for v in s.iter_mut() {
-        *v = (*v - m).exp();
-        sum += f64::from(*v);
-    }
-    let inv = (1.0 / sum) as f32;
-    // Hugging Face divides each term by the sum; the same rounding up to
-    // 1 ulp, and one division instead of n.
-    for v in s.iter_mut() {
-        *v *= inv;
     }
 }
 
