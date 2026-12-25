@@ -89,6 +89,8 @@ R
     [[ $v == GOVERNOR=* ]] && echo "${v#*=}" >"$H/gov"
     [[ $v == DEEP_DONE=* ]] && begun pilot-v3-d2048 "${v#*=}"
     [[ $v == DEEP_WAS=* ]] && echo "{\"verdict\":{\"reasons\":[\"${v#*=}\"],\"valid\":false},\"warmup\":false}" >>"$H/pi-infer/runs/pilot-v3-d2048/runs.jsonl"
+    # The threads of a spec: SPEC=<block>:<list>.
+    [[ $v == SPEC=* ]] && { v=${v#*=}; printf 'n = 10\n\n[matrix]\nthreads = %s\n' "${v#*:}" >"$H/pi-infer/campaigns/results-v3${v%%:*}-d2048.toml"; }
     [[ $v == PILOT_WAS=* ]] && echo "{\"verdict\":{\"reasons\":[\"${v#*=}\"],\"valid\":false},\"warmup\":false}" >>"$H/pi-infer/runs/pilot-v3/runs.jsonl"
   done
   # chain <start in s> <latest in s> <lock poll s>: runs it in place of this shell.
@@ -163,6 +165,13 @@ go deep-c-need-set 0x0 480 "results-v3c-d2048 results-v3c-d2048" "chain end" STA
 go deep-without-pilot 0x0 1000 "" "pilot-v3-d2048 has 0 of 18 valid runs" STAGES=d PILOT_DONE=18 START=3600
 go deep-pilot-cut-short 0x0 1000 "" "pilot-v3-d2048 has 5 of 18 valid runs" STAGES=c DEEP_DONE=5 START=3600
 go deep-hot-pilot 0x0 1000 "" "pilot-v3-d2048 has 1 runs with a heat" STAGES="c d" DEEP_DONE=18 DEEP_WAS=temp_max:75.2 START=3600
+# After a pilot that failed on heat alone: T = 1-2 only, and every queued block must say so.
+go deep-hot-two-threads 0x0 1000 "results-v3d-d2048 results-v3d-d2048 results-v3c-d2048 results-v3c-d2048" "reason: T = 1-2 only" STAGES="c d" DEEP_DONE=10 DEEP_WAS=temp_max:75.2 DEEP_WAS=start_temp:55.4 SPEC="c:[1, 2]" SPEC="d:[1, 2]"
+go deep-hot-one-block 0x0 350 "results-v3d-d2048 results-v3d-d2048" "chain end" STAGES=d DEEP_DONE=18 DEEP_WAS=temp_max:75.2 SPEC="c:[1, 2, 3]" SPEC="d:[1, 2]"
+go deep-hot-one-of-two 0x0 1000 "" "may run with T = 1-2 only" STAGES="c d" DEEP_DONE=18 DEEP_WAS=temp_max:75.2 SPEC="c:[1, 2, 3]" SPEC="d:[1, 2]" START=3600
+go deep-clock-two-threads 0x0 1000 "" "1 runs with a throttle or clock reason" STAGES=d DEEP_DONE=18 DEEP_WAS=clock_dip:2.1 SPEC="d:[1, 2]" START=3600
+go deep-hot-and-throttled 0x0 1000 "" "1 runs with a throttle or clock reason" STAGES=d DEEP_DONE=17 DEEP_WAS=temp_max:75.2 DEEP_WAS=sticky_new:0x80000 SPEC="d:[1, 2]" START=3600
+go deep-two-threads-no-pilot 0x0 1000 "" "0 of 18 valid runs" STAGES=d SPEC="d:[1, 2]" START=3600
 go deep-same-chain 0x0 1000 "" "pilot-v3-d2048 has 0 of 18 valid runs" STAGES="d2048 d" START=3600
 go second-deep-pilot 0x0 400 "" "pilot-v3-d2048 is already complete" STAGES=d2048 DEEP_DONE=18 START=3600
 # The runner plans to be done 4 min before it is killed (WANT_STOP_BY).

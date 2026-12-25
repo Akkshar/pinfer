@@ -21,6 +21,8 @@
 #   d, c    results-v3d-d2048 (0.6B), results-v3c-d2048 (1.7B). They need a finished
 #           pilot-v3-d2048 without a heat, throttle or clock reason, and specs that
 #           were frozen after it, so they are queued in a later chain than d2048.
+#           After a pilot that failed on heat alone they run with T = 1-2 only
+#           (METHOD.md §11).
 # STAGES picks stages; the order is fixed. It needs the laptop only at launch, so
 # STAGES=b can be queued for a night slot. A reboot of the Pi ends a waiting chain.
 set -u
@@ -60,7 +62,8 @@ fi
 say "chain start, pid $$; start $(date -u -d "@$START_S" +%FT%TZ), latest $(date -u -d "@$LATEST_S" +%FT%TZ), stop by $(date -u -d "@$STOP_S" +%FT%TZ); stages: $STAGES"
 # Count records of a campaign whose reasons match an extended regex.
 reasons() { grep -aoE '"reasons":\[[^]]*\]' "pi-infer/runs/$1/runs.jsonl" 2>/dev/null | grep -cE "$2"; }
-HEAT='throttled_now|sticky_new|temp_max|start_temp|clock_dip|canary_p'
+CLOCK='throttled_now|sticky_new|clock_dip|canary_p'
+HEAT="temp_max|start_temp|$CLOCK"
 
 # The pilot's records decide before any waiting, so a wrong queue shows at once.
 # The runner resumes by run id: a finished pilot would run nothing and pass, and
@@ -81,10 +84,26 @@ fi
 # The same for blocks C and D and their own pilot.
 deep_valid=$(grep -a '"warmup":false' pi-infer/runs/pilot-v3-d2048/runs.jsonl 2>/dev/null | grep -ac '"valid":true')
 deep_hot=$(reasons pilot-v3-d2048 "$HEAT")
+deep_clock=$(reasons pilot-v3-d2048 "$CLOCK")
+# Do all queued specs of C and D leave out T = 3?
+two_threads() {
+  local b f
+  for b in c d; do
+    want "$b" || continue
+    f=pi-infer/campaigns/results-v3$b-d2048.toml
+    [ "$(grep -E '^ *threads *=' "$f" 2>/dev/null)" = "threads = [1, 2]" ] || return 1
+  done
+}
 if want c || want d; then
-  if ((deep_hot > 0)); then
-    say "GIVE UP: pilot-v3-d2048 has $deep_hot runs with a heat, throttle or clock reason; blocks C and D are postponed"
+  if ((deep_clock > 0)); then
+    say "GIVE UP: pilot-v3-d2048 has $deep_clock runs with a throttle or clock reason; neither C nor D may run"
     exit 1
+  elif ((deep_hot > 0)); then
+    two_threads || {
+      say "GIVE UP: pilot-v3-d2048 has $deep_hot runs with a heat reason; blocks C and D may run with T = 1-2 only"
+      exit 1
+    }
+    say "pilot-v3-d2048 has $deep_hot runs with a heat reason: T = 1-2 only"
   elif ((deep_valid < PILOT_RUNS)); then
     say "GIVE UP: pilot-v3-d2048 has $deep_valid of $PILOT_RUNS valid runs; blocks C and D need it clean first"
     exit 1
