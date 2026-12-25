@@ -1,5 +1,5 @@
-# DRAFT until the engine-v3 commit is in and its output check on the Pi has passed. Then this
-# header says FROZEN, and the file is never edited again.
+# FROZEN: once committed this file is never edited; a changed spec is a new
+# campaign with a new name.
 # Results campaign v3, pilot for blocks C and D: their hottest cells (1.7B, T=3, tg128@d2048),
 # three rounds, for temperature and wall time. A heat, throttle or clock reason
 # stops those blocks. Never reported as a result (METHOD.md §11).
@@ -52,8 +52,8 @@ build = "llama.cpp b13385, GGML_OPENMP=OFF (pthread), GGML_NATIVE=ON, Release; p
 pinning = "cpumask"
 args = ["-fa", "on", "-ctk", "f16", "-ctv", "f16", "-b", "2048", "-ub", "512", "-r", "1"]
 
-# pinfer: campaign v2's build plus the per-head cache layout (kv-layout) and the
-# faster prefill kernel with blocking 1,2,128,128 (q4-kernel), all fusions on
+# pinfer: engine-v3 (891e21e), which is campaign v2's build plus the per-head
+# cache layout and the faster prefill kernel with blocking 1,2,128,128; all fusions on
 [[engine]]
 name = "pinfer"
 kind = "llama-bench"

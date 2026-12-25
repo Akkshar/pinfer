@@ -594,7 +594,8 @@ Written before any v3 data. On 2026-12-25 the user decided to wait for a new
 build before measuring depth 2048, and to repeat blocks A and B on it. §9 and
 §10 apply unless something is changed here.
 
-- **Build.** Campaign v2's engine plus two changes that keep every output bit:
+- **Build.** Branch `engine-v3`, commit 891e21e: campaign v2's engine plus two
+  changes that keep every output bit:
   the KV cache laid out per head (`kv-layout`), and the prefill kernel without
   integer-to-float conversions, with blocking 1,2,128,128 (`q4-kernel`,
   [prefill-q4-plan.md](prefill-q4-plan.md)). Exploratory tests chose both. Their
@@ -605,6 +606,8 @@ build before measuring depth 2048, and to repeat blocks A and B on it. §9 and
   All 16 comparisons must be byte-identical. Otherwise no campaign starts, not
   even a pilot. The check is tied to the binary's sha256, so another build needs
   its own.
+- **Frozen with this section:** `pilot-v3`, A, B and `pilot-v3-d2048`. C and D
+  stay drafts until `pilot-v3-d2048` is clean; the queue script refuses drafts.
 - **Blocks, cells, N, gates, statistics, cool start: as in v2.** Only the names,
   the binary's path and the order seeds differ.
 

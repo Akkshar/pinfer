@@ -59,8 +59,8 @@ build = "llama.cpp b13385, GGML_OPENMP=OFF (pthread), GGML_NATIVE=ON, Release; p
 pinning = "cpumask"
 args = ["-fa", "on", "-ctk", "f16", "-ctv", "f16", "-b", "2048", "-ub", "512", "-r", "1"]
 
-# pinfer: campaign v2's build plus the per-head cache layout (kv-layout) and the
-# faster prefill kernel with blocking 1,2,128,128 (q4-kernel), all fusions on
+# pinfer: engine-v3 (891e21e), which is campaign v2's build plus the per-head
+# cache layout and the faster prefill kernel with blocking 1,2,128,128; all fusions on
 [[engine]]
 name = "pinfer"
 kind = "llama-bench"
