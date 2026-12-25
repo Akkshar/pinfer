@@ -1,0 +1,86 @@
+21af8d3 Report results v2 (blocks A and B, 480 of 480 runs valid): tables, charts, README claims and the draft's numbers; v1 shown as 'before', never as a ratio
+[campaign]
+name = "repro-qwen3-1-7b-q4_0-tg128-n10"
+kind = "pilot"
+description = "repeat of qwen3-1.7b-q4_0/tg128 from results-v2a"
+n = 10
+order_seed = 20270311
+run_timeout_s = 900
+max_attempts = 3
+session_warmups = 1
+max_block_minutes = 60
+
+[gates]
+max_temp_c = 75.0
+start_temp_c = 55.0
+cooldown_cap_s = 600
+canary_min_ghz = 2.35
+min_sample_clock_ghz = 2.35
+max_busy_cpus = 0.5
+max_proc_pct = 5.0
+busy_window_s = 2.0
+busy_wait_cap_s = 60
+
+[matrix]
+threads = [2]
+tests = ["pp512", "tg128"]
+cpusets = { "1" = [3], "2" = [2, 3], "3" = [1, 2, 3], "4" = [0, 1, 2, 3] }
+
+[[engine]]
+name = "llama-pthread"
+kind = "llama-bench"
+bin = "/home/akksh/pi-infer/llama.cpp/build-pthread/bin/llama-bench"
+build = "built by harness/repro.sh"
+pinning = "cpumask"
+args = ["-fa", "on", "-ctk", "f16", "-ctv", "f16", "-b", "2048", "-ub", "512", "-r", "1"]
+
+[[engine]]
+name = "pinfer"
+kind = "llama-bench"
+bin = "/home/akksh/pi-infer/repro-clone/target/repro/bin/pinfer-bench"
+build = "built by harness/repro.sh"
+pinning = "omp"
+args = ["-r", "1", "--fuse", "all"]
+
+[[model]]
+name = "qwen3-1.7b-q4_0"
+file = "/home/akksh/pi-infer/models/qwen3-1.7b-q4_0.gguf"
+sha256 = "537b105946889c2ca081c5c7f763649f83f65356aa0d30d0ee6efd785d889217"
+size = 1149237376
+quant = "Q4_0"
+
+dry run: ready
+repro rc=0 (02:17:20)
+lock: pi-infer 2026-12-25T02:17:21+00:00 campaign:repro-qwen3-1-7b-q4_0-tg128-n10:s01
+r01-pinfer-qwen3-1.7b-q4_0-t2 a1: valid []
+r01-llama-pthread-qwen3-1.7b-q4_0-t2 a1: valid []
+r02-pinfer-qwen3-1.7b-q4_0-t2 a1: valid []
+r02-llama-pthread-qwen3-1.7b-q4_0-t2 a1: valid []
+r03-pinfer-qwen3-1.7b-q4_0-t2 a1: valid []
+r03-llama-pthread-qwen3-1.7b-q4_0-t2 a1: valid []
+r04-llama-pthread-qwen3-1.7b-q4_0-t2 a1: valid []
+r04-pinfer-qwen3-1.7b-q4_0-t2 a1: valid []
+r05-pinfer-qwen3-1.7b-q4_0-t2 a1: valid []
+r05-llama-pthread-qwen3-1.7b-q4_0-t2 a1: valid []
+r06-pinfer-qwen3-1.7b-q4_0-t2 a1: valid []
+r06-llama-pthread-qwen3-1.7b-q4_0-t2 a1: valid []
+r07-llama-pthread-qwen3-1.7b-q4_0-t2 a1: valid []
+r07-pinfer-qwen3-1.7b-q4_0-t2 a1: valid []
+r08-llama-pthread-qwen3-1.7b-q4_0-t2 a1: valid []
+r08-pinfer-qwen3-1.7b-q4_0-t2 a1: valid []
+r09-llama-pthread-qwen3-1.7b-q4_0-t2 a1: valid []
+r09-pinfer-qwen3-1.7b-q4_0-t2 a1: valid []
+r10-pinfer-qwen3-1.7b-q4_0-t2 a1: valid []
+r10-llama-pthread-qwen3-1.7b-q4_0-t2 a1: valid []
+benchmode off: ok=true off: governor, trip points and fan restored
+policy0 cpus=[0 1 2 3] governor=ondemand cur_khz=2400000
+thermal policy=step_wise temp_mC=60050 active_trips=[1:50000 2:60000 3:67500 4:75000]
+fan cur_state=2/4 rpm=8271
+benchmode: off
+repro-qwen3-1-7b-q4_0-tg128-n10 s01: ended (complete); this session 20 valid / 0 invalid; campaign 20/20 valid, complete
+qwen3-1.7b-q4_0/tg128: pinfer on 2 thread(s), llama.cpp (llama-pthread) on 2
+            pinfer tok/s  llama tok/s   ratio  95 % interval
+published          11.56        12.73   0.908  0.897 to 0.915  (results-v2a)
+here               11.70        12.85   0.910  0.902 to 0.915  (N = 10 and 10)
+REPRODUCED: the ratio measured here is inside the published interval
+repro rc=0 (02:34:43)
