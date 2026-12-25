@@ -15,7 +15,7 @@ computed from `data/raw/`, with the one exception named below. Written:
 
 Optional keys of [report]: `version` (the campaign's name in the text, v1 if
 absent); `threads`, the planned thread counts of a test that was not planned at
-all four, and `not_planned`, why; `before`, the campaigns of an older pinfer
+all four, and `not_planned`, why; `sources`, hand-written files that must name the campaigns; `before`, the campaigns of an older pinfer
 build, whose speeds docs/RESULTS.md shows beside the new ones, without a ratio
 (METHOD.md §10).
 
@@ -144,6 +144,10 @@ def gather(root: Path = ROOT) -> Data:
             raise ValueError(f"[report].threads: {test} = {threads}")
         if set(threads) != set(THREADS) and not cfg.get("not_planned"):
             raise ValueError("[report].threads leaves cells out; not_planned must say why")
+    if v := cfg.get("version"):  # an old build's profile must not explain a new build's speeds
+        extras = "data/raw/m9-extras/" if v == "v1" else f"data/raw/m9{v}-extras/"
+        if bad := [p for p in cfg.get("prof_logs", []) + cfg.get("load_logs", []) if not p.startswith(extras)]:
+            raise ValueError(f"[report]: {bad[0]} is not from campaign {v} ({extras})")
     d = campaigns(root, cfg, cfg["campaigns"])
     if cfg.get("before"):
         d.before = campaigns(root, cfg, cfg["before"])
@@ -307,11 +311,17 @@ def facts(d: Data) -> dict[str, float | str]:
                     f[f"best_t/{who}/{m}/{test}"] = t
                     if (p := ceiling_pct(d, e, m, test, t)) is not None:
                         f[f"ceiling_pct/{who}/{m}/{test}/best"] = p
+        if all(t in by for t in (1, 2, 3)):  # "with one to three threads each"
+            low, *_, high = sorted((by[t] for t in (1, 2, 3)), key=lambda r: r["ratio"])
+            said = {by[t]["words"] for t in (1, 2, 3)}
+            f |= {f"ratio/{m}/{test}/T1-3/low": low["ratio"], f"ratio/{m}/{test}/T1-3/high": high["ratio"]}
+            f |= dict.fromkeys((f"words/{m}/{test}/T1-3/low", f"words/{m}/{test}/T1-3/high"), said.pop() if len(said) == 1 else "mixed")
         if four := ts(d, PINFER, m, test, 4):  # what pinfer loses at T=4 against its best T, in %
             f[f"lost_at_4/{m}/{test}"] = 100 * (1 - med(four) / med(ts(d, PINFER, m, test, by["best"]["a"][1])))
     # The lowest and highest peak-memory ratio over all best-T comparisons.
     if rss := [v for k, v in f.items() if k.startswith("rss_ratio/")]:
         f |= {"rss_ratio/min": min(rss), "rss_ratio/max": max(rss)}
+        f |= {f"rss_words/{k}": "equal" if abs(v - 1) < 0.005 else "more" if v > 1 else "less" for k, v in (("min", min(rss)), ("max", max(rss)))}
     for c, x in d.ceil.items():
         f |= {f"membw_read/{c}/T{t}": v for t, v in x.membw.items()} | {f"sdot/{c}/T{t}": v for t, v in x.sdot.items()}
     # The 1.7B block's ceilings under a name that does not change with the campaign.

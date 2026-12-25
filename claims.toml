@@ -1,7 +1,7 @@
 # What the README says, and the raw data it must agree with (harness/claims.py,
 # the `claims` CI job). A claim whose fact moves out of `tol` fails the job.
 #
-# When blocks D and C (results-v2d-d2048, results-v2c-d2048) are complete, add them to campaigns.
+# A new campaign: set version, campaigns, before and the logs, run report.py, then claims.py --update.
 
 [report]
 version = "v2"
@@ -11,6 +11,7 @@ before = ["results-v1a", "results-v1b"]
 prof_logs = ["data/raw/m9v2-extras/m9-extras-prof-20261224T223357Z.log"]
 load_logs = ["data/raw/m9v2-extras/m9-extras-load-20261224T224543Z.log"]
 prose = ["README.md"]
+sources = ["docs/writeup-1.md"]
 quality = "data/derived/m8-quality/quality.json"
 threads = { "tg128@d2048" = [1, 2, 3] }
 not_planned = "Four threads at depth 2048 were left out of this campaign for both engines, because pinfer broke the 75 °C gate there in the pilot. llama.cpp's four-thread runs passed that pilot and were faster than its three-thread runs for both formats, so the best thread count at depth 2048 is the best of 1 to 3, and that favours pinfer."
@@ -98,7 +99,7 @@ files = ["README.md"]
 
 [[claim]]
 id = "q8-prefill-t3"
-fact = "ratio/qwen3-1.7b-q8_0/pp512/T3"
+fact = "ratio/qwen3-1.7b-q8_0/pp512/T1-3/high"
 value = 1.13
 tol = 0.005
 words = "pinfer faster"
@@ -107,7 +108,7 @@ files = ["README.md"]
 
 [[claim]]
 id = "q8-prefill-t1"
-fact = "ratio/qwen3-1.7b-q8_0/pp512/T1"
+fact = "ratio/qwen3-1.7b-q8_0/pp512/T1-3/low"
 value = 1.07
 tol = 0.005
 words = "pinfer faster"
@@ -119,7 +120,8 @@ id = "memory-min"
 fact = "rss_ratio/min"
 value = 1.06
 tol = 0.005
-text = "at 1.06×"
+words = "more"
+text = "models, at 1.06×"
 files = ["README.md"]
 
 [[claim]]
@@ -127,6 +129,7 @@ id = "memory-max"
 fact = "rss_ratio/max"
 value = 1.09
 tol = 0.005
+words = "more"
 text = "1.09× llama.cpp's"
 files = ["README.md"]
 
@@ -314,7 +317,7 @@ id = "post-q8-best-gen"
 fact = "best_t/pinfer/qwen3-1.7b-q8_0/tg128"
 value = 1
 tol = 0.5
-text = "| 1 | generation"
+text = "| 1 | generation 20 %"
 files = ["docs/writeup-1.md"]
 
 [[claim]]
@@ -330,7 +333,7 @@ id = "post-q4-best-prompt"
 fact = "best_t/pinfer/qwen3-1.7b-q4_0/pp512"
 value = 4
 tol = 0.5
-text = "| 4 | 2 | generation"
+text = "| Q4_0 | 4 |"
 files = ["docs/writeup-1.md"]
 
 [[claim]]
@@ -338,7 +341,7 @@ id = "post-q4-best-gen"
 fact = "best_t/pinfer/qwen3-1.7b-q4_0/tg128"
 value = 2
 tol = 0.5
-text = "| 4 | 2 | generation"
+text = "| 2 | generation 14 %"
 files = ["docs/writeup-1.md"]
 
 [[claim]]
@@ -370,6 +373,7 @@ id = "post-memory-min"
 fact = "rss_ratio/min"
 value = 1.06
 tol = 0.005
+words = "more"
 text = "more memory: 1.06 to"
 files = ["docs/writeup-1.md"]
 
@@ -378,15 +382,8 @@ id = "post-memory-max"
 fact = "rss_ratio/max"
 value = 1.09
 tol = 0.005
+words = "more"
 text = "to 1.09 times llama.cpp's peak"
-files = ["docs/writeup-1.md"]
-
-[[claim]]
-id = "post-published"
-fact = "ratio/qwen3-1.7b-q4_0/tg128/best"
-value = 0.908
-tol = 0.0005
-text = "the published ratio is 0.908"
 files = ["docs/writeup-1.md"]
 
 [[claim]]

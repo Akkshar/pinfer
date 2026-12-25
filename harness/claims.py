@@ -8,7 +8,9 @@
 2. Each [[claim]] in claims.toml: the fact it names, recomputed from data/raw,
    is within `tol` of `value`; `text` holds that value once, printed to the digit `tol` is half of (0.005: two
    decimals), and stands in every file of `files`, once; `words`, if given, is the claim wording the CI allows.
-3. The hand-written text of the files in [report].prose holds no measured
+3. The files in [report].sources name the report's campaigns and no others, and every sentence
+   in m9_results.expectations(), a comparison written without a number, is still true.
+4. The hand-written text of the files in [report].prose holds no measured
    number (one with a unit, ×, % or "times") and no comparison word (faster, twice,
    ...) that is not in a claim. That the sentence around a claim describes the
    right model and test is left to the reader.
@@ -17,6 +19,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import sys
 import tomllib
@@ -51,50 +54,95 @@ def printed(value: float, tol: float) -> str:
 
 
 def number(shown: str) -> re.Pattern:
-    return re.compile(rf"(?<![\d.]){re.escape(shown)}(?!\d|\.\d)")
+    """The number standing alone: "4" is not in "Q4_0", "T4" or "4.5"."""
+    return re.compile(rf"(?<![\w.]){re.escape(shown)}(?!\w|\.\d)")
 
 
 def update(root: Path = report.ROOT) -> list[str]:
     """New values into claims.toml and the texts it names. Returns what changed, and what a person has to rewrite.
-    It never changes `words`: a sentence that says "faster" has to be read again before the check may pass."""
+    It never changes `words`: a sentence that says "faster" has to be read again before the check may pass.
+    Numbers are replaced by their place in the file, so claims whose texts overlap stay right together."""
     path = root / "claims.toml"
     head, *blocks = path.read_text(encoding="utf-8").split("[[claim]]")
     facts, out = report.facts(report.gather(root)), []
     files: dict[str, str] = {}
-    for i in range(len(blocks)):
-        c = tomllib.loads("[[claim]]" + blocks[i])["claim"][0]
+    edits: dict[str, dict[tuple[int, int], str]] = {}  # file -> place of a number -> its new text
+    texts: dict[int, list[tuple[str, int, int]]] = {}  # claim -> its text's places
+    changed: dict[int, tuple[dict, str, str]] = {}
+    for i, block in enumerate(blocks):
+        c = tomllib.loads("[[claim]]" + block)["claim"][0]
         got, who = facts.get(c["fact"]), f"claim {c['id']}"
         if not isinstance(got, (int, float)):
             out.append(f"REWRITE {who}: no fact {c['fact']!r} any more: {c['text']!r}")
             continue
+        words = facts.get(words_fact(c["fact"]))
+        if "words" in c and words != c["words"]:
+            out.append(f"REWRITE {who}: {c['words']!r} is now {words!r}: the sentence around it in {', '.join(c['files'])}, then its words")
         old, new = printed(c["value"], c["tol"]), printed(got, c["tol"])
-        text, n = number(old).subn(new, c["text"])
-        words = facts.get(c["fact"].replace("ratio/", "words/", 1))
-        if "words" in c and words != c["words"]:  # left as they are, so the check fails until a person has done it
-            out.append(f"REWRITE {who}: {c['words']!r} is now {words!r}: the sentence around {text!r}, then its words")
-        if old == new:
-            continue
         for f in c["files"]:
             files.setdefault(f, (root / f).read_text(encoding="utf-8"))
-        if n != 1 or any(files[f].count(c["text"]) != 1 for f in c["files"]):
-            out.append(f"REWRITE {who}: {old} is now {new}, but its text can't be replaced safely: {c['text']!r}")
+        here = [m.span() for m in number(old).finditer(c["text"])]
+        if len(here) != 1 or any(files[f].count(c["text"]) != 1 for f in c["files"]) or block.count(f"text = {quoted(c['text'])}\n") != 1:
+            if old != new:
+                out.append(f"REWRITE {who}: {old} is now {new}, but its text can't be replaced safely: {c['text']!r}")
             continue
-        blocks[i] = re.sub(r"(?m)^value = .*$", f"value = {new}", blocks[i], count=1)
-        for f in c["files"]:
-            files[f] = files[f].replace(c["text"], text)
-        # Another claim may quote the same words with a second number in them.
-        blocks = [b.replace(f'text = "{c["text"]}"', f'text = "{text}"') for b in blocks]
-        out.append(f"{who}: {old} -> {new} in {', '.join(c['files'])}")
+        texts[i] = [(f, at, at + len(c["text"])) for f in c["files"] for at in [files[f].index(c["text"])]]
+        if old != new:
+            for f, at, _ in texts[i]:
+                edits.setdefault(f, {})[at + here[0][0], at + here[0][1]] = new
+            changed[i] = c, old, new
+
+    def rewritten(f: str, a: int, b: int) -> str:
+        text = files[f]
+        for (x, y), new in sorted(edits.get(f, {}).items(), reverse=True):
+            if a <= x and y <= b:
+                text = text[:x] + new + text[y:]
+                b += len(new) - (y - x)
+        return text[a:b]
+
+    for i, places in texts.items():
+        c = tomllib.loads("[[claim]]" + blocks[i])["claim"][0]
+        blocks[i] = blocks[i].replace(f"text = {quoted(c['text'])}\n", f"text = {quoted(rewritten(*places[0]))}\n")
+        if i in changed:
+            c, old, new = changed[i]
+            blocks[i] = re.sub(r"(?m)^value = .*$", f"value = {new}", blocks[i], count=1)
+            out.append(f"claim {c['id']}: {old} -> {new} in {', '.join(c['files'])}")
     path.write_text("[[claim]]".join([head, *blocks]), encoding="utf-8", newline="\n")
-    for f, text in files.items():
-        (root / f).write_text(text, encoding="utf-8", newline="\n")
+    for f in edits:
+        (root / f).write_text(rewritten(f, 0, len(files[f])), encoding="utf-8", newline="\n")
     return out
+
+
+def quoted(s: str) -> str:
+    """As a TOML basic string."""
+    return json.dumps(s, ensure_ascii=False)
+
+
+def words_fact(fact: str) -> str:
+    return fact.replace("rss_ratio/", "rss_words/", 1) if fact.startswith("rss_") else fact.replace("ratio/", "words/", 1)
+
+
+def sentences(root: Path, cfg: dict, d: report.Data) -> list[str]:
+    """What the write-up says without a number: its campaigns, and the comparisons that m9_results.py tests."""
+    import m9_results
+
+    errors, names = [], cfg["report"]["campaigns"]
+    for f in cfg["report"].get("sources", []):
+        text = prose(root, f)
+        for want in [f"results campaign {cfg['report'].get('version', 'v1')} ", *(f"`{n}`" for n in names)]:
+            if want not in text:
+                errors.append(f"{f}: does not name its source {want.strip()!r}")
+        for n in sorted(set(re.findall(r"`(results-v[\w-]+)`", text)) - set(names)):
+            errors.append(f"{f}: names `{n}`, which is not in [report].campaigns")
+        errors += [f"no longer true: {s} ({numbers})" for s, holds, numbers in m9_results.expectations(d) if not holds]
+    return errors
 
 
 def check(root: Path = report.ROOT) -> list[str]:
     cfg = tomllib.loads((root / "claims.toml").read_text(encoding="utf-8"))
     d = report.gather(root)
     errors = [f"{p}: differs from what data/raw gives (run harness/report.py)" for p in report.stale(d, root)]
+    errors += sentences(root, cfg, d)
     facts = report.facts(d)
     claims = cfg.get("claim", [])
     for c in claims:
@@ -106,12 +154,14 @@ def check(root: Path = report.ROOT) -> list[str]:
         if not abs(got - c["value"]) <= c["tol"] + 1e-9:
             errors.append(f"{who}: {c['fact']} is {got:.4f}, the claim says {c['value']} ± {c['tol']}")
         shown = printed(c["value"], c["tol"])
+        if abs(float(shown) - c["value"]) > 1e-9:
+            errors.append(f"{who}: the value {c['value']} has more digits than its text shows ({shown})")
         half = 0.5 * 10.0 ** -len(shown.partition(".")[2])
         if c["tol"] > half * 1.0001:
             errors.append(f"{who}: tol {c['tol']} is more than half the last printed digit ({half:g})")
         if len(number(shown).findall(c["text"])) != 1:
             errors.append(f"{who}: its text does not hold the value {shown} (tol {c['tol']}) exactly once")
-        if "words" in c and facts.get(c["fact"].replace("ratio/", "words/", 1)) != c["words"]:
+        if "words" in c and facts.get(words_fact(c["fact"])) != c["words"]:
             errors.append(f"{who}: the CI does not allow the words {c['words']!r}")
         for f in c["files"]:
             n = prose(root, f).count(flat(c["text"]))

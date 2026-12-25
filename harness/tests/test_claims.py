@@ -110,8 +110,8 @@ def test_printed_keeps_the_digits_of_the_tolerance():
     assert [claims.printed(*x) for x in ((0.9, 0.005), (0.908, 0.0005), (19.6, 0.5), (4, 0.5))] == ["0.90", "0.908", "20", "4"]
 
 
-def test_update_moves_every_number_to_the_new_data(repo):
-    """The switch to a new campaign: v2's runs under v3's names, pinfer's prompts 3 % and its 1.7B Q4_0 generation 11 % faster."""
+def switch(repo, speed=lambda run, test: 1.0, rss=1.0, logs=True, source=True):
+    """v2's runs as a campaign v3 whose pinfer is `speed` times as fast, and claims.toml pointed at it."""
     raw = repo / "data" / "raw"
     for b in "ab":
         shutil.copytree(raw / f"results-v2{b}", raw / f"results-v3{b}")
@@ -120,20 +120,36 @@ def test_update_moves_every_number_to_the_new_data(repo):
         p = raw / f"results-v3{b}" / "runs.jsonl"
         runs = [json.loads(x) for x in p.read_text(encoding="utf-8").splitlines()]
         for r in (r for r in runs if r["engine"] == "pinfer"):
+            r["measure"]["maxrss_kb"] *= rss
             for x in r["results"]:
-                x["avg_ts"] *= 1.03 if x["test"] == "pp512" else 1.11 if r["model"] == "qwen3-1.7b-q4_0" else 1
+                x["avg_ts"] *= speed(r, x["test"])
         p.write_text("".join(json.dumps(r) + "\n" for r in runs), encoding="utf-8")
     toml = repo / "claims.toml"
     s = toml.read_text(encoding="utf-8")
     s = s.replace('version = "v2"', 'version = "v3"').replace('campaigns = ["results-v2a", "results-v2b"]', 'campaigns = ["results-v3a", "results-v3b"]')
+    if logs:
+        shutil.copytree(raw / "m9v2-extras", raw / "m9v3-extras")
+        s = s.replace("data/raw/m9v2-extras/", "data/raw/m9v3-extras/")
     toml.write_text(s.replace('before = ["results-v1a", "results-v1b"]', 'before = ["results-v2a", "results-v2b"]'), encoding="utf-8", newline="\n")
+    if source:
+        edit(repo / "docs" / "writeup-1.md", "results campaign v2 (`results-v2a`, `results-v2b`)", "results campaign v3 (`results-v3a`, `results-v3b`)")
+
+
+def updated(repo) -> tuple[list[str], list[str]]:
+    """(what --update asks a person to rewrite, what the check still says) once report.py has run."""
     assert report.main(["--root", str(repo)]) == 0
+    rewrite = [x for x in claims.update(repo) if x.startswith("REWRITE")]
+    return rewrite, claims.check(repo)
+
+
+def test_update_moves_every_number_to_the_new_data(repo):
+    switch(repo, lambda r, test: 1.03 if test == "pp512" else 1.11 if r["model"] == "qwen3-1.7b-q4_0" else 1)
+    rewrite, left = updated(repo)
     assert "results-v3a" in (repo / "docs" / "RESULTS.md").read_text(encoding="utf-8")
-    said = claims.update(repo)
     # Every number is right now. What is left are the sentences whose wording the new data no longer allows.
-    rewrite = [x for x in said if x.startswith("REWRITE")]
-    left = claims.check(repo)
-    assert left and all("does not allow the words" in x for x in left) and len(left) == len(rewrite)
+    words = [x for x in left if "does not allow the words" in x]
+    assert words and len(words) == len(rewrite)
+    assert all("no longer true" in x for x in left if x not in words)
     f = report.facts(report.gather(repo))
     post = (repo / "docs" / "writeup-1.md").read_text(encoding="utf-8")
     assert f"only at {f['ratio/qwen3-1.7b-q4_0/pp512/best']:.2f} times in 4-bit" in post and "only at 0.85 times" not in post
@@ -141,11 +157,83 @@ def test_update_moves_every_number_to_the_new_data(repo):
     assert claims.update(repo) == rewrite  # it says so again until a person has rewritten them
 
 
+def test_update_asks_for_the_memory_sentences_when_pinfer_needs_less(repo):
+    switch(repo, rss=0.89)
+    rewrite, left = updated(repo)
+    asked = {x.split()[2].rstrip(':') for x in rewrite}
+    assert {"memory-min", "memory-max"} <= asked and len(asked) == 4
+    assert sum("does not allow the words" in x for x in left) == 4
+
+
+def test_a_slower_thread_count_inside_a_range_is_seen(repo):
+    # "With one to three threads each, pinfer is ahead": two threads have no number of their own in the text.
+    switch(repo, lambda r, test: 0.9 if (r["model"], test, r["threads"]) == ("qwen3-1.7b-q8_0", "pp512", 2) else 1)
+    rewrite, left = updated(repo)
+    assert {x.split()[2].rstrip(':') for x in rewrite} >= {"q8-prefill-t1", "q8-prefill-t3"}
+    assert any("does not allow the words" in x for x in left)
+
+
+def test_a_sentence_without_a_number_is_checked(repo):
+    # "fastest on two threads in both engines" has no number, so no claim either.
+    switch(repo, lambda r, test: 1.2 if (r["model"], test, r["threads"]) == ("qwen3-1.7b-q4_0", "tg128", 3) else 1)
+    _, left = updated(repo)
+    assert any("no longer true" in x and "Q4_0" in x for x in left)
+
+
+def test_the_write_up_names_the_campaigns_it_reports(repo):
+    switch(repo, source=False)
+    _, left = updated(repo)
+    assert len(left) == 5 and all("docs/writeup-1.md" in x for x in left)  # the version, two names missing, two old ones
+
+
+def test_an_older_builds_profile_is_refused(repo):
+    switch(repo, logs=False)
+    with pytest.raises(ValueError, match="not from campaign v3"):
+        report.gather(repo)
+
+
+def test_a_value_with_more_digits_than_its_text_fails(repo):
+    # 85.4 is within `tol` of the fact, and rounds to the 85 in the text; the two must still be the same number.
+    edit(repo / "claims.toml", "value = 85\n", "value = 85.4\n")
+    assert any("more digits than its text" in e for e in claims.check(repo))
+
+
 def test_update_leaves_a_text_it_does_not_find(repo):
     edit(repo / "docs" / "writeup-1.md", "pinfer reaches 85 %", "pinfer gets to 85 %")
     edit(repo / "claims.toml", 'value = 85\n', 'value = 84\n')
     edit(repo / "claims.toml", "pinfer reaches 85 %", "pinfer reaches 84 %")
     assert any("can't be replaced safely" in x for x in claims.update(repo))
+
+
+def test_update_leaves_a_text_that_stands_twice(repo):
+    post = repo / "docs" / "writeup-1.md"
+    edit(repo / "claims.toml", 'value = 85\n', 'value = 84\n')
+    edit(repo / "claims.toml", "pinfer reaches 85 %", "pinfer reaches 84 %")
+    text = next(c["text"] for c in report.tomllib.loads((repo / "claims.toml").read_text(encoding="utf-8"))["claim"] if "pinfer reaches 84 %" in c["text"])
+    edit(post, text.replace("84", "85"), f"{text}, yes, {text}")
+    before = post.read_text(encoding="utf-8")
+    assert any("can't be replaced safely" in x for x in claims.update(repo))
+    assert post.read_text(encoding="utf-8") == before
+
+
+def test_update_keeps_overlapping_texts_right(repo):
+    # One sentence, two claims: the second one's text also holds the first one's number.
+    toml = repo / "claims.toml"
+    whole = "pinfer reaches 85 % of it for the 1.7B model in 4-bit form, and llama.cpp reaches 94 %"
+    mine = next(c for c in report.tomllib.loads(toml.read_text(encoding="utf-8"))["claim"] if c["value"] == 94 and "docs/writeup-1.md" in c["files"])
+    edit(toml, f'text = "{mine["text"]}"\n', f'text = "{whole}"\n')
+    assert claims.check(repo) == []
+    switch(repo, lambda r, test: 1.03)
+    _, left = updated(repo)
+    assert not [x for x in left if "does not allow the words" not in x and "no longer true" not in x]
+    texts = [c["text"] for c in report.tomllib.loads(toml.read_text(encoding="utf-8"))["claim"]]
+    now = f"{report.facts(report.gather(repo))['ceiling_pct/pinfer/qwen3-1.7b-q4_0/tg128/best']:.0f}"
+    assert now != "85" and whole not in texts and whole.replace("85", now) in texts
+
+
+def test_a_number_is_found_only_where_it_stands_alone():
+    n = claims.number("4")
+    assert [m.span() for m in n.finditer("| Q4_0 | 4 | T4 4.5 0.4")] == [(9, 10)]
 
 
 # ---- report.py on made-up campaigns ----
