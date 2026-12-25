@@ -10,6 +10,9 @@
 # dsame, dtg, ddeep and dprof (STAGES="tests dsame dtg ddeep dprof" COOL=57000).
 # kv = dec plus the per-head cache layout:
 # OLD=dec NEW=kv STAGES="tests dsame dtg dpp ddeep dprof" COOL=57000.
+# gaps = the engine before the fast-math branch, fma = plus fused multiply-add,
+# fast = plus the vector exp. Both change output bits, so no "same" stage:
+# STAGES="tests fpp ftg" COOL=57000.
 # A run counts if its peak is below 75 C and no throttle bit is set. A
 # watchdog kills a run at 78.5 C, before the firmware's 80 C limit: a throttle
 # bit would stay set until the next reboot.
@@ -20,7 +23,7 @@ ROUNDS=${ROUNDS:-6}
 COOL=${COOL:-60000}
 OLD=${OLD:-attn} NEW=${NEW:-dec}
 M=$HOME/pi-infer/models
-declare -A BIN=([base]=$HOME/pi-infer/m9/pinfer-musl [rows]=./pinfer-rows [attn]=./pinfer-attn [prof]=./pinfer-attn-prof [dec]=./pinfer-dec [decprof]=./pinfer-dec-prof [kv]=./pinfer-kv [kvprof]=./pinfer-kv-prof)
+declare -A BIN=([base]=$HOME/pi-infer/m9/pinfer-musl [rows]=./pinfer-rows [attn]=./pinfer-attn [prof]=./pinfer-attn-prof [dec]=./pinfer-dec [decprof]=./pinfer-dec-prof [kv]=./pinfer-kv [kvprof]=./pinfer-kv-prof [gaps]=./pinfer-gaps [fma]=./pinfer-fma [fast]=./pinfer-fast)
 cpus=([1]=3 [2]=2,3 [3]=1,2,3 [4]=0-3)
 temp() { cat /sys/class/thermal/thermal_zone0/temp; }
 thr() { vcgencmd get_throttled | cut -d= -f2; }
@@ -108,6 +111,17 @@ if want ddeep; then
     ((r % 2)) && o="$OLD $NEW" || o="$NEW $OLD"
     for m in "${MODELS[@]}"; do for b in $o; do run ddeep "$r" $b "$m" 3 -p 0 -n 24 -d 2048 --no-warmup; done; done
     ((r < 3)) && for b in $o; do run ddeep "$r" $b 1.7b-q4_0 2 -p 0 -n 24 -d 2048 --no-warmup; done
+  done
+fi
+if want fpp || want ftg; then
+  order=("gaps fma fast" "fast gaps fma" "fma fast gaps" "fast fma gaps" "gaps fast fma" "fma gaps fast")
+  for r in $(seq "$ROUNDS"); do
+    for m in "${MODELS[@]}"; do for b in ${order[$(((r - 1) % 6))]}; do
+      if want fpp; then run fpp "$r" $b "$m" 4 -p 512 -n 0; fi
+    done; done
+    for m in 1.7b-q8_0 1.7b-q4_0; do for b in ${order[$(((r - 1) % 6))]}; do
+      if want ftg; then run ftg "$r" $b "$m" 2 -p 0 -n 48; fi
+    done; done
   done
 fi
 if want dprof; then run dprof 1 "${NEW}prof" 1.7b-q4_0 3 -p 0 -n 48 -d 2048 --prof --no-warmup; fi
