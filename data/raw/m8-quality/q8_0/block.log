@@ -1,0 +1,49 @@
+2026-12-22T22:05:45Z block q8_0 start, deadline 2026-12-23T02:21:30Z, pinfer e69ffafc50d23a02aad264206c24903cfc7a54e6, kernel 6.12.105-lab+
+on: governor=performance, fan=max, active trips lowered (saved to /run/pinfer-benchmode.state)
+policy0 cpus=[0 1 2 3] governor=performance cur_khz=2400000
+thermal policy=step_wise temp_mC=68850 active_trips=[1:20000 2:20500 3:21000 4:21500]
+fan cur_state=4/4 rpm=8453
+benchmode: ON (saved state in /run/pinfer-benchmode.state)
+2026-12-22T22:05:56Z check: rc=0, 11 s
+2026-12-22T22:06:51Z threads-3: rc=0, 55 s
+2026-12-22T22:08:07Z threads-4: rc=0, 76 s
+2026-12-22T22:08:07Z threads: T=3 and T=4 print the same NLL
+2026-12-22T22:17:27Z kld-base: rc=0, 560 s
+2026-12-22T22:26:29Z kld-llama-f16: rc=0, 542 s
+2026-12-22T22:34:36Z kld-pinfer-f16: rc=0, 487 s
+2026-12-22T22:42:34Z kld-pinfer-llama: rc=0, 478 s
+2026-12-22T22:52:49Z kld-floor: rc=0, 615 s
+2026-12-22T22:52:49Z ppl-llama: estimate 8308 s, 12521 s left
+2026-12-23T01:03:35Z ppl-llama: rc=0, 7846 s
+2026-12-23T02:21:30Z ppl-pinfer: rc=124, 4675 s
+2026-12-23T02:21:30Z ppl-pinfer: FAILED
+off: governor, trip points and fan restored
+policy0 cpus=[0 1 2 3] governor=ondemand cur_khz=2400000
+thermal policy=step_wise temp_mC=69950 active_trips=[1:50000 2:60000 3:67500 4:75000]
+fan cur_state=1/4 rpm=8623
+benchmode: off
+2026-12-23T02:21:31Z block end
+2026-12-23T02:23:45Z block q8_0 start, deadline 2026-12-23T03:26:45Z, pinfer e69ffafc50d23a02aad264206c24903cfc7a54e6, kernel 6.12.105-lab+
+on: governor=performance, fan=max, active trips lowered (saved to /run/pinfer-benchmode.state)
+policy0 cpus=[0 1 2 3] governor=performance cur_khz=2400000
+thermal policy=step_wise temp_mC=57850 active_trips=[1:20000 2:20500 3:21000 4:21500]
+fan cur_state=4/4 rpm=2628
+benchmode: ON (saved state in /run/pinfer-benchmode.state)
+2026-12-23T02:23:53Z check: rc=0, 8 s
+2026-12-23T02:23:53Z threads-3: already done
+2026-12-23T02:23:53Z threads-4: already done
+2026-12-23T02:23:53Z threads: T=3 and T=4 print the same NLL
+2026-12-23T02:23:53Z kld-base: already done
+2026-12-23T02:23:53Z kld-llama-f16: already done
+2026-12-23T02:23:53Z kld-pinfer-f16: already done
+2026-12-23T02:23:53Z kld-pinfer-llama: already done
+2026-12-23T02:23:53Z kld-floor: already done
+2026-12-23T02:23:53Z ppl-llama: already done
+2026-12-23T03:06:35Z ppl-pinfer: rc=0, 2562 s
+2026-12-23T03:06:35Z block q8_0 COMPLETE
+off: governor, trip points and fan restored
+policy0 cpus=[0 1 2 3] governor=ondemand cur_khz=2400000
+thermal policy=step_wise temp_mC=68300 active_trips=[1:50000 2:60000 3:67500 4:75000]
+fan cur_state=1/4 rpm=8613
+benchmode: off
+2026-12-23T03:06:36Z block end

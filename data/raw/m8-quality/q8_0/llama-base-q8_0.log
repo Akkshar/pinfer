@@ -1,0 +1,12 @@
+0.00.526.820 W load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.05.603.727 I cmn          init: llama threadpool init, n_threads = 3
+0.05.868.345 I 
+0.05.868.504 I system_info: n_threads = 3 (n_threads_batch = 3) / 4 | CPU : NEON = 1 | ARM_FMA = 1 | FP16_VA = 1 | DOTPROD = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | 
+0.05.868.589 I perplexity: saving all logits to /home/akksh/pi-infer/m8/data/1.7b-q8_0.kld
+0.05.868.608 I perplexity: tokenizing the input ..
+0.06.372.055 I perplexity: tokenization took 503.436 ms
+0.06.372.612 I perplexity: calculating perplexity over 40 chunks, n_ctx=512, batch_size=2048, n_seq=4
+0.57.122.952 I perplexity: 50.69 seconds per pass - ETA 8.43 minutes
+[1]11.6984,[2]15.2209,[3]15.0201,[4]15.5795,[5]15.5293,[6]15.6252,[7]16.0229,[8]16.7344,[9]17.8405,[10]18.3785,[11]18.4898,[12]18.5649,[13]19.1991,[14]18.7944,[15]18.7251,[16]19.0942,[17]18.0133,[18]18.1619,[19]17.9822,[20]17.9911,[21]17.7109,[22]17.7485,[23]17.0747,[24]16.1791,[25]15.7862,[26]15.3612,[27]14.8984,[28]14.7424,[29]14.8074,[30]14.7464,[31]14.5492,[32]14.5291,[33]14.2788,[34]14.5537,[35]14.6454,[36]14.8890,[37]15.1177,[38]15.2129,[39]15.1717,[40]15.2746,
+9.18.875.380 I Final estimate: PPL = 15.2746 +/- 0.53894
+

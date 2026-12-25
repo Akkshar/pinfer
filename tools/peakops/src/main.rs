@@ -8,6 +8,13 @@
 //! - `fmla_f32`:  FMLA v.4s                     8 flops
 //! - `fmla_f16`:  FMLA v.8h                    16 flops
 //!
+//! `--kernel cost` runs the other instructions of the GEMM's inner loop
+//! instead (docs/prefill-q4-plan.md, step 0): `scvtf`, `fcvtl`, `fsub`,
+//! `fmul_lane`, `fadd`, `mov`, `movi`. They count 1 op per instruction, so ops
+//! per cycle is instructions per cycle: 2.0 means both vector pipes take it,
+//! 0.5 means it holds one pipe for two cycles. `all` leaves them out: it
+//! stays the set that every campaign's ceilings use.
+//!
 //! Paper peak per core = 2 instructions/cycle x ops x 2.4 GHz: SDOT 153.6
 //! GOP/s, FMLA f32 38.4, f16 76.8. A rep = `iters` loop trips per thread,
 //! timed between two barriers; the effective clock (canary) is measured on
@@ -24,7 +31,7 @@ use pinfer_lab::{canary, cpus, stats};
 use serde_json::{Value, json};
 
 const USAGE: &str =
-    "usage: peakops [--kernel sdot|sdot_lane|fmla_f32|fmla_f16|all] [--threads 1,2,3,4]
+    "usage: peakops [--kernel sdot|sdot_lane|fmla_f32|fmla_f16|all|cost] [--threads 1,2,3,4]
                [--ms 300] [--reps 5] [--pmu]";
 
 const NOMINAL_GHZ: f64 = 2.4;
@@ -37,6 +44,13 @@ enum Kernel {
     SdotLane,
     FmlaF32,
     FmlaF16,
+    Scvtf,
+    Fcvtl,
+    Fsub,
+    FmulLane,
+    Fadd,
+    Mov,
+    Movi,
 }
 
 impl Kernel {
@@ -47,18 +61,32 @@ impl Kernel {
         Kernel::FmlaF16,
     ];
 
+    const COST: [Kernel; 7] = [
+        Kernel::Scvtf,
+        Kernel::Fcvtl,
+        Kernel::Fsub,
+        Kernel::FmulLane,
+        Kernel::Fadd,
+        Kernel::Mov,
+        Kernel::Movi,
+    ];
+
     fn parse(s: &str) -> Result<Vec<Kernel>, String> {
-        if s == "all" {
-            return Ok(Kernel::ALL.to_vec());
+        let mut out = Vec::new();
+        for x in s.split(',') {
+            match x {
+                "all" => out.extend(Kernel::ALL),
+                "cost" => out.extend(Kernel::COST),
+                _ => out.push(
+                    Kernel::ALL
+                        .into_iter()
+                        .chain(Kernel::COST)
+                        .find(|k| k.name() == x)
+                        .ok_or_else(|| format!("--kernel {x:?}\n{USAGE}"))?,
+                ),
+            }
         }
-        s.split(',')
-            .map(|x| {
-                Kernel::ALL
-                    .into_iter()
-                    .find(|k| k.name() == x)
-                    .ok_or_else(|| format!("--kernel {x:?}: sdot|sdot_lane|fmla_f32|fmla_f16|all"))
-            })
-            .collect()
+        Ok(out)
     }
 
     fn name(self) -> &'static str {
@@ -67,6 +95,13 @@ impl Kernel {
             Kernel::SdotLane => "sdot_lane",
             Kernel::FmlaF32 => "fmla_f32",
             Kernel::FmlaF16 => "fmla_f16",
+            Kernel::Scvtf => "scvtf",
+            Kernel::Fcvtl => "fcvtl",
+            Kernel::Fsub => "fsub",
+            Kernel::FmulLane => "fmul_lane",
+            Kernel::Fadd => "fadd",
+            Kernel::Mov => "mov",
+            Kernel::Movi => "movi",
         }
     }
 
@@ -76,13 +111,15 @@ impl Kernel {
             Kernel::Sdot | Kernel::SdotLane => 32.0,
             Kernel::FmlaF32 => 8.0,
             Kernel::FmlaF16 => 16.0,
+            _ => 1.0,
         }
     }
 
     fn unit(self) -> &'static str {
         match self {
             Kernel::Sdot | Kernel::SdotLane => "GOP/s",
-            _ => "GFLOP/s",
+            Kernel::FmlaF32 | Kernel::FmlaF16 => "GFLOP/s",
+            _ => "Ginst/s",
         }
     }
 }
@@ -171,12 +208,63 @@ mod imp {
         "movi v25.16b, #0",
         rep24!("fmla v", ".8h, v24.8h, v25.8h")
     );
+    // Every instruction writes its own register and reads only v24 and v25,
+    // so none waits for another: the rate is the throughput.
+    kernel!(
+        scvtf,
+        "neon",
+        "movi v24.16b, #0",
+        "movi v25.16b, #0",
+        rep24!("scvtf v", ".4s, v24.4s")
+    );
+    kernel!(
+        fcvtl,
+        "neon",
+        "movi v24.16b, #0",
+        "movi v25.16b, #0",
+        rep24!("fcvtl v", ".4s, v24.4h")
+    );
+    kernel!(
+        fsub,
+        "neon",
+        "movi v24.16b, #0",
+        "movi v25.16b, #0",
+        rep24!("fsub v", ".4s, v24.4s, v25.4s")
+    );
+    kernel!(
+        fmul_lane,
+        "neon",
+        "movi v24.16b, #0",
+        "movi v25.16b, #0",
+        rep24!("fmul v", ".4s, v24.4s, v25.s[0]")
+    );
+    kernel!(
+        fadd,
+        "neon",
+        "movi v24.16b, #0",
+        "movi v25.16b, #0",
+        rep24!("fadd v", ".4s, v24.4s, v25.4s")
+    );
+    kernel!(
+        mov,
+        "neon",
+        "movi v24.16b, #0",
+        "movi v25.16b, #0",
+        rep24!("mov v", ".16b, v24.16b")
+    );
+    kernel!(
+        movi,
+        "neon",
+        "movi v24.16b, #0",
+        "movi v25.16b, #0",
+        rep24!("movi v", ".4s, #0")
+    );
 
     pub fn supported(k: Kernel) -> bool {
         match k {
             Kernel::Sdot | Kernel::SdotLane => std::arch::is_aarch64_feature_detected!("dotprod"),
-            Kernel::FmlaF32 => true,
             Kernel::FmlaF16 => std::arch::is_aarch64_feature_detected!("fp16"),
+            _ => true,
         }
     }
 
@@ -189,6 +277,13 @@ mod imp {
                 Kernel::SdotLane => sdot_lane(iters),
                 Kernel::FmlaF32 => fmla_f32(iters),
                 Kernel::FmlaF16 => fmla_f16(iters),
+                Kernel::Scvtf => scvtf(iters),
+                Kernel::Fcvtl => fcvtl(iters),
+                Kernel::Fsub => fsub(iters),
+                Kernel::FmulLane => fmul_lane(iters),
+                Kernel::Fadd => fadd(iters),
+                Kernel::Mov => mov(iters),
+                Kernel::Movi => movi(iters),
             }
         }
     }
@@ -434,7 +529,7 @@ mod tests {
             reps: 1,
             pmu: false,
         };
-        for k in Kernel::ALL {
+        for k in Kernel::ALL.into_iter().chain(Kernel::COST) {
             let r = run_one(k, &[0], &cfg).unwrap();
             assert!(r["gops_median"].as_f64().unwrap() > 0.0, "{}", k.name());
         }
@@ -442,5 +537,9 @@ mod tests {
             Kernel::parse("sdot,fmla_f16").unwrap(),
             [Kernel::Sdot, Kernel::FmlaF16]
         );
+        let c = Kernel::parse("sdot,cost").unwrap();
+        assert_eq!((c.len(), c[0], c[1]), (8, Kernel::Sdot, Kernel::Scvtf));
+        assert_eq!(Kernel::parse("all").unwrap(), Kernel::ALL);
+        assert!(Kernel::parse("nope").is_err());
     }
 }

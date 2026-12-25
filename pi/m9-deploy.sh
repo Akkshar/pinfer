@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build M9's Pi binaries and copy them to ~/pi-infer/m9 (METHOD.md section 9).
+# Build M9's Pi binaries and copy them to ~/pi-infer/m9v2 (METHOD.md sections 9 and 10).
 # Run from Git Bash on the laptop, in the repository, on the commit the
 # campaigns will cite. Copying only; it starts nothing.
 #
@@ -16,7 +16,7 @@ SCP=(scp -q -o HostKeyAlias=172.16.99.10)
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 T=aarch64-unknown-linux-musl
 cd "$ROOT"
-stage=target/pi/m9
+stage=target/pi/m9v2
 
 # PUSH_ONLY=1 copies a staged build (made earlier with STAGE_ONLY=1) to the Pi
 # and nothing else, so the build can be done before the booked window and the
@@ -42,6 +42,6 @@ done
 fi
 [[ ${STAGE_ONLY:-} == 1 ]] && { echo "staged in $stage (commit $(cat "$stage/COMMIT")); nothing copied"; exit 0; }
 
-"${SSH[@]}" 'mkdir -p ~/pi-infer/m9'
-"${SCP[@]}" "$stage"/* "$PI:pi-infer/m9/"
-"${SSH[@]}" 'chmod +x ~/pi-infer/m9/*; ls -l ~/pi-infer/m9; cat ~/pi-infer/m9/COMMIT'
+"${SSH[@]}" 'mkdir -p ~/pi-infer/m9v2'
+"${SCP[@]}" "$stage"/* "$PI:pi-infer/m9v2/"
+"${SSH[@]}" 'chmod +x ~/pi-infer/m9v2/*; ls -l ~/pi-infer/m9v2; cat ~/pi-infer/m9v2/COMMIT'

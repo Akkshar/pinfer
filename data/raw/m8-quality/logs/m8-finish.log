@@ -1,0 +1,21 @@
+2026-12-22T18:50:45Z finish q8_0: pid 66439, waiting 27180s, then at most 63 min
+2026-12-23T02:23:45Z chain start, pid 66439, blocks: q8_0; sleeping 0s, latest start 2026-12-23T02:23:45Z, budget 63 min
+2026-12-23T02:23:45Z block q8_0
+pi-lock: acquired: pi-infer 2026-12-23T02:23:45+00:00 M8 quality q8_0 until 03:26
+2026-12-23T02:23:45Z block q8_0 start, deadline 2026-12-23T03:26:45Z, pinfer e69ffafc50d23a02aad264206c24903cfc7a54e6, kernel 6.12.105-lab+
+2026-12-23T02:23:53Z check: rc=0, 8 s
+2026-12-23T02:23:53Z threads-3: already done
+2026-12-23T02:23:53Z threads-4: already done
+2026-12-23T02:23:53Z threads: T=3 and T=4 print the same NLL
+2026-12-23T02:23:53Z kld-base: already done
+2026-12-23T02:23:53Z kld-llama-f16: already done
+2026-12-23T02:23:53Z kld-pinfer-f16: already done
+2026-12-23T02:23:53Z kld-pinfer-llama: already done
+2026-12-23T02:23:53Z kld-floor: already done
+2026-12-23T02:23:53Z ppl-llama: already done
+2026-12-23T03:06:35Z ppl-pinfer: rc=0, 2562 s
+2026-12-23T03:06:35Z block q8_0 COMPLETE
+2026-12-23T03:06:36Z block end
+pi-lock: released (pi-infer)
+2026-12-23T03:06:36Z block q8_0 rc=0
+2026-12-23T03:06:36Z chain end

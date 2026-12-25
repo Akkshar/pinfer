@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 318" font-family="system-ui, sans-serif" role="img">
+<title>pinfer's answers match llama.cpp's within half a percent</title>
+<rect width="760" height="318" fill="#ffffff"/>
+<text x="24.0" y="30.0" font-size="16" fill="#191919" text-anchor="start" font-weight="600">pinfer's answers match llama.cpp's within half a percent</text>
+<text x="24.0" y="50.0" font-size="12" fill="#666666" text-anchor="start">Qwen3-1.7B, perplexity of pinfer divided by perplexity of llama.cpp</text>
+<rect x="214.2" y="118" width="441.7" height="116" fill="#eef1f4"/>
+<text x="435.0" y="94.0" font-size="12" fill="#666666" text-anchor="middle">allowed range, fixed before the test: 0.995 to 1.005</text>
+<line x1="435.0" y1="110.0" x2="435.0" y2="234.0" stroke="#999" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="214.2" y="252.0" font-size="11" fill="#666666" text-anchor="middle">0.995</text>
+<text x="435.0" y="252.0" font-size="11" fill="#666666" text-anchor="middle">1.000</text>
+<text x="655.8" y="252.0" font-size="11" fill="#666666" text-anchor="middle">1.005</text>
+<text x="156.0" y="151.0" font-size="12" fill="#191919" text-anchor="end">8-bit (Q8_0)</text>
+<line x1="408.6" y1="147.0" x2="455.5" y2="147.0" stroke="#257de0" stroke-width="3"/>
+<line x1="408.6" y1="141.0" x2="408.6" y2="153.0" stroke="#257de0" stroke-width="2"/>
+<line x1="455.5" y1="141.0" x2="455.5" y2="153.0" stroke="#257de0" stroke-width="2"/>
+<circle cx="432.3" cy="147.0" r="5.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>0.99994 [0.99940, 1.00046]</title></circle>
+<text x="467.5" y="151.0" font-size="12" fill="#191919" text-anchor="start" font-weight="600">0.99994</text>
+<text x="156.0" y="209.0" font-size="12" fill="#191919" text-anchor="end">4-bit (Q4_0)</text>
+<line x1="417.2" y1="205.0" x2="516.3" y2="205.0" stroke="#257de0" stroke-width="3"/>
+<line x1="417.2" y1="199.0" x2="417.2" y2="211.0" stroke="#257de0" stroke-width="2"/>
+<line x1="516.3" y1="199.0" x2="516.3" y2="211.0" stroke="#257de0" stroke-width="2"/>
+<circle cx="467.7" cy="205.0" r="5.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>1.00074 [0.99960, 1.00184]</title></circle>
+<text x="528.3" y="209.0" font-size="12" fill="#191919" text-anchor="start" font-weight="600">1.00074</text>
+<text x="435.0" y="272.0" font-size="12" fill="#666666" text-anchor="middle">ratio (1 = the same; lower is better for pinfer)</text>
+<text x="24.0" y="300.0" font-size="11" fill="#666666" text-anchor="start">wikitext-2 test set, 584 chunks of 512 tokens. The bars are 95 % confidence intervals.</text>
+</svg>

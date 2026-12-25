@@ -7,7 +7,7 @@
 set -euo pipefail
 
 TAG=b13385
-BASE=$HOME/pi-infer/llama.cpp
+BASE=${LLAMA_BASE:-$HOME/pi-infer/llama.cpp}
 SRC=$BASE/llama.cpp-$TAG
 JOBS=${JOBS:-4}
 
@@ -33,6 +33,7 @@ build() {
   "$BASE/build-$name/bin/llama-cli" --version 2>&1 | head -5 || true
 }
 
-build default
-build pthread -DGGML_OPENMP=OFF
-echo "== [$(date -Is)] all builds done"
+# ONLY=default or ONLY=pthread builds just that one (harness/repro.sh).
+[[ ${ONLY:-default} != default ]] || build default
+[[ ${ONLY:-pthread} != pthread ]] || build pthread -DGGML_OPENMP=OFF
+echo "== [$(date -Is)] builds done"

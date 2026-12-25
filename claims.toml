@@ -1,111 +1,117 @@
 # What the README says, and the raw data it must agree with (harness/claims.py,
 # the `claims` CI job). A claim whose fact moves out of `tol` fails the job.
 #
-# When blocks C and D (tg128@d2048) are complete, add them to campaigns.
+# When blocks D and C (results-v2d-d2048, results-v2c-d2048) are complete, add them to campaigns.
 
 [report]
-campaigns = ["results-v1a", "results-v1b"]
-prof_logs = ["data/raw/m9-extras/m9-extras-prof-20261223T120216Z.log"]
-load_logs = ["data/raw/m9-extras/m9-extras-load-20261223T121710Z.log"]
+version = "v2"
+campaigns = ["results-v2a", "results-v2b"]
+# The same cells on the build before attention was threaded: shown as "before", never as a ratio.
+before = ["results-v1a", "results-v1b"]
+prof_logs = ["data/raw/m9v2-extras/m9-extras-prof-20261224T223357Z.log"]
+load_logs = ["data/raw/m9v2-extras/m9-extras-load-20261224T224543Z.log"]
 prose = ["README.md"]
+quality = "data/derived/m8-quality/quality.json"
+threads = { "tg128@d2048" = [1, 2, 3] }
+not_planned = "Four threads at depth 2048 were left out of this campaign for both engines, because pinfer broke the 75 °C gate there in the pilot. llama.cpp's four-thread runs passed that pilot and were faster than its three-thread runs for both formats, so the best thread count at depth 2048 is the best of 1 to 3, and that favours pinfer."
 
 [[claim]]
 id = "q8-prefill-best"
 fact = "ratio/qwen3-1.7b-q8_0/pp512/best"
-value = 1.18
+value = 1.44
 tol = 0.005
 words = "pinfer faster"
-text = "1.18× llama.cpp for Q8_0"
+text = "1.44× llama.cpp for Q8_0"
 files = ["README.md"]
 
 [[claim]]
 id = "q4-prefill-best"
 fact = "ratio/qwen3-1.7b-q4_0/pp512/best"
-value = 0.71
+value = 0.85
 tol = 0.005
 words = "pinfer slower"
-text = "0.71× for Q4_0"
+text = "0.85× for Q4_0"
 files = ["README.md"]
 
 [[claim]]
 id = "q8-prefill-t4"
 fact = "ratio/qwen3-1.7b-q8_0/pp512/T4"
-value = 1.64
+value = 2.06
 tol = 0.005
 words = "pinfer faster"
-text = "1.64× at four threads"
+text = "2.06× at four threads"
 files = ["README.md"]
 
 [[claim]]
 id = "q8-prefill-06b"
 fact = "ratio/qwen3-0.6b-q8_0/pp512/best"
-value = 0.696
-tol = 0.0005
+value = 0.97
+tol = 0.005
 words = "pinfer slower"
-text = "0.696× in Q8_0"
+text = "0.97× in Q8_0"
 files = ["README.md"]
 
 [[claim]]
 id = "q4-prefill-06b"
 fact = "ratio/qwen3-0.6b-q4_0/pp512/best"
-value = 0.599
-tol = 0.0005
+value = 0.83
+tol = 0.005
 words = "pinfer slower"
-text = "0.599× in Q4_0"
+text = "0.83× in Q4_0"
 files = ["README.md"]
 
 [[claim]]
 id = "q4-decode"
 fact = "ratio/qwen3-1.7b-q4_0/tg128/best"
-value = 0.89
+value = 0.91
 tol = 0.005
 words = "pinfer slower"
-text = "0.89× for the 1.7B model"
+text = "0.91× for the 1.7B model"
 files = ["README.md"]
 
 [[claim]]
 id = "q4-decode-06b"
 fact = "ratio/qwen3-0.6b-q4_0/tg128/best"
-value = 0.91
+value = 0.95
 tol = 0.005
 words = "pinfer slower"
-text = "0.91× for the 0.6B model"
+text = "0.95× for the 0.6B model"
 files = ["README.md"]
 
 [[claim]]
 id = "q8-decode-06b"
 fact = "ratio/qwen3-0.6b-q8_0/tg128/best"
-value = 1.03
+value = 1.04
 tol = 0.005
 words = "pinfer faster"
-text = "1.03× for the 0.6B model"
+text = "1.04× for the 0.6B model"
 files = ["README.md"]
 
 [[claim]]
 id = "q8-decode"
 fact = "ratio/qwen3-1.7b-q8_0/tg128/best"
-value = 1.03
+value = 1.02
 tol = 0.005
 words = "no detectable difference"
-text = "1.03× for the 1.7B model"
+text = "1.02× for the 1.7B model"
 files = ["README.md"]
 
 [[claim]]
-id = "q8-prefill-t2"
-fact = "ratio/qwen3-1.7b-q8_0/pp512/T2"
-value = 0.932
-tol = 0.0005
-words = "pinfer slower"
-text = "at 0.932×"
+id = "q8-prefill-t3"
+fact = "ratio/qwen3-1.7b-q8_0/pp512/T3"
+value = 1.13
+tol = 0.005
+words = "pinfer faster"
+text = "to 1.13×"
 files = ["README.md"]
 
 [[claim]]
 id = "q8-prefill-t1"
 fact = "ratio/qwen3-1.7b-q8_0/pp512/T1"
-value = 0.965
-tol = 0.0005
-words = "pinfer slower"
-text = "to 0.965×"
+value = 1.07
+tol = 0.005
+words = "pinfer faster"
+text = "at 1.07×"
 files = ["README.md"]
 
 [[claim]]

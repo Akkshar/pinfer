@@ -5,6 +5,7 @@ import re
 import shutil
 import sys
 from pathlib import Path
+from xml.etree import ElementTree
 
 import pytest
 
@@ -13,15 +14,17 @@ import claims  # noqa: E402
 import report  # noqa: E402
 
 CAMPAIGN = "m7-prefill"
+FIGURES = [f"docs/fig-{x}.svg" for x in ("roofline", "threads", "time", "perplexity")]
 
 
 @pytest.fixture
 def repo(tmp_path):
     """A copy of what the check reads, so a test can break it."""
     cfg = (report.ROOT / "claims.toml").read_text(encoding="utf-8")
-    paths = ["claims.toml", "README.md", "docs/RESULTS.md", "docs/ROOFLINE.md", "docs/roofline.svg"]
-    paths += re.findall(r'"(data/raw/[^"]+)"', cfg)
-    for name in report.tomllib.loads(cfg)["report"]["campaigns"]:
+    paths = ["claims.toml", "README.md", "docs/RESULTS.md", "docs/ROOFLINE.md", "docs/roofline.svg", "docs/repro-cells.json", *FIGURES]
+    paths += re.findall(r'"(data/(?:raw|derived)/[^"]+)"', cfg)
+    rep = report.tomllib.loads(cfg)["report"]
+    for name in rep["campaigns"] + rep.get("before", []):
         raw = report.ROOT / "data" / "raw" / name
         paths += [f"data/raw/{name}/{p}" for p in ("manifest.json", "runs.jsonl")]
         paths += [p.relative_to(report.ROOT).as_posix() for p in (raw / "ceilings").glob("*.jsonl")]
@@ -49,7 +52,7 @@ def test_a_changed_table_number_fails(repo):
     assert any("README.md: differs" in e for e in claims.check(repo))
 
 
-@pytest.mark.parametrize("name", ["docs/RESULTS.md", "docs/ROOFLINE.md", "docs/roofline.svg"])
+@pytest.mark.parametrize("name", ["docs/RESULTS.md", "docs/ROOFLINE.md", "docs/roofline.svg", "docs/repro-cells.json", *FIGURES])
 def test_a_changed_generated_file_fails(repo, name):
     edit(repo / name, "1", "2")
     assert any(name in e for e in claims.check(repo))
@@ -120,8 +123,8 @@ def campaign(root: Path, name: str, speeds: dict, n=10, kind="results", bad=0, b
     (raw / "ceilings" / "s01-start-x.jsonl").write_text("".join(json.dumps(r) + "\n" for r in ceil))
 
 
-def config(root: Path, *names):
-    (root / "claims.toml").write_text(f"[report]\ncampaigns = {json.dumps(names)}\n")
+def config(root: Path, *names, more=""):
+    (root / "claims.toml").write_text(f"[report]\ncampaigns = {json.dumps(names)}\n{more}")
 
 
 ENGINES = {"pinfer": 1.0, "llama-default": 2.0, "llama-pthread": 1.9}
@@ -143,6 +146,51 @@ def test_a_complete_matrix_is_called_complete(tmp_path):
     assert report.validity(d)["complete"] and "Part of the planned" not in report.banner(d)
     assert report.facts(d)["ratio/qwen3-1.7b-q8_0/tg128@d2048/best"] == pytest.approx(0.5, abs=0.01)
     report.svg(d)
+
+
+DEEP3 = 'version = "v2"\nnot_planned = "It got too hot."\nthreads = {"tg128@d2048" = [1, 2, 3]}\n'
+
+
+def test_cells_left_out_of_the_plan_are_named(tmp_path):
+    campaign(tmp_path, "a", full({"pp512": 20.0, "tg128": 3.0}))
+    campaign(tmp_path, "b", {k: v for k, v in full({"tg128@d2048": 2.5}).items() if k[2] < 4})
+    config(tmp_path, "a", "b")
+    assert not report.validity(report.gather(tmp_path))["complete"]
+    config(tmp_path, "a", "b", more=DEEP3)
+    d = report.gather(tmp_path)
+    v, text = report.validity(d), report.banner(d)
+    assert v["complete"] and v["want"] == 132
+    assert "campaign v2" in text and "Not measured: tg128@d2048 at T=4. It got too hot." in text
+    config(tmp_path, "a", more=DEEP3)  # and also while a block is missing
+    text = report.banner(report.gather(tmp_path))
+    assert "96 of the 132 cells" in text and "Not measured: tg128@d2048 at T=4." in text
+
+
+@pytest.mark.parametrize("more", ['threads = {"tg128@d2048" = [1]}', 'not_planned = "x"\nthreads = {"tg128@d2084" = [1]}',
+                                  'not_planned = "x"\nthreads = {"pp512" = []}'])
+def test_a_plan_without_a_reason_or_with_a_wrong_name_is_refused(tmp_path, more):
+    campaign(tmp_path, "a", full({"pp512": 20.0}))
+    config(tmp_path, "a", more=more)
+    with pytest.raises(ValueError, match="threads"):
+        report.gather(tmp_path)
+
+
+def test_an_older_build_is_shown_beside_the_new_one_without_a_ratio(tmp_path):
+    old = full({"pp512": 20.0, "tg128": 3.0})
+    del old[("pinfer", "qwen3-0.6b-q8_0", 1)]
+    campaign(tmp_path, "old", old)
+    new = full({"pp512": 20.0, "tg128": 3.0, "tg128@d2048": 2.0})
+    campaign(tmp_path, "new", {k: {t: s * (1.25 if k[0] == "pinfer" else 1) for t, s in v.items()} for k, v in new.items()})
+    config(tmp_path, "new")
+    assert "last pinfer change" not in report.results_md(report.gather(tmp_path))
+    config(tmp_path, "new", more='before = ["old"]\n')
+    d = report.gather(tmp_path)
+    f = report.facts(d)
+    assert f["tok_s/pinfer/qwen3-1.7b-q4_0/pp512/T4"] == pytest.approx(50.0)  # the old build is in no other number
+    section = report.results_md(d).split("## Before the last pinfer change")[1]
+    assert section.count("| Qwen3-") == 4 * 2 * 4 - 2 and "d2048" not in section
+    assert "| Qwen3-1.7B Q4_0 | pp512 | 4 | 40.00 → 50.00 | 80.00 → 80.00 |" in section
+    assert "1.25" not in section  # METHOD.md §10: no ratio between two campaigns
 
 
 def test_too_many_invalid_attempts_or_a_pilot_is_not_a_result(tmp_path):
@@ -212,3 +260,16 @@ def test_profile_and_load_logs(tmp_path):
     line = json.dumps(rec, separators=(",", ":"))
     log.write_text(f"prof model=qwen3-0.6b-q4_0 T=2\n{line}\nflags: q=q8_0 T=4 prof\n{line}\n")
     assert [m for m, _ in report.read_prof_log(log)] == ["qwen3-0.6b-q4_0", "qwen3-1.7b-q8_0"]
+
+
+def test_the_figures_show_the_numbers_of_the_tables(repo):
+    f, svg = report.facts(report.gather(repo)), {x: (repo / x).read_text(encoding="utf-8") for x in FIGURES}
+    for x in svg.values():
+        ElementTree.fromstring(x)
+    best = max(f[f"tok_s/pinfer/qwen3-1.7b-q4_0/pp512/T{t}"] for t in report.THREADS)
+    assert f">{best:.1f}</text>" in svg["docs/fig-threads.svg"]
+    rows = json.loads((repo / "data/derived/m8-quality/quality.json").read_text(encoding="utf-8"))["rows"]
+    assert all(f"{r['ppl']['ratio']:.5f}</text>" in svg["docs/fig-perplexity.svg"] for r in rows)
+    # Each bar of the time split adds up to the whole run.
+    shares = [float(x) for x in re.findall(r": ([\d.]+) %</title>", svg["docs/fig-time.svg"])]
+    assert len(shares) == 24 and all(abs(sum(shares[i:i + 3]) - 100) < 0.2 for i in range(0, 24, 3))

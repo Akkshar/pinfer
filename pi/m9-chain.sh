@@ -1,21 +1,21 @@
 #!/usr/bin/env bash
 # On the Pi, started by pi/m9-queue.sh: wait for the booked slot, then run M9's
-# campaigns one after another, each under the pi-lock (METHOD.md §9).
+# campaigns one after another, each under the pi-lock (METHOD.md §9, §10).
 #
 #   m9-chain.sh <start_s> <latest_s> <stop_by_s> <laptop_ms_at_launch> <pi_uptime_ms_at_launch> <spec:git:blob>...
 #
 # All times are laptop UTC (the Pi clock is wrong); the last two numbers before
 # the specs tie it to the Pi's uptime, which no clock step can move. Order:
-#   pilot   pilot-m9: the hottest block A cells at the campaign's own gates. Any
+#   pilot   pilot-v2: the hottest block A cells at the campaign's own gates. Any
 #           heat, throttle or clock reason in it, or an incomplete pilot, ends the
 #           chain: nothing else runs, and the data is left for the user.
-#   a, b    results-v1a (1.7B), results-v1b (0.6B): sessions of at most 170 min,
+#   a, b    results-v2a (1.7B), results-v2b (0.6B): sessions of at most 170 min,
 #           resumed by run id, until complete or out of time. More than 10 %
 #           invalid attempts after a session ends the chain (PLAN.md R3).
 #   extras  the per-op profile and the load times
-#   d2048   pilot-m9-d2048, for blocks C and D only
-#   d, c    results-v1d-d2048 (0.6B), results-v1c-d2048 (1.7B). They need a finished
-#           pilot-m9-d2048 without a heat, throttle or clock reason, and specs that
+#   d2048   pilot-v2-d2048, for blocks C and D only
+#   d, c    results-v2d-d2048 (0.6B), results-v2c-d2048 (1.7B). They need a finished
+#           pilot-v2-d2048 without a heat, throttle or clock reason, and specs that
 #           were frozen after it, so they are queued in a later chain than d2048.
 # STAGES picks stages; the order is fixed. It needs the laptop only at launch, so
 # STAGES=b can be queued for a night slot. A reboot of the Pi ends a waiting chain.
@@ -30,7 +30,7 @@ KERNEL=6.12.105-lab+
 FAN=${FAN:-/sys/class/thermal/cooling_device0/cur_state}
 GOV=${GOV:-/sys/devices/system/cpu/cpufreq/policy0/scaling_governor}
 LOCK_POLL_S=${LOCK_POLL_S:-300}
-M9=pi-infer/m9
+M9=pi-infer/m9v2
 L=pi-infer/logs/m9-chain.log
 declare -A GIT BLOB
 for r in "$@"; do
@@ -61,33 +61,33 @@ HEAT='throttled_now|sticky_new|temp_max|start_temp|clock_dip|canary_p'
 # The pilot's records decide before any waiting, so a wrong queue shows at once.
 # The runner resumes by run id: a finished pilot would run nothing and pass, and
 # leaving the stage out must not get a block past a hot or unfinished pilot.
-PILOT_RUNS=12
-pilot_valid=$(grep -a '"warmup":false' pi-infer/runs/pilot-m9/runs.jsonl 2>/dev/null | grep -ac '"valid":true')
-pilot_hot=$(reasons pilot-m9 "$HEAT")
+PILOT_RUNS=18
+pilot_valid=$(grep -a '"warmup":false' pi-infer/runs/pilot-v2/runs.jsonl 2>/dev/null | grep -ac '"valid":true')
+pilot_hot=$(reasons pilot-v2 "$HEAT")
 if ((pilot_hot > 0)) && { want pilot || want a || want b; }; then
-  say "GIVE UP: pilot-m9 has $pilot_hot runs with a heat, throttle or clock reason; no block may start"
+  say "GIVE UP: pilot-v2 has $pilot_hot runs with a heat, throttle or clock reason; no block may start"
   exit 1
 elif want pilot && ((pilot_valid >= PILOT_RUNS)); then
-  say "GIVE UP: pilot-m9 is already complete; queue without the pilot stage"
+  say "GIVE UP: pilot-v2 is already complete; queue without the pilot stage"
   exit 1
 elif ! want pilot && { want a || want b; } && ((pilot_valid < PILOT_RUNS)); then
-  say "GIVE UP: pilot-m9 has $pilot_valid of $PILOT_RUNS valid runs; a block needs a clean pilot first"
+  say "GIVE UP: pilot-v2 has $pilot_valid of $PILOT_RUNS valid runs; a block needs a clean pilot first"
   exit 1
 fi
 # The same for blocks C and D and their own pilot.
-deep_valid=$(grep -a '"warmup":false' pi-infer/runs/pilot-m9-d2048/runs.jsonl 2>/dev/null | grep -ac '"valid":true')
-deep_hot=$(reasons pilot-m9-d2048 "$HEAT")
+deep_valid=$(grep -a '"warmup":false' pi-infer/runs/pilot-v2-d2048/runs.jsonl 2>/dev/null | grep -ac '"valid":true')
+deep_hot=$(reasons pilot-v2-d2048 "$HEAT")
 if want c || want d; then
   if ((deep_hot > 0)); then
-    say "GIVE UP: pilot-m9-d2048 has $deep_hot runs with a heat, throttle or clock reason; blocks C and D are postponed"
+    say "GIVE UP: pilot-v2-d2048 has $deep_hot runs with a heat, throttle or clock reason; blocks C and D are postponed"
     exit 1
   elif ((deep_valid < PILOT_RUNS)); then
-    say "GIVE UP: pilot-m9-d2048 has $deep_valid of $PILOT_RUNS valid runs; blocks C and D need it clean first"
+    say "GIVE UP: pilot-v2-d2048 has $deep_valid of $PILOT_RUNS valid runs; blocks C and D need it clean first"
     exit 1
   fi
 fi
 if want d2048 && ((deep_valid >= PILOT_RUNS)); then
-  say "GIVE UP: pilot-m9-d2048 is already complete; queue without the d2048 stage"
+  say "GIVE UP: pilot-v2-d2048 is already complete; queue without the d2048 stage"
   exit 1
 fi
 while (($(now) < START_S)); do sleep $((START_S - $(now))) 9>&-; done
@@ -144,8 +144,8 @@ campaign() {
 }
 
 if want pilot; then
-  campaign pilot-m9 || { say "STOP: the pilot failed"; exit 1; }
-  h=$(reasons pilot-m9 "$HEAT")
+  campaign pilot-v2 || { say "STOP: the pilot failed"; exit 1; }
+  h=$(reasons pilot-v2 "$HEAT")
   if ((h > 0)) || [[ $SUMMARY != *", complete" ]] || ! grep -qE 'campaign ([0-9]+)/\1 valid' <<<"$SUMMARY"; then
     say "STOP: pilot not clean ($h runs with a heat, throttle or clock reason); no block was started"
     exit 1
@@ -180,10 +180,10 @@ block() {
   done
 }
 
-# A block is begun only if it can be finished in this slot: A needs about 4.8 h,
-# B 2.3 h (METHOD.md §9). So a late start that is too short for A still gives B.
-want a && block results-v1a "${NEED_A:-285}"
-want b && block results-v1b "${NEED_B:-150}"
+# A block is begun only if it can be finished in this slot: A needs about 5 h,
+# B 2.25 h (METHOD.md §9, §10). So a late start that is too short for A still gives B.
+want a && block results-v2a "${NEED_A:-310}"
+want b && block results-v2b "${NEED_B:-150}"
 
 if want extras; then
   for s in prof:25 load:30; do
@@ -203,15 +203,15 @@ fi
 # more could then run before a reboot. It never affects blocks A and B.
 if want d2048; then
   if (($(left) >= 25)); then
-    campaign pilot-m9-d2048 || say "pilot-m9-d2048 failed"
-    say "pilot-m9-d2048: $(reasons pilot-m9-d2048 "$HEAT") runs with a heat, throttle or clock reason; throttled=$(throttled). A failure postpones blocks C and D only"
+    campaign pilot-v2-d2048 || say "pilot-v2-d2048 failed"
+    say "pilot-v2-d2048: $(reasons pilot-v2-d2048 "$HEAT") runs with a heat, throttle or clock reason; throttled=$(throttled). A failure postpones blocks C and D only"
   else
-    say "SKIP pilot-m9-d2048: $(left) min left, needs 25"
+    say "SKIP pilot-v2-d2048: $(left) min left, needs 25"
   fi
 fi
 
 # D before C: it is the shorter one. The minutes are estimates from blocks A and
 # B; NEED_C and NEED_D replace them once the pilot has given real times.
-want d && block results-v1d-d2048 "${NEED_D:-285}"
-want c && block results-v1c-d2048 "${NEED_C:-590}"
+want d && block results-v2d-d2048 "${NEED_D:-330}"
+want c && block results-v2c-d2048 "${NEED_C:-515}"
 say "chain end"

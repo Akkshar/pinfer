@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 542" font-family="system-ui, sans-serif" role="img">
+<title>Generation runs close to the memory limit, the prompt far below the arithmetic limit</title>
+<rect width="760" height="542" fill="#ffffff"/>
+<text x="24.0" y="30.0" font-size="16" fill="#191919" text-anchor="start" font-weight="600">Generation runs close to the memory limit, the prompt far below the arithmetic limit</text>
+<text x="24.0" y="50.0" font-size="12" fill="#666666" text-anchor="start">Qwen3-1.7B, each engine at its best thread count. The small numbers are GOP/s, pinfer / llama.cpp.</text>
+<circle cx="30.0" cy="70.0" r="5.5" fill="#257de0" stroke="#ffffff" stroke-width="2"></circle>
+<text x="40.0" y="74.0" font-size="12" fill="#191919" text-anchor="start">pinfer</text>
+<rect x="95.0" y="65.0" width="10" height="10" fill="#f47230" stroke="#ffffff" stroke-width="2"></rect>
+<text x="110.0" y="74.0" font-size="12" fill="#191919" text-anchor="start">llama.cpp (its faster build)</text>
+<line x1="70.0" y1="440.0" x2="720.0" y2="440.0" stroke="#e2e2e2" stroke-width="1"/>
+<text x="62.0" y="444.0" font-size="11" fill="#666666" text-anchor="end">10</text>
+<line x1="70.0" y1="359.8" x2="720.0" y2="359.8" stroke="#e2e2e2" stroke-width="1"/>
+<text x="62.0" y="363.8" font-size="11" fill="#666666" text-anchor="end">30</text>
+<line x1="70.0" y1="272.0" x2="720.0" y2="272.0" stroke="#e2e2e2" stroke-width="1"/>
+<text x="62.0" y="276.0" font-size="11" fill="#666666" text-anchor="end">100</text>
+<line x1="70.0" y1="191.8" x2="720.0" y2="191.8" stroke="#e2e2e2" stroke-width="1"/>
+<text x="62.0" y="195.8" font-size="11" fill="#666666" text-anchor="end">300</text>
+<line x1="70.0" y1="104.0" x2="720.0" y2="104.0" stroke="#e2e2e2" stroke-width="1"/>
+<text x="62.0" y="108.0" font-size="11" fill="#666666" text-anchor="end">1000</text>
+<text x="70.0" y="457.0" font-size="11" fill="#666666" text-anchor="middle">1</text>
+<text x="173.4" y="457.0" font-size="11" fill="#666666" text-anchor="middle">3</text>
+<text x="286.7" y="457.0" font-size="11" fill="#666666" text-anchor="middle">10</text>
+<text x="390.0" y="457.0" font-size="11" fill="#666666" text-anchor="middle">30</text>
+<text x="503.3" y="457.0" font-size="11" fill="#666666" text-anchor="middle">100</text>
+<text x="606.7" y="457.0" font-size="11" fill="#666666" text-anchor="middle">300</text>
+<text x="720.0" y="457.0" font-size="11" fill="#666666" text-anchor="middle">1000</text>
+<polyline fill="none" stroke="#191919" stroke-width="2" points="70.0,422.9 435.4,139.6 720,139.6"/>
+<text x="720.0" y="131.6" font-size="12" fill="#191919" text-anchor="end">arithmetic limit, four cores: 614 GOP/s</text>
+<text x="276.8" y="252.6" font-size="12" fill="#191919" text-anchor="end">memory limit: 12.6 GB/s</text>
+<circle cx="520.9" cy="208.1" r="5.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Qwen3-1.7B Q8_0 pp512, pinfer T=4: 240 GOP/s</title></circle>
+<rect x="515.9" y="229.9" width="10" height="10" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>Qwen3-1.7B Q8_0 pp512, llama-pthread T=3: 166 GOP/s</title></rect>
+<text x="506.9" y="242.9" font-size="12" fill="#191919" text-anchor="end">prompt, 8-bit</text>
+<text x="506.9" y="257.9" font-size="11" fill="#666666" text-anchor="end">240 / 166</text>
+<circle cx="129.5" cy="376.0" r="5.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Qwen3-1.7B Q8_0 tg128, pinfer T=1: 24 GOP/s</title></circle>
+<rect x="124.5" y="372.1" width="10" height="10" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>Qwen3-1.7B Q8_0 tg128, llama-pthread T=1: 24 GOP/s</title></rect>
+<text x="143.5" y="385.1" font-size="12" fill="#191919" text-anchor="start">generation, 8-bit</text>
+<text x="143.5" y="400.1" font-size="11" fill="#666666" text-anchor="start">24 / 24</text>
+<circle cx="580.7" cy="211.8" r="5.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Qwen3-1.7B Q4_0 pp512, pinfer T=4: 228 GOP/s</title></circle>
+<rect x="575.7" y="195.4" width="10" height="10" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>Qwen3-1.7B Q4_0 pp512, llama-pthread T=4: 267 GOP/s</title></rect>
+<text x="594.7" y="219.8" font-size="12" fill="#191919" text-anchor="start">prompt, 4-bit</text>
+<text x="594.7" y="234.8" font-size="11" fill="#666666" text-anchor="start">228 / 267</text>
+<circle cx="189.4" cy="339.3" r="5.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Qwen3-1.7B Q4_0 tg128, pinfer T=2: 40 GOP/s</title></circle>
+<rect x="184.4" y="327.2" width="10" height="10" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>Qwen3-1.7B Q4_0 tg128, llama-pthread T=2: 44 GOP/s</title></rect>
+<text x="203.4" y="347.3" font-size="12" fill="#191919" text-anchor="start">generation, 4-bit</text>
+<text x="203.4" y="362.3" font-size="11" fill="#666666" text-anchor="start">40 / 44</text>
+<text x="395.0" y="478.0" font-size="12" fill="#666666" text-anchor="middle">matrix operations per weight byte read from memory</text>
+<text x="30.0" y="92.0" font-size="11" fill="#666666" text-anchor="start">GOP/s</text>
+<text x="24.0" y="506.0" font-size="11" fill="#666666" text-anchor="start">Both scales are logarithmic. The memory limit is the read bandwidth measured with four threads; with fewer it can be a little higher.</text>
+<text x="24.0" y="524.0" font-size="11" fill="#666666" text-anchor="start">llama.cpp's horizontal position for the prompt is assumed equal to pinfer's. It was not measured.</text>
+</svg>

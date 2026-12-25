@@ -23,6 +23,14 @@
 //! [`crate::q4x4::gemv`] on the same row and token, and therefore to ggml's
 //! scalar block dots (`crate::quant`), whatever the tile shape, blocking or
 //! thread count.
+//!
+//! **Integer to float without a conversion.** The NEON tile starts each
+//! integer sum at [`FLOAT_BIAS`] instead of 0. Read as an `f32`, the finished
+//! register is then exactly 12582912 + sum, and subtracting 12582912 gives the
+//! sum: the same bits as `scvtf`, for one instruction that both vector pipes
+//! take. It is exact while |sum| <= 2^22; a block's sum is at most
+//! 32 * 128 * 127 = 520192 (for Q4_0 too: its weights are `16 * w`, in
+//! -128..=112).
 
 use half::f16;
 
@@ -40,6 +48,11 @@ pub const ROWS: usize = 4;
 pub const GROUP_SCALE_BYTES: usize = 2 * ROWS;
 /// Quant bytes of one block of a stored Q4_0 group.
 pub const Q4_GROUP_BYTES: usize = ROWS * QK / 2;
+
+/// 1.5 * 2^23 = 12582912.0 as bits. Adding an integer of up to 22 bits plus
+/// sign to it as an `i32` adds the same amount to the value as an `f32`,
+/// because one unit in the last place is 1.0 there.
+pub const FLOAT_BIAS: i32 = 0x4B40_0000;
 
 /// The stored weight type, which fixes the float arithmetic per block.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -293,12 +306,21 @@ pub fn tile<const GM: usize, const PN: usize>(
     let nb = check_tile(&w, &ws, &x, &xs);
     #[cfg(target_arch = "aarch64")]
     if matches!(crate::active_isa(), crate::Isa::Dotprod) {
+        // The sums are `acc[g][p][c]`, four floats each, so consecutive tokens
+        // are ROWS floats apart and consecutive groups PN * PANEL * ROWS.
+        let sums = neon::Sums {
+            ptr: acc.as_mut_ptr().cast(),
+            group: PN * PANEL * ROWS,
+            token: ROWS,
+            zero: false,
+        };
         // SAFETY: active_isa() returns Dotprod only when the CPU has dotprod,
-        // and every slice holds `nb` blocks (checked above).
+        // every slice holds `nb` blocks (checked above), and `sums` covers
+        // exactly `acc`, which is borrowed mutably here.
         unsafe {
             match kind {
-                Kind::Q8 => neon::tile::<GM, PN, false>(nb, &w, &ws, &x, &xs, acc),
-                Kind::Q4 => neon::tile::<GM, PN, true>(nb, &w, &ws, &x, &xs, acc),
+                Kind::Q8 => neon::tile::<GM, PN, false>(nb, &w, &ws, &x, &xs, sums),
+                Kind::Q4 => neon::tile::<GM, PN, true>(nb, &w, &ws, &x, &xs, sums),
             }
         }
         return;
@@ -381,12 +403,14 @@ impl Blocking {
     /// The tile and blocking M7's window-1 sweep chose on the Pi: one row
     /// group by two panels (4 rows x 8 tokens), the least GEMM time for a
     /// Qwen3-1.7B layer at T = 1 and T = 4 for Q8_0 and Q4_0, and the fastest
-    /// pp512 at T = 4 (`data/derived/m7-window1/window1.md`).
+    /// pp512 at T = 4 (`data/derived/m7-window1/window1.md`). NC and KC were
+    /// 64 until full tiles kept their sums in the output; since then 128 is
+    /// faster on every layer shape (`docs/prefill-q4-plan.md`).
     pub const DEFAULT: Blocking = Blocking {
         gm: 1,
         pn: 2,
-        nc: 64,
-        kc: 64,
+        nc: 128,
+        kc: 128,
     };
 
     /// Whether the shape is one [`gemm_part`] has a kernel for.
@@ -483,6 +507,42 @@ unsafe fn run_tile<const GM: usize, const PN: usize>(
     first: bool,
 ) {
     let (b0, b1) = kb;
+    let wv: [&[i8]; GM] = std::array::from_fn(|i| w[i]);
+    let wsv: [&[u8]; GM] = std::array::from_fn(|i| ws[i]);
+    let xv: [&[i8]; PN] = std::array::from_fn(|i| {
+        let q = x.panel(p + i).0;
+        &q[b0 * PANEL_BYTES..b1 * PANEL_BYTES]
+    });
+    let xsv: [&[f32]; PN] = std::array::from_fn(|i| {
+        let s = x.panel(p + i).1;
+        &s[b0 * PANEL_SCALES..b1 * PANEL_SCALES]
+    });
+    // A tile with all its rows and tokens keeps its sums in the output itself.
+    // Copying them through `acc` took about a tenth of the product's time.
+    #[cfg(target_arch = "aarch64")]
+    if (g + GM) * ROWS <= out.rows
+        && (p + PN) * PANEL <= out.tokens
+        && matches!(crate::active_isa(), crate::Isa::Dotprod)
+    {
+        let nb = check_tile(&wv, &wsv, &xv, &xsv);
+        // SAFETY: the CPU has dotprod (active_isa) and every slice holds `nb`
+        // blocks. The sums are rows `4g .. 4(g + GM)` of tokens
+        // `4p .. 4(p + PN)`, inside the output (just checked), and only this
+        // thread accesses them (caller).
+        unsafe {
+            let sums = neon::Sums {
+                ptr: out.ptr.add(p * PANEL * out.ld + g * ROWS),
+                group: ROWS,
+                token: out.ld,
+                zero: first,
+            };
+            match kind {
+                Kind::Q8 => neon::tile::<GM, PN, false>(nb, &wv, &wsv, &xv, &xsv, sums),
+                Kind::Q4 => neon::tile::<GM, PN, true>(nb, &wv, &wsv, &xv, &xsv, sums),
+            }
+        }
+        return;
+    }
     let mut acc: Acc<GM, PN> = [[[[0.0; ROWS]; PANEL]; PN]; GM];
     if !first {
         for (gi, ag) in acc.iter_mut().enumerate() {
@@ -498,16 +558,6 @@ unsafe fn run_tile<const GM: usize, const PN: usize>(
             }
         }
     }
-    let wv: [&[i8]; GM] = std::array::from_fn(|i| w[i]);
-    let wsv: [&[u8]; GM] = std::array::from_fn(|i| ws[i]);
-    let xv: [&[i8]; PN] = std::array::from_fn(|i| {
-        let q = x.panel(p + i).0;
-        &q[b0 * PANEL_BYTES..b1 * PANEL_BYTES]
-    });
-    let xsv: [&[f32]; PN] = std::array::from_fn(|i| {
-        let s = x.panel(p + i).1;
-        &s[b0 * PANEL_SCALES..b1 * PANEL_SCALES]
-    });
     tile::<GM, PN>(kind, wv, wsv, xv, xsv, &mut acc);
     for (gi, ag) in acc.iter().enumerate() {
         for (pi, ap) in ag.iter().enumerate() {
@@ -662,7 +712,7 @@ pub fn split_range(len: usize, n: usize, i: usize) -> (usize, usize) {
 mod neon {
     use std::arch::aarch64::*;
 
-    use super::{Acc, GROUP_SCALE_BYTES, PANEL, PANEL_BYTES, PANEL_SCALES, Q4_GROUP_BYTES};
+    use super::{FLOAT_BIAS, GROUP_SCALE_BYTES, PANEL, PANEL_BYTES, PANEL_SCALES, Q4_GROUP_BYTES};
 
     /// # Safety
     /// The CPU must support NEON, and the lengths must agree.
@@ -694,9 +744,21 @@ mod neon {
         s[3] = vdotq_laneq_s32::<3>(s[3], w, x);
     }
 
+    /// Where a tile's sums live: the four rows of group `g` for token `t` of
+    /// the tile start at `ptr + g * group + t * token`.
+    #[derive(Clone, Copy)]
+    pub struct Sums {
+        pub ptr: *mut f32,
+        pub group: usize,
+        pub token: usize,
+        /// Start from zeros instead of the values there.
+        pub zero: bool,
+    }
+
     /// # Safety
-    /// The CPU must support dotprod and fp16, and every slice must hold `nb`
-    /// blocks.
+    /// The CPU must support dotprod and fp16, every slice must hold `nb`
+    /// blocks, and `sums` must address `GM * PN * PANEL` groups of four floats
+    /// that nothing else accesses.
     #[target_feature(enable = "neon,dotprod,fp16")]
     pub unsafe fn tile<const GM: usize, const PN: usize, const Q4: bool>(
         nb: usize,
@@ -704,7 +766,7 @@ mod neon {
         ws: &[&[u8]; GM],
         x: &[&[i8]; PN],
         xs: &[&[f32]; PN],
-        acc: &mut Acc<GM, PN>,
+        sums: Sums,
     ) {
         let wp: [*const i8; GM] = std::array::from_fn(|g| w[g].as_ptr());
         let wsp: [*const u8; GM] = std::array::from_fn(|g| ws[g].as_ptr());
@@ -714,16 +776,24 @@ mod neon {
         let xsp: [*const f32; PN] = std::array::from_fn(|p| xs[p].as_ptr().wrapping_add(off));
 
         let mut f: [[[float32x4_t; PANEL]; PN]; GM] = [[[vdupq_n_f32(0.0); PANEL]; PN]; GM];
-        for g in 0..GM {
-            for p in 0..PN {
-                for c in 0..PANEL {
-                    // SAFETY: acc[g][p][c] is four f32.
-                    f[g][p][c] = unsafe { vld1q_f32(acc[g][p][c].as_ptr()) };
+        let at = |g: usize, p: usize, c: usize| {
+            sums.ptr
+                .wrapping_add(g * sums.group + (p * PANEL + c) * sums.token)
+        };
+        if !sums.zero {
+            for (g, fg) in f.iter_mut().enumerate() {
+                for (p, fp) in fg.iter_mut().enumerate() {
+                    for (c, v) in fp.iter_mut().enumerate() {
+                        // SAFETY: four floats of `sums` (caller).
+                        *v = unsafe { vld1q_f32(at(g, p, c)) };
+                    }
                 }
             }
         }
+        let bias = vdupq_n_s32(FLOAT_BIAS);
+        let biasf = vreinterpretq_f32_s32(bias);
         for b in 0..nb {
-            let mut s: [[[int32x4_t; PANEL]; PN]; GM] = [[[vdupq_n_s32(0); PANEL]; PN]; GM];
+            let mut s: [[[int32x4_t; PANEL]; PN]; GM] = [[[bias; PANEL]; PN]; GM];
             for j in 0..8 {
                 // SAFETY: b < nb and j < 8, so each 16-byte load lies inside
                 // block b of its slice.
@@ -754,12 +824,15 @@ mod neon {
                 for p in 0..PN {
                     let sv = &s[g][p];
                     let fv = &mut f[g][p];
+                    // The integer sums as floats, exactly ([`FLOAT_BIAS`]).
+                    let i: [float32x4_t; PANEL] =
+                        std::array::from_fn(|c| vsubq_f32(vreinterpretq_f32_s32(sv[c]), biasf));
                     // Separate multiplies and an add (no fmla), in the GEMV's order.
                     if Q4 {
-                        let t0 = vmulq_f32(vcvtq_f32_s32(sv[0]), dw[g]);
-                        let t1 = vmulq_f32(vcvtq_f32_s32(sv[1]), dw[g]);
-                        let t2 = vmulq_f32(vcvtq_f32_s32(sv[2]), dw[g]);
-                        let t3 = vmulq_f32(vcvtq_f32_s32(sv[3]), dw[g]);
+                        let t0 = vmulq_f32(i[0], dw[g]);
+                        let t1 = vmulq_f32(i[1], dw[g]);
+                        let t2 = vmulq_f32(i[2], dw[g]);
+                        let t3 = vmulq_f32(i[3], dw[g]);
                         fv[0] = vaddq_f32(fv[0], vmulq_laneq_f32::<0>(t0, dx[p]));
                         fv[1] = vaddq_f32(fv[1], vmulq_laneq_f32::<1>(t1, dx[p]));
                         fv[2] = vaddq_f32(fv[2], vmulq_laneq_f32::<2>(t2, dx[p]));
@@ -769,19 +842,19 @@ mod neon {
                         let d1 = vmulq_laneq_f32::<1>(dw[g], dx[p]);
                         let d2 = vmulq_laneq_f32::<2>(dw[g], dx[p]);
                         let d3 = vmulq_laneq_f32::<3>(dw[g], dx[p]);
-                        fv[0] = vaddq_f32(fv[0], vmulq_f32(vcvtq_f32_s32(sv[0]), d0));
-                        fv[1] = vaddq_f32(fv[1], vmulq_f32(vcvtq_f32_s32(sv[1]), d1));
-                        fv[2] = vaddq_f32(fv[2], vmulq_f32(vcvtq_f32_s32(sv[2]), d2));
-                        fv[3] = vaddq_f32(fv[3], vmulq_f32(vcvtq_f32_s32(sv[3]), d3));
+                        fv[0] = vaddq_f32(fv[0], vmulq_f32(i[0], d0));
+                        fv[1] = vaddq_f32(fv[1], vmulq_f32(i[1], d1));
+                        fv[2] = vaddq_f32(fv[2], vmulq_f32(i[2], d2));
+                        fv[3] = vaddq_f32(fv[3], vmulq_f32(i[3], d3));
                     }
                 }
             }
         }
-        for g in 0..GM {
-            for p in 0..PN {
-                for c in 0..PANEL {
-                    // SAFETY: acc[g][p][c] is four f32.
-                    unsafe { vst1q_f32(acc[g][p][c].as_mut_ptr(), f[g][p][c]) };
+        for (g, fg) in f.iter().enumerate() {
+            for (p, fp) in fg.iter().enumerate() {
+                for (c, v) in fp.iter().enumerate() {
+                    // SAFETY: four floats of `sums` (caller).
+                    unsafe { vst1q_f32(at(g, p, c), *v) };
                 }
             }
         }

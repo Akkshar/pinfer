@@ -424,6 +424,10 @@ throttle bits 0, clock canary and firmware samples ≥ 2.35 GHz, i.e. the
   0.5 %. The larger NC/KC settings swept on the gate/up and down
   shapes were within 2 % and were not measured on every layer shape, so the
   default keeps 64,64.*
+  *Changed 2026-12-25 on branch `q4-kernel`, after campaign v2: `1,2,128,128`,
+  measured on every 1.7B layer shape and in pp512
+  ([prefill-q4-plan.md](prefill-q4-plan.md), second series). Everything
+  published so far was measured with 64,64.*
 - **Decode no-regression.** `m7-decode`: 1.7B Q4_0 and Q8_0 tg128, N = 5,
   T = 1–4, on the M7 binary with the M6 arguments (`--fuse all`), each
   compared with the same M6 engine (`pinfer` in `m6-decode`, `pinfer-q8` in
@@ -465,6 +469,11 @@ ratio does not depend on which tables are printed before it.
   is met only when all four are complete. No cell and no N is dropped to save
   time: a block that doesn't fit moves to another day. Ratios are always within
   one block, so blocks from different boots are never compared by a ratio.
+- **The d2048 pilot failed (2026-12-24).** `pilot-m9-d2048`: 10 of 16 attempts
+  valid. All six pinfer runs at T = 4 broke the 75 °C gate (highest 78.2 °C), with
+  the fan at full speed, the clock at 2.4 GHz and the throttle word 0x0. The other
+  ten cells passed, the hottest at 73.8 °C. Blocks C and D are postponed, as the
+  next rule says, and stay drafts. No gate, cell or N was changed.
 - **What a d2048 failure means.** If `pilot-m9-d2048` breaks a heat, throttle or
   clock gate, blocks C and D are postponed. A and B are not affected. It runs
   last, because it could leave a sticky throttle bit.
@@ -525,3 +534,56 @@ ratio does not depend on which tables are printed before it.
   `docs/RESULTS.md`, `docs/ROOFLINE.md` and the figure from `data/raw/` alone.
   `claims.toml` lists every measured number in the README's prose. The `claims`
   CI job recomputes all of it and fails on any difference.
+
+## 10. M9 again on a faster build: campaign v2 (2026-12-24)
+
+Written before any v2 data. The user decided on 2026-12-24 to fix pinfer's
+single-threaded attention during generation first, and then to repeat all of M9 on
+that build. Everything in §9 applies unless it is changed here.
+
+- **Why.** A and B were measured on a build whose generated tokens ran attention
+  on one thread. They stay in the repository as the "before" numbers. v1 and v2
+  are different days and builds, so no ratio is ever taken between them.
+- **Blocks.** A, B and both pilots are frozen with this section; the chain
+  starts A and B only after a clean `pilot-v2`. C and D stay drafts until
+  `pilot-v2-d2048` is clean. Every block has its own ceilings.
+
+  | Block | Spec | Cells | Runs | Estimate |
+  |---|---|---|---|---|
+  | A | `results-v2a.toml` | 1.7B, pp512 + tg128, T = 1–4 | 240 | 5 h |
+  | B | `results-v2b.toml` | 0.6B, pp512 + tg128, T = 1–4 | 240 | 2.3 h |
+  | C | `results-v2c-d2048.toml` | 1.7B, tg128@d2048, T = 1–3 | 180 | 7.8–8.5 h |
+  | D | `results-v2d-d2048.toml` | 0.6B, tg128@d2048, T = 1–3 | 180 | 5–5.5 h |
+
+  A and B are v1's real times. C and D are computed from v1's speeds and the
+  T = 3 runs of `pilot-m9-d2048`; the times at T = 1 and 2 are not measured.
+- **No T = 4 at depth 2048.** This was decided after `pilot-m9-d2048`, in which
+  pinfer broke the 75 °C gate in all six attempts at T = 4. An exploratory run of
+  a build with a faster prefill still reached 78–79 °C. The report says "too hot
+  at T = 4" for pinfer. It also says that llama.cpp's own T = 4 runs passed the
+  pilot and were faster than its T = 3 runs for Q4_0 (one run each), so "best T"
+  at depth 2048 means the best of T = 1–3 and favours pinfer. PLAN.md's D4 as
+  first written (T = 1–4 everywhere) is therefore not met by v2.
+  Correction (2026-12-24, before any d2048 data of v2; no rule changes): in that
+  pilot llama.cpp was faster at T = 4 than at T = 3 for Q8_0 too, by about 8–9 %,
+  against 12–13 % for Q4_0 (one run per build).
+- **Pilots.** `pilot-v2` (1.7B, T = 4, pp512 + tg128) decides on A and B, and
+  `pilot-v2-d2048` (1.7B, T = 3) on C and D. Each has three rounds, 18 runs,
+  because the margins are thin: v1's hottest run in A reached 73.25 °C, and at
+  depth 2048 T = 3 peaked at 73.8 °C. The rule is §9's: one heat, throttle or
+  clock reason and the blocks don't start.
+- **Outcome of the pilots (2026-12-25).** `pilot-v2`: 18 of 18 runs valid, the
+  hottest at 72.7 °C. `pilot-v2-d2048`: 18 of 18 valid, no heat, throttle or
+  clock reason, the hottest at 73.8 °C. C and D are therefore frozen, before any
+  of their runs, with their cells, N and gates as drafted. The pilot took 118 s
+  per run at T = 3, cooling included, which leaves the estimates above as they
+  are. D is booked for a slot of 8 h and C for one of 9 h, so that each slot
+  can hold its whole block.
+- **Cool start.** Unchanged: a run starts at 55 °C or less, after at most ten
+  minutes of waiting. All 240 runs of v1's block A passed with it.
+- **Build.** The engine of commit e6d05ac (unchanged up to 0814476). On the Pi its
+  output on 1–4 threads is byte-identical to v1's binary for all four models
+  (`docs/prefill-ab.md`: prompts of 300 and 37 tokens, 8 generated). Its generation at
+  depth 2048 and T = 3 was 2.0–3.2× as fast as v1's in that exploratory test, so
+  the estimates above are upper bounds for pinfer's share.
+- **Binaries** go to `~/pi-infer/m9v2`; v1's stay in `~/pi-infer/m9`.

@@ -4,12 +4,20 @@
     uv run python report.py --check    exit 1 if a committed file differs from what the raw data gives
 
 `claims.toml` ([report]) names the campaigns and profile logs. Everything is
-computed from `data/raw/`; no derived file is read. Written:
+computed from `data/raw/`, with the one exception named below. Written:
 
 * README.md, the table between the `results:begin/end` markers;
 * docs/RESULTS.md: every cell, the ratios, the validity report, load times;
 * docs/ROOFLINE.md and docs/roofline.svg: both phases against the measured
-  ceilings, and pinfer's per-op breakdown.
+  ceilings, and pinfer's per-op breakdown;
+* docs/fig-*.svg: the figures of docs/writeup-1.md (harness/figures.py). The
+  perplexity one reads `quality`, the only derived file used.
+
+Optional keys of [report]: `version` (the campaign's name in the text, v1 if
+absent); `threads`, the planned thread counts of a test that was not planned at
+all four, and `not_planned`, why; `before`, the campaigns of an older pinfer
+build, whose speeds docs/RESULTS.md shows beside the new ones, without a ratio
+(METHOD.md §10).
 
 `facts()` gives every number under a name; claims.py checks the prose with it.
 """
@@ -41,6 +49,7 @@ from baseline_table import (  # noqa: E402
     load,
     quartiles,
 )
+from m6_roofline import is_product  # noqa: E402, F401  (used by figures.py)
 from m6_roofline import report as op_table  # noqa: E402
 from m6_table import LLAMA, STREAMED  # noqa: E402
 
@@ -90,6 +99,7 @@ class Data:
     drift: list[str]
     profs: list[tuple[str, dict]] = field(default_factory=list)
     loads: list[dict] = field(default_factory=list)
+    before: Data | None = None  # an older build's campaigns
 
 
 def read_prof_log(path: Path) -> list[tuple[str, dict]]:
@@ -122,8 +132,26 @@ def read_ceilings(records: list[dict]) -> Ceilings:
 
 def gather(root: Path = ROOT) -> Data:
     cfg = tomllib.loads((root / "claims.toml").read_text(encoding="utf-8"))["report"]
+    for test, threads in cfg.get("threads", {}).items():
+        if test not in TESTS or not threads or not set(threads) <= set(THREADS):
+            raise ValueError(f"[report].threads: {test} = {threads}")
+        if set(threads) != set(THREADS) and not cfg.get("not_planned"):
+            raise ValueError("[report].threads leaves cells out; not_planned must say why")
+    d = campaigns(root, cfg, cfg["campaigns"])
+    if cfg.get("before"):
+        d.before = campaigns(root, cfg, cfg["before"])
+    for p in cfg.get("prof_logs", []):
+        d.profs += read_prof_log(root / p)
+    for p in cfg.get("load_logs", []):
+        for line in (root / p).read_text(encoding="utf-8", errors="replace").splitlines():
+            if line.startswith("load {"):
+                d.loads.append(json.loads(line[5:]))
+    return d
+
+
+def campaigns(root: Path, cfg: dict, names: list[str]) -> Data:
     manifests, runs, ceil, allcells, source, drift = [], [], {}, {}, {}, []
-    for name in cfg["campaigns"]:
+    for name in names:
         man, rs, ce = load(root / "data" / "raw" / name)
         if man.get("kind") != "results":
             raise ValueError(f"{name}: kind {man.get('kind')} is never reported as a result")
@@ -136,14 +164,12 @@ def gather(root: Path = ROOT) -> Data:
         allcells |= cs
         source |= dict.fromkeys(cs, name)
         drift += [f"{name} {d}" for d in ceiling_drift(ce)]
-    d = Data(cfg, manifests, runs, allcells, source, ceil, drift)
-    for p in cfg.get("prof_logs", []):
-        d.profs += read_prof_log(root / p)
-    for p in cfg.get("load_logs", []):
-        for line in (root / p).read_text(encoding="utf-8", errors="replace").splitlines():
-            if line.startswith("load {"):
-                d.loads.append(json.loads(line[5:]))
-    return d
+    return Data(cfg, manifests, runs, allcells, source, ceil, drift)
+
+
+def planned(d: Data, test: str) -> tuple[int, ...]:
+    """The thread counts the campaign plans for a test."""
+    return tuple(d.cfg.get("threads", {}).get(test, THREADS))
 
 
 def ts(d: Data, engine: str, model: str, test: str, t: int) -> list[float]:
@@ -207,7 +233,7 @@ def ceilings_ok(records) -> bool:
 def validity(d: Data) -> dict:
     real = [r for r in d.runs if not r.get("warmup") and not (r.get("measure") or {}).get("stopped")]
     bad = [r for r in real if not r["verdict"]["valid"]]
-    want = [(e, m, t, n) for e in (PINFER, *LLAMA) for m in MODELS for t in TESTS for n in THREADS]
+    want = [(e, m, t, n) for e in (PINFER, *LLAMA) for m in MODELS for t in TESTS for n in planned(d, t)]
     short = [c for c in want if len(ts(d, *c)) < N_REQUIRED]
     temps = [r["thermal"]["temp_c_max"] for r in real if (r.get("thermal") or {}).get("temp_c_max") is not None]
     flags = defaultdict(int)
@@ -285,11 +311,19 @@ def n_range(d: Data) -> str:
 def banner(d: Data) -> str:
     v = validity(d)
     names = ", ".join(f"`{m['campaign']}` ({'complete' if m.get('complete') else 'not complete'})" for m in d.manifests)
+    gone = "; ".join(f"{test} at T={', '.join(map(str, left))}" for test in TESTS if (left := sorted(set(THREADS) - set(planned(d, test)))))
+    gone = f" Not measured: {gone}. {d.cfg['not_planned']}" if gone else ""
+    have = {test for (_, _, test, _), c in d.cells.items() if c["ts"]}
+    if todo := [f"{test} at T={', '.join(map(str, planned(d, test)))}" for test in TESTS if test not in have]:
+        gone = f" Still to be measured: {'; '.join(todo)}.{gone}"
     if v["complete"]:
-        return f"Results campaign v1: {names}, N = {n_range(d)} valid runs per cell, at most {v['invalid']:.1%} of a block's attempts invalid."
+        return (
+            f"Results campaign {d.cfg.get('version', 'v1')}: {names}, N = {n_range(d)} valid runs per cell, "
+            f"at most {v['invalid']:.1%} of a block's attempts invalid.{gone}"
+        )
     return (
         f"**Part of the planned matrix only.** From {names}, N = {n_range(d)} valid runs per cell; "
-        f"{v['want'] - len(v['short'])} of the {v['want']} cells of the planned matrix have N ≥ {N_REQUIRED}."
+        f"{v['want'] - len(v['short'])} of the {v['want']} cells of the planned matrix have N ≥ {N_REQUIRED}.{gone}"
     )
 
 
@@ -378,6 +412,20 @@ def results_md(d: Data) -> str:
             if (m, test) in cmp:
                 b = cmp[(m, test)]["best"]
                 L += [f"Each at its best T: {b['a'][0]} T={b['a'][1]} / {b['b'][0]} T={b['b'][1]} = {r_cell(b)}, {b['words']}.", ""]
+    if d.before:
+        names = ", ".join(f"`{m['campaign']}`" for m in d.before.manifests)
+        L += ["## Before the last pinfer change", "", f"Median tok/s, {names} (an older pinfer build) → this campaign. The two ran on "
+              "different days, so no ratio is taken between them (METHOD.md §10). llama.cpp's binaries did not change: the "
+              "difference in its columns is a difference between the days.", "",
+              "| Model | Test | T | pinfer | llama.cpp (OpenMP) | llama.cpp (pthread) |", "|" + "---|" * 6]
+        for m in MODELS:
+            for test in TESTS:
+                for t in THREADS:
+                    cols = [(ts(d.before, e, m, test, t), ts(d, e, m, test, t)) for e in (PINFER, *LLAMA)]
+                    if all(cols[0]):
+                        L.append(f"| {' '.join(name(m))} | {test} | {t} | "
+                                 + " | ".join(f"{med(a):.2f} → {med(b):.2f}" if a and b else "–" for a, b in cols) + " |")
+        L.append("")
     if d.loads:
         L += ["## Load time", "", "Process start to the end of a one-token prompt, T=4, no warm-up; median ms (n). Cold: the file's "
               "pages were dropped from the page cache first.", "", "| model | cache | pinfer | llama.cpp (OpenMP) |", "|---|---|---|---|"]
@@ -442,14 +490,14 @@ def svg(d: Data) -> str:
     step = min(13, (H - 8 - top) / max(len(pts), 1))
     for i, p in enumerate(pts):
         cx, cy = X(p["x"]), Y(p["y"])
-        c = "#c0392b" if p["engine"] == PINFER else "#2874a6"
+        c = "#257de0" if p["engine"] == PINFER else "#f47230"
         fill = "#fff" if p["guess"] else c
         S.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="4.5" fill="{fill}" stroke="{c}" stroke-width="1.5">'
                  f"<title>{p['label']}, {p['engine']} T={p['t']}: {p['y']:.0f} GOP/s</title></circle>")
         S.append(f'<circle cx="{x1 + 12}" cy="{top + step * i - 3:.1f}" r="3.5" fill="{fill}" stroke="{c}" stroke-width="1.5"/>'
                  f'<text x="{x1 + 20}" y="{top + step * i:.1f}" font-size="9">{p["label"].removeprefix("Qwen3-")}, T={p["t"]}: {p["y"]:.0f}</text>')
-    S.append(f'<circle cx="{x0 + 14}" cy="{y0 + 12}" r="4.5" fill="#c0392b"/><text x="{x0 + 24}" y="{y0 + 16}">pinfer</text>'
-             f'<circle cx="{x0 + 74}" cy="{y0 + 12}" r="4.5" fill="#2874a6"/><text x="{x0 + 84}" y="{y0 + 16}">llama.cpp '
+    S.append(f'<circle cx="{x0 + 14}" cy="{y0 + 12}" r="4.5" fill="#257de0"/><text x="{x0 + 24}" y="{y0 + 16}">pinfer</text>'
+             f'<circle cx="{x0 + 74}" cy="{y0 + 12}" r="4.5" fill="#f47230"/><text x="{x0 + 84}" y="{y0 + 16}">llama.cpp '
              "(hollow: x not known)</text></svg>")
     return "\n".join(S) + "\n"
 
@@ -489,7 +537,10 @@ def roofline_md(d: Data) -> str:
         L += ["", "## Where pinfer's time goes", "",
               "Per-op timers of the `prof` build (source: " + ", ".join(f"`{p}`" for p in d.cfg["prof_logs"]) + "). A pp table "
               "is per call, that is per prompt, and counts each weight's bytes once although the GEMM reads them again for every "
-              "64 tokens, so its GB/s are too low by that factor.", ""]
+              "64 tokens, so its GB/s are too low by that factor.", "",
+              "\"% peak\" is the share of the SDOT peak and \"bound\" the nearer of the two ceilings. Both are given for the matrix "
+              "products only. Attention and the small steps are f32 and f16 work, so SDOT is not their limit. Their data is mostly "
+              "in the caches, so \"% membw\", a share of DRAM bandwidth, can pass 100 there and does not mean they wait for DRAM.", ""]
         if d.cfg.get("prof_note"):
             L += [d.cfg["prof_note"], ""]
         c = d.ceil[d.manifests[0]["campaign"]]
@@ -498,16 +549,35 @@ def roofline_md(d: Data) -> str:
     return "\n".join(L).rstrip() + "\n"
 
 
+def repro_cells(d: Data) -> str:
+    """What harness/repro.py needs to repeat a cell: each engine at its best T, as in the README table."""
+    out = {}
+    for (m, test), by in comparisons(d).items():
+        r = by["best"]
+        (e, t), (q, u) = r["a"], r["b"]
+        if (camp := d.source[e, m, test, t]) != d.source[q, m, test, u]:
+            raise ValueError(f"{m} {test}: the two engines come from different campaigns")
+        out[f"{m}/{test}"] = {
+            "campaign": camp, "pinfer_t": t, "llama": q, "llama_t": u,
+            "pinfer_tok_s": round(med(ts(d, e, m, test, t)), 3), "llama_tok_s": round(med(ts(d, q, m, test, u)), 3),
+            **{k: round(r[k], 4) for k in ("ratio", "lo", "hi")},
+        }
+    return json.dumps(out, indent=1) + "\n"
+
+
 def outputs(d: Data, root: Path = ROOT) -> dict[Path, str]:
     readme = (root / "README.md").read_text(encoding="utf-8")
     if readme.count(BEGIN) != 1 or readme.count(END) != 1:
         raise ValueError("README.md needs exactly one results:begin and one results:end marker")
+    import figures  # here, because it imports this module
+
     head, rest = readme.split(BEGIN)
-    return {
+    return figures.figures(d, root) | {
         root / "README.md": head + readme_table(d) + rest.split(END)[1],
         root / "docs" / "RESULTS.md": results_md(d),
         root / "docs" / "ROOFLINE.md": roofline_md(d),
         root / "docs" / "roofline.svg": svg(d),
+        root / "docs" / "repro-cells.json": repro_cells(d),
     }
 
 

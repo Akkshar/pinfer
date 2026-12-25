@@ -1,0 +1,77 @@
+# FROZEN: once committed this file is never edited; a changed spec is a new
+# campaign with a new name.
+# Results campaign v2, pilot for blocks A and B: their hottest cells (1.7B, T=4, pp512 + tg128),
+# three rounds, for temperature and wall time. A heat, throttle or clock reason
+# stops those blocks. Never reported as a result (METHOD.md §10).
+
+[campaign]
+name = "pilot-v2"
+kind = "pilot"
+description = "heat and time check for pp512 + tg128: 1.7B, T=4, three rounds"
+n = 3
+order_seed = 20270315
+expect_kernel = "6.12.105-lab+"
+max_block_minutes = 170
+run_timeout_s = 900
+max_attempts = 3
+session_warmups = 1
+
+# The same gates as baseline-v1 (METHOD.md §2).
+[gates]
+max_temp_c = 75.0
+start_temp_c = 55.0
+cooldown_cap_s = 600
+canary_min_ghz = 2.35
+min_sample_clock_ghz = 2.35
+max_busy_cpus = 0.5
+max_proc_pct = 5.0
+busy_window_s = 2.0
+busy_wait_cap_s = 60
+
+[matrix]
+threads = [4]
+tests = ["pp512", "tg128"]
+cpusets = { "1" = [3], "2" = [2, 3], "3" = [1, 2, 3], "4" = [0, 1, 2, 3] }
+
+[[engine]]
+name = "llama-default"
+kind = "llama-bench"
+bin = "~/pi-infer/llama.cpp/build-default/bin/llama-bench"
+build = "llama.cpp b13385, OpenMP (default), GGML_NATIVE=ON, Release; pi/build-llama.sh"
+# The OpenMP build ignores -C: the runner pins the process, OpenMP pins threads.
+pinning = "omp"
+env = { OMP_PROC_BIND = "close", OMP_PLACES = "cores" }
+args = ["-fa", "on", "-ctk", "f16", "-ctv", "f16", "-b", "2048", "-ub", "512", "-r", "1"]
+
+[[engine]]
+name = "llama-pthread"
+kind = "llama-bench"
+bin = "~/pi-infer/llama.cpp/build-pthread/bin/llama-bench"
+build = "llama.cpp b13385, GGML_OPENMP=OFF (pthread), GGML_NATIVE=ON, Release; pi/build-llama.sh"
+# The runner adds -C <mask of the T CPUs> --cpu-strict 1 and pins the process.
+pinning = "cpumask"
+args = ["-fa", "on", "-ctk", "f16", "-ctv", "f16", "-b", "2048", "-ub", "512", "-r", "1"]
+
+# pinfer: the build with threaded prefill steps and threaded decode attention
+# (engine of commit e6d05ac, unchanged up to 0814476), all fusions on
+[[engine]]
+name = "pinfer"
+kind = "llama-bench"
+bin = "~/pi-infer/m9v2/pinfer-musl-bench"
+build = "pinfer (commit in ~/pi-infer/m9v2/COMMIT), aarch64-unknown-linux-musl, target-cpu=cortex-a76, release"
+pinning = "omp"
+args = ["-r", "1", "--fuse", "all"]
+
+[[model]]
+name = "qwen3-1.7b-q8_0"
+file = "~/pi-infer/models/qwen3-1.7b-q8_0.gguf"
+sha256 = "837f9c8bb0a1ff24f899b3fdb0978eb62f789a2b88713be54c4099cb886a6fd4"
+size = 2165045376
+quant = "Q8_0"
+
+[[model]]
+name = "qwen3-1.7b-q4_0"
+file = "~/pi-infer/models/qwen3-1.7b-q4_0.gguf"
+sha256 = "537b105946889c2ca081c5c7f763649f83f65356aa0d30d0ee6efd785d889217"
+size = 1149237376
+quant = "Q4_0"
