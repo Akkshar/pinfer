@@ -978,6 +978,76 @@ fn decode_path_equals_the_general_pass_for_every_fusion_subset() {
     }
 }
 
+/// The cache's memory order never shows in the output: a prompt in chunks,
+/// then generated tokens up to a full cache, gives the bits of the general
+/// pass fed one token at a time. For caches of other capacities, copied,
+/// shortened and reused ones, both storage types, and 8 KV heads split 3/3/2.
+#[test]
+fn cache_state_never_changes_a_bit() {
+    use crate::cache::{KvCache, KvType};
+    const FULL: usize = 75;
+    const PROMPT_LEN: usize = 67;
+    let t = Tiny {
+        n_head: 16,
+        n_kv: 8,
+        ..Tiny::qwen3()
+    };
+    let toks: Vec<u32> = (0..FULL).map(|i| ((i * 17 + 5) % t.vocab) as u32).collect();
+    let bits = |v: Vec<f32>| v.into_iter().map(f32::to_bits).collect::<Vec<_>>();
+    let step = |m: &Model, c: &mut KvCache, x: &[u32]| {
+        bits(m.forward(c, x, LogitsAt::Last, None).unwrap())
+    };
+    // The prompt in chunks of 32, then the rest one by one, to a full cache.
+    let run = |m: &Model, c: &mut KvCache, toks: &[u32]| {
+        let mut out = Vec::new();
+        for x in toks[..PROMPT_LEN].chunks(32) {
+            out = vec![step(m, c, x)];
+        }
+        for x in toks[PROMPT_LEN..].chunks(1) {
+            out.push(step(m, c, x));
+        }
+        out
+    };
+    for kv in [KvType::F32, KvType::F16] {
+        let reference = quant_model(&t, 41, GgmlType::Q8_0);
+        assert!(!reference.decode_fast());
+        let mut c = KvCache::with_type(&reference.cfg, FULL, kv);
+        let all: Vec<_> = toks
+            .chunks(1)
+            .map(|x| step(&reference, &mut c, x))
+            .collect();
+        let want = all[PROMPT_LEN - 1..].to_vec();
+
+        for threads in [1, 3, 4] {
+            let mut m = quant_model(&t, 41, GgmlType::Q8_0);
+            m.repack_with(Fusions::ALL).unwrap();
+            m.set_threads(threads);
+            m.par_min_macs = 0;
+            let new = |cap| KvCache::with_type(&m.cfg, cap, kv);
+
+            let mut exact = new(FULL);
+            assert_eq!(want, run(&m, &mut exact, &toks), "T={threads}");
+            assert!(m.forward(&mut exact, &[1], LogitsAt::Last, None).is_err());
+
+            // Another capacity, holding another text first.
+            let mut c = new(FULL + 21);
+            let other: Vec<u32> = toks.iter().map(|x| (x + 7) % t.vocab as u32).collect();
+            assert_ne!(want, run(&m, &mut c, &other));
+            c.clear();
+            assert_eq!(want, run(&m, &mut c, &toks), "reused, T={threads}");
+
+            // Shortened, then the same tokens again.
+            c.truncate(PROMPT_LEN);
+            let mut copy = c.clone();
+            for c in [&mut c, &mut copy] {
+                for (i, x) in toks[PROMPT_LEN..].chunks(1).enumerate() {
+                    assert_eq!(want[i + 1], step(&m, c, x), "token {i}, T={threads}");
+                }
+            }
+        }
+    }
+}
+
 /// A generated token's attention is split over the KV heads, so it runs on
 /// more than one thread. (It was once handed to the pool as a single chunk.)
 #[test]
