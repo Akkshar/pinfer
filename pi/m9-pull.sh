@@ -38,5 +38,8 @@ ssh "${O[@]}" "$PI" 'tar -C pi-infer -cf - -T -' <"$tmp/files" | tar -C "$tmp/ne
 (cd "$tmp/new" && sha256sum --quiet -c "$tmp/sums") || { echo "a copy differs from the Pi's file; nothing was kept" >&2; exit 1; }
 mkdir -p "$RAW/m9v2-extras"
 [[ -d $tmp/new/runs ]] && cp -r "$tmp/new/runs/." "$RAW/"
-cp "$tmp"/new/logs/* "$RAW/m9v2-extras/"
+for f in "$tmp"/new/logs/*; do
+  # The chain log also names v1's extras; those are in m9-extras already.
+  [[ $f != */m9-chain.log && -e $RAW/m9-extras/${f##*/} ]] || cp "$f" "$RAW/m9v2-extras/"
+done
 echo "copied and checked $(wc -l <"$tmp/sums") files into $RAW ($(cut -d/ -f2 <(grep '^runs/' "$tmp/files") | sort -u | tr '\n' ' ')+ m9v2-extras)"
