@@ -3,7 +3,7 @@
 //!
 //! Both are **bit-identical** on the NEON and scalar paths, and equal to the
 //! reference pass's `ops::dot` on the widened row: eight independent
-//! accumulators, a fixed reduction tree, no fused multiply-add.
+//! accumulators, a fixed reduction tree, one fused multiply-add per element.
 //!
 //! [`widen_f16`], [`dot4`] and [`axpy4`] are the same operations for a tile
 //! of queries: a cached row is widened once, then used by four queries (or
@@ -35,12 +35,12 @@ pub fn dot_f16_scalar(a: &[f32], b: &[u16]) -> f32 {
     let (bc, br) = b.as_chunks::<8>();
     for (x, y) in ac.iter().zip(bc) {
         for i in 0..8 {
-            acc[i] += x[i] * f16::from_bits(y[i]).to_f32();
+            acc[i] = x[i].mul_add(f16::from_bits(y[i]).to_f32(), acc[i]);
         }
     }
     let mut s = ((acc[0] + acc[4]) + (acc[1] + acc[5])) + ((acc[2] + acc[6]) + (acc[3] + acc[7]));
     for (x, &y) in ar.iter().zip(br) {
-        s += x * f16::from_bits(y).to_f32();
+        s = x.mul_add(f16::from_bits(y).to_f32(), s);
     }
     s
 }
@@ -64,7 +64,7 @@ pub fn axpy_f16(out: &mut [f32], w: f32, v: &[u16]) {
 pub fn axpy_f16_scalar(out: &mut [f32], w: f32, v: &[u16]) {
     assert_eq!(out.len(), v.len(), "axpy_f16: length mismatch");
     for (o, &x) in out.iter_mut().zip(v) {
-        *o += w * f16::from_bits(x).to_f32();
+        *o = w.mul_add(f16::from_bits(x).to_f32(), *o);
     }
 }
 
@@ -117,13 +117,13 @@ pub fn dot4_scalar(a: &[f32], b: &[f32]) -> [f32; 4] {
         let (bc, br) = b.as_chunks::<8>();
         for (x, y) in ac.iter().zip(bc) {
             for i in 0..8 {
-                acc[i] += x[i] * y[i];
+                acc[i] = x[i].mul_add(y[i], acc[i]);
             }
         }
         let mut s =
             ((acc[0] + acc[4]) + (acc[1] + acc[5])) + ((acc[2] + acc[6]) + (acc[3] + acc[7]));
         for (x, y) in ar.iter().zip(br) {
-            s += x * y;
+            s = x.mul_add(*y, s);
         }
         s
     })
@@ -151,7 +151,7 @@ pub fn axpy4_scalar(out: &mut [f32], w: [f32; 4], v: &[f32]) {
     let n = out.len();
     for (i, o) in out.iter_mut().enumerate() {
         for (r, w) in w.iter().enumerate() {
-            *o += w * v[r * n + i];
+            *o = w.mul_add(v[r * n + i], *o);
         }
     }
 }
@@ -190,8 +190,8 @@ mod neon {
                     widen(b.as_ptr().add(i)),
                 )
             };
-            lo = vaddq_f32(lo, vmulq_f32(x0, y0));
-            hi = vaddq_f32(hi, vmulq_f32(x1, y1));
+            lo = vfmaq_f32(lo, x0, y0);
+            hi = vfmaq_f32(hi, x1, y1);
             i += 8;
         }
         // acc[k] + acc[k + 4], then the same tree as the scalar code.
@@ -199,7 +199,7 @@ mod neon {
         let mut s = (vgetq_lane_f32::<0>(t) + vgetq_lane_f32::<1>(t))
             + (vgetq_lane_f32::<2>(t) + vgetq_lane_f32::<3>(t));
         for (x, &y) in a[i..].iter().zip(&b[i..]) {
-            s += x * f16::from_bits(y).to_f32();
+            s = x.mul_add(f16::from_bits(y).to_f32(), s);
         }
         s
     }
@@ -215,14 +215,14 @@ mod neon {
             unsafe {
                 let (v0, v1) = widen(v.as_ptr().add(i));
                 let p = out.as_mut_ptr().add(i);
-                vst1q_f32(p, vaddq_f32(vld1q_f32(p), vmulq_n_f32(v0, w)));
+                vst1q_f32(p, vfmaq_n_f32(vld1q_f32(p), v0, w));
                 let p = p.add(4);
-                vst1q_f32(p, vaddq_f32(vld1q_f32(p), vmulq_n_f32(v1, w)));
+                vst1q_f32(p, vfmaq_n_f32(vld1q_f32(p), v1, w));
             }
             i += 8;
         }
         for (o, &x) in out[i..].iter_mut().zip(&v[i..]) {
-            *o += w * f16::from_bits(x).to_f32();
+            *o = w.mul_add(f16::from_bits(x).to_f32(), *o);
         }
     }
 
@@ -262,8 +262,8 @@ mod neon {
                 let y1 = vld1q_f32(b.as_ptr().add(i + 4));
                 for r in 0..4 {
                     let p = a.as_ptr().add(r * n + i);
-                    lo[r] = vaddq_f32(lo[r], vmulq_f32(vld1q_f32(p), y0));
-                    hi[r] = vaddq_f32(hi[r], vmulq_f32(vld1q_f32(p.add(4)), y1));
+                    lo[r] = vfmaq_f32(lo[r], vld1q_f32(p), y0);
+                    hi[r] = vfmaq_f32(hi[r], vld1q_f32(p.add(4)), y1);
                 }
             }
             i += 8;
@@ -275,7 +275,7 @@ mod neon {
             s[r] = (vgetq_lane_f32::<0>(t) + vgetq_lane_f32::<1>(t))
                 + (vgetq_lane_f32::<2>(t) + vgetq_lane_f32::<3>(t));
             for (x, y) in a[r * n + i..(r + 1) * n].iter().zip(&b[i..]) {
-                s[r] += x * y;
+                s[r] = x.mul_add(*y, s[r]);
             }
         }
         s
@@ -295,8 +295,8 @@ mod neon {
                 let (mut o0, mut o1) = (vld1q_f32(o), vld1q_f32(o.add(4)));
                 for (r, &w) in w.iter().enumerate() {
                     let p = v.as_ptr().add(r * n + i);
-                    o0 = vaddq_f32(o0, vmulq_n_f32(vld1q_f32(p), w));
-                    o1 = vaddq_f32(o1, vmulq_n_f32(vld1q_f32(p.add(4)), w));
+                    o0 = vfmaq_n_f32(o0, vld1q_f32(p), w);
+                    o1 = vfmaq_n_f32(o1, vld1q_f32(p.add(4)), w);
                 }
                 vst1q_f32(o, o0);
                 vst1q_f32(o.add(4), o1);
@@ -305,7 +305,7 @@ mod neon {
         }
         for (i, o) in out.iter_mut().enumerate().skip(i) {
             for (r, w) in w.iter().enumerate() {
-                *o += w * v[r * n + i];
+                *o = w.mul_add(v[r * n + i], *o);
             }
         }
     }

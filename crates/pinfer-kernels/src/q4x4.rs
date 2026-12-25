@@ -21,7 +21,7 @@
 //! power of two commutes with float rounding, so [`gemv`] is **bit-identical**
 //! to [`quant::vec_dot_q4_0_q8_0`] on each unpacked row, on both the NEON and
 //! the scalar path: an exact i32 sum per block, then
-//! `sum += (sumi * dw) * dx` in block order, no fused multiply-add.
+//! `sum = fma(sumi * dw, dx, sum)` in block order.
 //!
 //! [`quant::vec_dot_q4_0_q8_0`]: crate::quant::vec_dot_q4_0_q8_0
 
@@ -168,7 +168,7 @@ pub fn gemv_scalar(quants: &[u8], scales: &[u8], xd16: &[f32], xq: &[i8]) -> [f3
                 }
             }
             let dw = f16::from_bits(u16::from_le_bytes([s[2 * r], s[2 * r + 1]])).to_f32();
-            *o += (sumi as f32 * dw) * dx;
+            *o = (sumi as f32 * dw).mul_add(dx, *o);
         }
     }
     out
@@ -235,10 +235,9 @@ mod neon {
             let a = vdotq_laneq_s32::<3>(a, lo(w[3]), x0);
             let c = vdotq_laneq_s32::<3>(c, hi(w[3]), x1);
             let sum = vaddq_s32(a, c);
-            // (sumi16 * dw) * dx16, then add: separate multiplies and an add,
-            // not fmla, exactly as the scalar code does.
+            // fma(sumi16 * dw, dx16, acc), exactly as the scalar code does.
             let t = vmulq_f32(vcvtq_f32_s32(sum), vcvt_f32_f16(vreinterpret_f16_u8(s)));
-            acc = vaddq_f32(acc, vmulq_n_f32(t, dx));
+            acc = vfmaq_n_f32(acc, t, dx);
         }
         let mut out = [0f32; ROWS];
         // SAFETY: `out` holds four f32.

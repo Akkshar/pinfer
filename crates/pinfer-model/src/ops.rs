@@ -1,7 +1,7 @@
 //! Scalar f32 building blocks of the reference forward pass.
 //!
-//! Plain loops with a fixed evaluation order, no fused multiply-add and no
-//! fast-math, so a given input gives the same bits on every target (apart
+//! Plain loops with a fixed evaluation order, fused multiply-adds only where
+//! written, no fast-math, so a given input gives the same bits on every target (apart
 //! from the libm calls `exp`, `sin` and `cos`, which may differ in the last
 //! place between C libraries). Reductions that are cheap relative to the
 //! matrix products accumulate in f64.
@@ -20,12 +20,12 @@ pub fn dot(a: &[f32], b: &[f32]) -> f32 {
     let (bc, br) = b.as_chunks::<8>();
     for (x, y) in ac.iter().zip(bc) {
         for i in 0..8 {
-            acc[i] += x[i] * y[i];
+            acc[i] = x[i].mul_add(y[i], acc[i]);
         }
     }
     let mut s = ((acc[0] + acc[4]) + (acc[1] + acc[5])) + ((acc[2] + acc[6]) + (acc[3] + acc[7]));
     for (x, y) in ar.iter().zip(br) {
-        s += x * y;
+        s = x.mul_add(*y, s);
     }
     s
 }
