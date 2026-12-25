@@ -120,8 +120,14 @@ fn bits(v: &[f32]) -> Vec<u32> {
     v.iter().map(|x| x.to_bits()).collect()
 }
 
-const BLOCKINGS: [Blocking; 7] = [
+const BLOCKINGS: [Blocking; 8] = [
     Blocking::DEFAULT,
+    Blocking {
+        gm: 1,
+        pn: 2,
+        nc: 64,
+        kc: 64,
+    },
     Blocking {
         gm: 1,
         pn: 1,
@@ -406,4 +412,102 @@ fn proptest_gemm_equals_the_scalar_reference_on_ragged_shapes() {
             Ok(())
         })
         .unwrap();
+}
+
+/// Rows further apart than the product is wide, for every blocking: the sums
+/// land in their own columns and the ones between stay untouched.
+#[test]
+fn wide_output_keeps_the_columns_past_the_rows() {
+    let mut rng = Rng(0x082e_fa98_ec4e_6c89);
+    for kind in [Kind::Q8, Kind::Q4] {
+        for (rows, tokens, ld) in [(8, 8, 11), (12, 16, 40), (13, 9, 13), (10, 5, 17)] {
+            let nb = 3;
+            let stored = stored_rows(&mut rng, kind, rows, nb);
+            let groups = pack_groups(kind, &stored, nb);
+            let x: Vec<f32> = (0..tokens * nb * QK).map(|_| rng.act()).collect();
+            let want = reference(kind, &groups, rows, &x, nb * QK);
+            let mut panels = Panels::new(tokens, nb * QK);
+            panels.quantize(&x);
+            let get = |i: usize| (&groups[i].0[..], &groups[i].1[..]);
+            let w = Weights {
+                kind,
+                rows,
+                blocks: nb,
+                group: &get,
+            };
+            for blk in &BLOCKINGS {
+                // One more token's worth of memory after the output.
+                let mut mem = vec![f32::NAN; (tokens + 1) * ld];
+                let om = OutMat::new(&mut mem, tokens, ld, rows);
+                let (all, pan) = ((0, w.groups()), (0, panels.panels()));
+                // SAFETY: this call is the only user of `mem`.
+                unsafe { gemm_part(&w, &panels, om, all, pan, blk, &mut Vec::new()) };
+                for (t, row) in mem.chunks(ld).enumerate() {
+                    let n = if t < tokens { rows } else { 0 };
+                    let want = &want[(t * rows).min(want.len())..][..n];
+                    assert_eq!(bits(&row[..n]), bits(want), "{kind:?} t={t} {blk:?}");
+                    assert!(
+                        row[n..].iter().all(|v| v.is_nan()),
+                        "{kind:?} t={t} {blk:?}"
+                    );
+                }
+            }
+        }
+    }
+}
+
+/// Every sum a block can have, converted as the NEON tile does it.
+#[test]
+fn float_bias_converts_every_block_sum_exactly() {
+    const MAX: i32 = QK as i32 * 128 * 127;
+    for s in -MAX..=MAX {
+        let f = f32::from_bits((FLOAT_BIAS + s) as u32) - f32::from_bits(FLOAT_BIAS as u32);
+        assert_eq!(f.to_bits(), (s as f32).to_bits(), "{s}");
+    }
+}
+
+/// The largest sums there are: weights at both ends of their range against
+/// activations of +-127, for whole blocks and with alternating signs.
+#[test]
+fn tile_equals_scalar_at_the_largest_sums() {
+    let mut seen = 0i32;
+    for kind in [Kind::Q8, Kind::Q4] {
+        for (even, odd) in [(-128, -128), (-128, 127), (127, -128), (127, 127), (0, 0)] {
+            // Q4_0 weights are multiples of 16, so 112 is their upper end.
+            let w: Vec<i8> = (0..3 * PANEL_BYTES)
+                .map(|i| if i % 2 == 0 { even } else { odd })
+                .map(|v: i32| match kind {
+                    Kind::Q8 => v as i8,
+                    Kind::Q4 => (v & !15) as i8,
+                })
+                .collect();
+            let ws: Vec<u8> = (0..3 * ROWS)
+                .flat_map(|_| f16::from_f32(1.0).to_bits().to_le_bytes())
+                .collect();
+            for signs in [[1.0f32, 1.0], [-1.0, -1.0], [1.0, -1.0], [-1.0, 1.0]] {
+                let x: Vec<f32> = (0..PANEL * 3 * QK).map(|i| 4.0 * signs[i % 2]).collect();
+                let mut p = Panels::new(PANEL, 3 * QK);
+                p.quantize(&x);
+                let (xq, xs) = p.panel(0);
+                assert!(xq.iter().all(|q| q.unsigned_abs() == 127));
+                let block: i32 = (0..QK)
+                    .map(|i| {
+                        let v = if i % 2 == 0 { w[0] } else { w[1] };
+                        i32::from(v) * 127 * signs[i % 2] as i32
+                    })
+                    .sum();
+                seen = seen.max(block.abs());
+                let mut a0: Acc<1, 1> = [[[[0.0; ROWS]; PANEL]; 1]; 1];
+                let mut a1 = a0;
+                tile_scalar(kind, [&w], [&ws], [xq], [xs], &mut a0);
+                tile(kind, [&w], [&ws], [xq], [xs], &mut a1);
+                assert_eq!(
+                    bits(a0.as_flattened().as_flattened().as_flattened()),
+                    bits(a1.as_flattened().as_flattened().as_flattened()),
+                    "{kind:?} {even}/{odd} {signs:?}"
+                );
+            }
+        }
+    }
+    assert_eq!(seen, QK as i32 * 128 * 127);
 }

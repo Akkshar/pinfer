@@ -307,6 +307,10 @@ pub(crate) fn attend_tiled<E: KvElem>(
         q.len() == t * g.q_dim && out.len() == t * g.q_dim,
         "attend_tiled: bad lengths"
     );
+    assert!(
+        (g.pos0 + t) * g.hd <= g.head_stride,
+        "attend_tiled: more keys than the cache holds"
+    );
     let n_kv = g.n_head / g.group;
     let items = n_kv * t.div_ceil(ATTN_ROWS);
     let active = threads.min(items).min(pool.threads()).max(1);
@@ -364,7 +368,7 @@ unsafe fn attn_tile<E: KvElem>(
     let blocks = || (0..n).step_by(ATTN_KEYS).map(|p| (p, n.min(p + ATTN_KEYS)));
     let widen = |buf: &mut [f32], c: &[E], (p0, p1): (usize, usize)| {
         for (p, b) in (p0..p1).zip(buf.chunks_exact_mut(hd)) {
-            let at = p * g.kv_dim + kvh * hd;
+            let at = kvh * g.head_stride + p * hd;
             E::widen(b, &c[at..at + hd]);
         }
     };

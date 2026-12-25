@@ -1,0 +1,61 @@
+pi-lock: acquired: pi-infer 2026-12-25T03:01:11+00:00 Q4 blocking dumps
+on: governor=performance, fan=max, active trips lowered (saved to /run/pinfer-benchmode.state)
+policy0 cpus=[0 1 2 3] governor=performance cur_khz=2400000
+thermal policy=step_wise temp_mC=52900 active_trips=[1:20000 2:20500 3:21000 4:21500]
+fan cur_state=4/4 rpm=2862
+benchmode: ON (saved state in /run/pinfer-benchmode.state)
+6.12.105-lab+
+2026-12-25T03:01:11+00:00
+new 260e97ffef6cc2f9746a667c1e700e871935c988
+add bb27d995bbcb489cd522697ee021e2543d903f6d
+big 2284d13ba39e2fca1fd8c2742a0aaa8274b0b05b
+old 0b24075d0bec0b83f82f7254ee9e6c59f8ee2ecb
+eec8471edf5f9e34f2eb11d4281a9a9212a37e4e2ab255901105885aaeaa39dc  pinfer-old
+d88c119e61527ea765950a0685c0942ffcd8dbf409ed97b78017c3f35375f80f  pinfer-add
+d1436a00c4c98813f27d8b906cd21dc838cba52bb9d7a35c3bfcae91c77e28de  pinfer-new
+5c53494e780282168b8a285a4cb89fe1d00920f101bf71c0603567d75c8443b6  peakops
+............................
+test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.52s
+
+.....................................
+test result: ok. 37 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.16s
+
+r300: 300 tokens, prefill 15184 ms, 8 greedy in 802 ms
+r37: 37 tokens, prefill 1934 ms, 8 greedy in 654 ms
+r300: 300 tokens, prefill 14573 ms, 8 greedy in 785 ms
+r37: 37 tokens, prefill 1865 ms, 8 greedy in 655 ms
+SAME 1.7b-q4_0 T=1 12 files bin=big
+r300: 300 tokens, prefill 3994 ms, 8 greedy in 774 ms
+r37: 37 tokens, prefill 496 ms, 8 greedy in 719 ms
+SAME 1.7b-q4_0 T=4 12 files bin=big
+r300: 300 tokens, prefill 14326 ms, 8 greedy in 1134 ms
+r37: 37 tokens, prefill 1781 ms, 8 greedy in 1067 ms
+r300: 300 tokens, prefill 14078 ms, 8 greedy in 1151 ms
+r37: 37 tokens, prefill 1793 ms, 8 greedy in 1051 ms
+SAME 1.7b-q8_0 T=1 12 files bin=big
+r300: 300 tokens, prefill 3850 ms, 8 greedy in 1379 ms
+r37: 37 tokens, prefill 476 ms, 8 greedy in 1283 ms
+SAME 1.7b-q8_0 T=4 12 files bin=big
+r300: 300 tokens, prefill 6266 ms, 8 greedy in 354 ms
+r37: 37 tokens, prefill 726 ms, 8 greedy in 251 ms
+r300: 300 tokens, prefill 5952 ms, 8 greedy in 354 ms
+r37: 37 tokens, prefill 709 ms, 8 greedy in 251 ms
+SAME 0.6b-q4_0 T=1 12 files bin=big
+r300: 300 tokens, prefill 1691 ms, 8 greedy in 322 ms
+r37: 37 tokens, prefill 313 ms, 8 greedy in 287 ms
+SAME 0.6b-q4_0 T=4 12 files bin=big
+r300: 300 tokens, prefill 6040 ms, 8 greedy in 474 ms
+r37: 37 tokens, prefill 677 ms, 8 greedy in 370 ms
+r300: 300 tokens, prefill 5812 ms, 8 greedy in 474 ms
+r37: 37 tokens, prefill 663 ms, 8 greedy in 372 ms
+SAME 0.6b-q8_0 T=1 12 files bin=big
+r300: 300 tokens, prefill 1659 ms, 8 greedy in 550 ms
+r37: 37 tokens, prefill 184 ms, 8 greedy in 476 ms
+SAME 0.6b-q8_0 T=4 12 files bin=big
+ALL DONE 2026-12-25T03:04:18+00:00 58400 mC throttled=0x0
+off: governor, trip points and fan restored
+policy0 cpus=[0 1 2 3] governor=ondemand cur_khz=2400000
+thermal policy=step_wise temp_mC=60050 active_trips=[1:50000 2:60000 3:67500 4:75000]
+fan cur_state=1/4 rpm=8505
+benchmode: off
+pi-lock: released (pi-infer)
