@@ -68,7 +68,7 @@ So steps 1 and 2 could close most of the gap, and step 3 could close it. The oth
 
 ## What was built (25 December, branch `q4-kernel`)
 
-**No speed has been measured yet.** Everything here is tested for identical output only, in the emulator.
+Exploratory test, not a campaign: the numbers here decide only whether the code is kept.
 
 - **Step 0:** `peakops --kernel cost` times `scvtf`, `fcvtl`, `fsub`, `fmul` by lane, `fadd`, `mov` and `movi`.
 - **Step 1:** done as planned. In the compiled 4 × 8 tile, the 8 `scvtf` per block became 8 additions, and nothing else in the loop changed.
@@ -76,3 +76,13 @@ So steps 1 and 2 could close most of the gap, and step 3 could close it. The oth
 - **Blocking 1,2,128,128** (longer strips, each unpacked strip used twice as often) needs no code. The test runs it next to the default.
 
 The test is `pi/q4-ab.sh`, and `harness/q4_ab.py` applies the 2 % rule to its log.
+
+### First series on the Pi (25 December, `data/raw/ab-q4/q4-ab-20261225T0153Z.log`)
+
+- **Output:** all tests pass on the board, and the dumped logits of all four models are byte-identical to the campaign's build at T = 1 and 4 (8 of 8).
+- **Costs (step 0):** one core completes 2.0 SDOT per cycle but only 0.5 `scvtf` or `fcvtl`, against 2.0 `fsub` or `fadd`. So `scvtf` costs what the plan assumed.
+- **Matrix products alone:** the share of the SDOT peak rises by 1.4 to 2.1 points for Q4_0 (T = 1 and 4), and changes by −0.1 to 1.7 points for Q8_0; with blocking 1,2,128,128 by 1.8 to 3.7 and 0.8 to 1.8 points.
+- **pp512 at T = 4:** 21 of the 54 runs broke the 75 °C gate and don't count, so some comparisons have only 0 to 2 pairs left. The cause is the test's own rule: it let a run start at 60 °C, and the campaigns start at 55 °C.
+
+**Decided before the second series:** pp512 is repeated in full with a start at 55 °C or less. Nothing else changes: the same binaries, order, six rounds, 75 °C gate and 2 % rule. The second series replaces the first for every version, including `new`, which passed the first one narrowly (1.025×).
+
