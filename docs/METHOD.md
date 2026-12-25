@@ -568,6 +568,13 @@ that build. Everything in §9 applies unless it is changed here.
   because the margins are thin: v1's hottest run in A reached 73.25 °C, and at
   depth 2048 T = 3 peaked at 73.8 °C. The rule is §9's: one heat, throttle or
   clock reason and the blocks don't start.
+- **Outcome of the pilots (2026-12-25).** `pilot-v2`: 18 of 18 runs valid, the
+  hottest at 72.7 °C. `pilot-v2-d2048`: 18 of 18 valid, no heat, throttle or
+  clock reason, the hottest at 73.8 °C. C and D are therefore frozen, before any
+  of their runs, with their cells, N and gates as drafted. The pilot took 118 s
+  per run at T = 3, cooling included, which leaves the estimates above as they
+  are. D is booked for a slot of 8 h and C for one of 9 h, so that each slot
+  can hold its whole block.
 - **Cool start.** Unchanged: a run starts at 55 °C or less, after at most ten
   minutes of waiting. All 240 runs of v1's block A passed with it.
 - **Build.** The engine of commit e6d05ac (unchanged up to 0814476). On the Pi its
