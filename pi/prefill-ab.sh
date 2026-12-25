@@ -47,8 +47,11 @@ run() {
   [[ $x == 0x0 ]] || { echo "THROTTLE BIT SET, stopping"; exit 4; }
 }
 [[ $(thr) == 0x0 ]] || { echo "throttled before the start"; exit 4; }
-sudo -n /usr/local/sbin/pinfer-benchmode on
+# The signal traps matter: without them a time limit's SIGTERM to the whole
+# group often ends the shell before its EXIT trap, and benchmode stays on.
+trap 'exit 143' TERM INT HUP
 trap 'sudo -n /usr/local/sbin/pinfer-benchmode off' EXIT
+sudo -n /usr/local/sbin/pinfer-benchmode on
 uname -r; date -Is; cat COMMITS ~/pi-infer/m9/COMMIT; sha256sum pinfer-* ~/pi-infer/m9/pinfer-musl
 MODELS=(1.7b-q8_0 1.7b-q4_0 0.6b-q8_0 0.6b-q4_0)
 for m in "${MODELS[@]}"; do [[ -r $M/qwen3-$m.gguf ]] || { echo "no $m"; exit 2; }; done

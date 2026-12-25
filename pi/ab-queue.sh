@@ -15,6 +15,7 @@ KERNEL=${KERNEL:-6.12.105-lab+}
 GOV=${GOV:-/sys/devices/system/cpu/cpufreq/policy0/scaling_governor}
 PI_LOCK_BIN=${PI_LOCK_BIN:-$HOME/pi-infer/bin/pi-lock}
 POLL=${POLL:-60}
+MIN_LEFT=${MIN_LEFT:-1800} # less time than this is not worth a start
 up() { local u _; read -r u _ </proc/uptime; echo "${u%.*}"; }
 T0=$(up)
 now() { echo $(($(up) - T0)); }
@@ -35,6 +36,14 @@ done
 [[ $(vcgencmd get_throttled) == throttled=0x0 ]] || { say "GIVE UP: $(vcgencmd get_throttled)"; exit 1; }
 [[ $(cat "$GOV") == ondemand ]] || { say "GIVE UP: governor $(cat "$GOV")"; exit 1; }
 left=$(($3 - $(now)))
+((left >= MIN_LEFT)) || { say "GIVE UP: only ${left}s left"; exit 1; }
 say "start, at most ${left}s"
 "$PI_LOCK_BIN" run pi-infer "fast-math A/B" -- timeout -k 20 "$left" ./prefill-ab.sh >ab.log 2>&1 9>&-
-say "ended, exit $?; $("$PI_LOCK_BIN" status 2>&1 | head -1); $(vcgencmd get_throttled); governor $(cat "$GOV")"
+rc=$?
+# Safety net: prefill-ab.sh turns benchmode off itself, also when it is stopped.
+if [[ $(cat "$GOV") != ondemand ]] && "$PI_LOCK_BIN" acquire pi-infer "benchmode off" >/dev/null 2>&1; then
+  sudo -n /usr/local/sbin/pinfer-benchmode off
+  say "benchmode was still on: turned off"
+  "$PI_LOCK_BIN" release pi-infer >/dev/null 2>&1
+fi
+say "ended, exit $rc; $("$PI_LOCK_BIN" status 2>&1 | head -1); $(vcgencmd get_throttled); governor $(cat "$GOV")"

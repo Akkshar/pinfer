@@ -3,14 +3,14 @@
 //!
 //! `x = n ln 2 + r` with `n` a whole number and `|r| <= ln 2 / 2`, so
 //! `exp(x) = 2^n * exp(r)`. `exp(r)` is a polynomial of degree 6 whose own
-//! error is 3e-9 relative; the result is within 1.01 units in the last place of
+//! error is 4e-9 relative; the result is within 1.01 units in the last place of
 //! the exact value (tested).
 //!
 //! The scalar and the NEON code do the same operations in the same order, so
 //! they give the **same bits** (NaNs aside), and unlike the C library's `exp`
 //! the same on every target.
 
-/// Below this, `exp` is smaller than the smallest normal f32: it gives 0.
+/// Below this, `exp` gives 0. (Normal results would end at -87.34.)
 const LOW: f32 = -87.0;
 /// Above this, the exponent would overflow: `exp` gives `exp(HIGH)`.
 const HIGH: f32 = 88.0;
