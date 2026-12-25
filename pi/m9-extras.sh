@@ -1,10 +1,14 @@
 #!/usr/bin/env bash
-# On the Pi (METHOD.md §9, §10), under the pi-lock: M9's measurements that are not
+# On the Pi (METHOD.md §9, §11), under the pi-lock: M9's measurements that are not
 # campaign cells.
 #
-#   STAGES="tests prof load" pi-lock run pi-infer "M9 extras" -- ~/pi-infer/m9v2/m9-extras.sh
+#   STAGES="tests prof load" pi-lock run pi-infer "M9 extras" -- ~/pi-infer/m9v3/m9-extras.sh
 #
 #   tests  the unit-test binaries on the A76, NEON and forced scalar.
+#   same   the logits, layer outputs and greedy tokens of the campaign's binary
+#          on 1-4 threads against the previous campaign's (m9v2) on one, for all
+#          four models. Only 16 of 16 byte-identical write SAME, which holds
+#          the binary's sha256; m9-chain.sh starts no campaign without it.
 #   prof   per-op profile of pp512 and tg128 with the `prof` build (timers on;
 #          never compared with llama.cpp), 1.7B and 0.6B, T=1..4.
 #   load   time from process start to the end of a one-token prompt, the same
@@ -13,7 +17,7 @@
 #          which needs no root; m9-cached.py records how much was still cached).
 # Every timed line is bracketed by temperature and throttle readings.
 set -euo pipefail
-cd "$HOME/pi-infer/m9v2"
+cd "$HOME/pi-infer/m9v3"
 STAGES=${STAGES:-"tests prof load"}
 MODELS=$HOME/pi-infer/models
 LD=$HOME/pi-infer/llama.cpp/build-default/bin/llama-bench
@@ -42,6 +46,37 @@ if want tests; then
     echo "-- $t, forced scalar"
     PINFER_ISA=scalar "$t" --quiet 2>&1 | tail -3
   done
+fi
+
+if want same; then
+  rm -f SAME
+  sha=$(sha256sum <pinfer-musl | cut -c1-64) good=0
+  echo "same: pinfer-musl $sha against $(cat ../m9v2/COMMIT) $(sha256sum <../m9v2/pinfer-musl | cut -c1-64)"
+  dump() { # <name> <binary> <model> <threads>
+    rm -rf "dump-$1"
+    taskset -c "${cpus[$4]}" "$2" dump --threads "$4" --numerics quant --prompts ../ab-prefill/prompts.json \
+      --out "dump-$1" "$MODELS/$3.gguf" >/dev/null
+    (cd "dump-$1" && find . -type f -name '*.npy' | sort | xargs -r sha256sum) >"$1.sums"
+    [[ -s $1.sums ]] || { echo "no output from $2"; exit 3; }
+  }
+  for m in qwen3-1.7b-q8_0 qwen3-1.7b-q4_0 qwen3-0.6b-q8_0 qwen3-0.6b-q4_0; do
+    cool
+    dump old ../m9v2/pinfer-musl "$m" 1
+    for t in 1 2 3 4; do
+      cool
+      dump new ./pinfer-musl "$m" "$t"
+      if cmp -s old.sums new.sums; then
+        echo "SAME $m T=$t $(wc -l <new.sums) files"
+        good=$((good + 1))
+      else
+        echo "DIFFERENT $m T=$t"
+      fi
+    done
+  done
+  rm -rf dump-old dump-new old.sums new.sums
+  state
+  ((good == 16)) || { echo "only $good of 16 identical"; exit 3; }
+  echo "$sha" >SAME
 fi
 
 if want prof; then

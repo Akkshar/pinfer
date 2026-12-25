@@ -583,3 +583,45 @@ that build. Everything in §9 applies unless it is changed here.
   depth 2048 and T = 3 was 2.0–3.2× as fast as v1's in that exploratory test, so
   the estimates above are upper bounds for pinfer's share.
 - **Binaries** go to `~/pi-infer/m9v2`; v1's stay in `~/pi-infer/m9`.
+
+## 11. M9 on engine v3: campaign v3 (2026-12-25)
+
+Written before any v3 data. On 2026-12-25 the user decided to wait for a new
+build before measuring depth 2048, and to repeat blocks A and B on it. §9 and
+§10 apply unless something is changed here.
+
+- **Build.** Campaign v2's engine plus two changes that keep every output bit:
+  the KV cache laid out per head (`kv-layout`), and the prefill kernel without
+  integer-to-float conversions, with blocking 1,2,128,128 (`q4-kernel`,
+  [prefill-q4-plan.md](prefill-q4-plan.md)). Exploratory tests chose both. Their
+  speeds are not results and are not quoted next to campaign numbers.
+- **Output check first.** The chain's `check` stage runs the unit tests on the
+  Pi and compares the installed binary's logits, layer outputs and greedy tokens
+  on 1, 2, 3 and 4 threads with v2's binary on one thread, for all four models.
+  All 16 comparisons must be byte-identical. Otherwise no campaign starts, not
+  even a pilot. The check is tied to the binary's sha256, so another build needs
+  its own.
+- **Blocks, cells, N, gates, statistics, cool start: as in v2.** Only the names,
+  the binary's path and the order seeds differ.
+
+  | Block | Spec | Cells | Runs | Time |
+  |---|---|---|---|---|
+  | A | `results-v3a.toml` | 1.7B, pp512 + tg128, T = 1–4 | 240 | 4.7 h in v2 |
+  | B | `results-v3b.toml` | 0.6B, pp512 + tg128, T = 1–4 | 240 | 1.8 h in v2 |
+  | C | `results-v3c-d2048.toml` | 1.7B, tg128@d2048, T = 1–3 | 180 | up to 8.5 h, estimated |
+  | D | `results-v3d-d2048.toml` | 0.6B, tg128@d2048, T = 1–3 | 180 | up to 5.5 h, estimated |
+
+- **Pilots.** `pilot-v3` decides on A and B, `pilot-v3-d2048` on C and D, each
+  with 18 runs and §9's rule: one heat, throttle or clock reason and the blocks
+  don't start. Both changes did more work per second than v2's build in
+  the exploratory tests, and the cache layout ran about 1 °C hotter there. v2's
+  pilot at depth 2048 peaked at 73.8 °C, so `pilot-v3-d2048` may well fail.
+- **If `pilot-v3-d2048` fails,** C and D are not run as they are, and the 75 °C
+  gate doesn't move. What happens then (T = 1–2 only, or no depth-2048 numbers)
+  is the user's decision, taken and written here before any run of C or D.
+- **What is published.** v3 replaces v2 in the README and RESULTS.md only once A
+  and B are complete; until then v2 stays. v1 and v2 remain in the repository as
+  earlier builds. No ratio is ever taken between campaigns.
+- **C and D of v2 were never run.** Their specs stay in the repository, frozen
+  and unused: no data was discarded.
+- **Binaries** go to `~/pi-infer/m9v3`; v1's and v2's stay where they are.

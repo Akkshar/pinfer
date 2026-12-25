@@ -1,0 +1,84 @@
+# DRAFT until its pilot-v3-d2048 is clean. Then this
+# header says FROZEN, and the file is never edited again.
+# Results campaign v3, block C: Qwen3-1.7B, tg128 from a cache holding 2048 tokens (METHOD.md §11).
+# 3 engine builds x 2 quants x T=1..3 = 18 runs per round, N=10: 180 runs.
+# T=4 is left out for every engine: pinfer broke the 75 C gate there in
+# pilot-m9-d2048. Filling the cache is not timed, but its heat counts.
+
+[campaign]
+name = "results-v3c-d2048"
+kind = "results"
+description = "block C: pinfer and llama.cpp b13385 (OpenMP, pthread) x Qwen3-1.7B x Q8_0/Q4_0 x T=1..3, tg128 at depth 2048, N=10 interleaved"
+n = 10
+order_seed = 20270323
+expect_kernel = "6.12.105-lab+"
+max_block_minutes = 170
+run_timeout_s = 900
+max_attempts = 3
+session_warmups = 1
+
+# The same gates as baseline-v1 (METHOD.md §2).
+[gates]
+max_temp_c = 75.0
+start_temp_c = 55.0
+cooldown_cap_s = 600
+canary_min_ghz = 2.35
+min_sample_clock_ghz = 2.35
+max_busy_cpus = 0.5
+max_proc_pct = 5.0
+busy_window_s = 2.0
+busy_wait_cap_s = 60
+
+[matrix]
+threads = [1, 2, 3]
+tests = ["tg128@d2048"]
+cpusets = { "1" = [3], "2" = [2, 3], "3" = [1, 2, 3], "4" = [0, 1, 2, 3] }
+
+[ceilings]
+membw_bin = "~/pi-infer/bin/membw"
+membw_args = ["--kernel", "all", "--threads", "1,2,3,4", "--sizes", "32k,256k,1m,512m", "--reps", "5"]
+peakops_bin = "~/pi-infer/bin/peakops"
+peakops_args = ["--kernel", "all", "--threads", "1,2,3,4", "--ms", "300", "--reps", "5"]
+
+[[engine]]
+name = "llama-default"
+kind = "llama-bench"
+bin = "~/pi-infer/llama.cpp/build-default/bin/llama-bench"
+build = "llama.cpp b13385, OpenMP (default), GGML_NATIVE=ON, Release; pi/build-llama.sh"
+# The OpenMP build ignores -C: the runner pins the process, OpenMP pins threads.
+pinning = "omp"
+env = { OMP_PROC_BIND = "close", OMP_PLACES = "cores" }
+args = ["-fa", "on", "-ctk", "f16", "-ctv", "f16", "-b", "2048", "-ub", "512", "-r", "1"]
+
+[[engine]]
+name = "llama-pthread"
+kind = "llama-bench"
+bin = "~/pi-infer/llama.cpp/build-pthread/bin/llama-bench"
+build = "llama.cpp b13385, GGML_OPENMP=OFF (pthread), GGML_NATIVE=ON, Release; pi/build-llama.sh"
+# The runner adds -C <mask of the T CPUs> --cpu-strict 1 and pins the process.
+pinning = "cpumask"
+args = ["-fa", "on", "-ctk", "f16", "-ctv", "f16", "-b", "2048", "-ub", "512", "-r", "1"]
+
+# pinfer: campaign v2's build plus the per-head cache layout (kv-layout) and the
+# faster prefill kernel with blocking 1,2,128,128 (q4-kernel), all fusions on
+[[engine]]
+name = "pinfer"
+kind = "llama-bench"
+bin = "~/pi-infer/m9v3/pinfer-musl-bench"
+build = "pinfer (commit in ~/pi-infer/m9v3/COMMIT), aarch64-unknown-linux-musl, target-cpu=cortex-a76, release"
+pinning = "omp"
+args = ["-r", "1", "--fuse", "all"]
+
+[[model]]
+name = "qwen3-1.7b-q8_0"
+file = "~/pi-infer/models/qwen3-1.7b-q8_0.gguf"
+sha256 = "837f9c8bb0a1ff24f899b3fdb0978eb62f789a2b88713be54c4099cb886a6fd4"
+size = 2165045376
+quant = "Q8_0"
+
+[[model]]
+name = "qwen3-1.7b-q4_0"
+file = "~/pi-infer/models/qwen3-1.7b-q4_0.gguf"
+sha256 = "537b105946889c2ca081c5c7f763649f83f65356aa0d30d0ee6efd785d889217"
+size = 1149237376
+quant = "Q4_0"
