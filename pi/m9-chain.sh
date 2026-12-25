@@ -10,8 +10,9 @@
 #           v2's, byte for byte (m9-extras.sh). No campaign starts until it has passed
 #           for exactly the binary that is installed.
 #   pilot   pilot-v3: the hottest block A cells at the campaign's own gates. Any
-#           heat, throttle or clock reason in it, or an incomplete pilot, ends the
-#           chain: nothing else runs, and the data is left for the user.
+#           heat, throttle or clock reason in it, or an incomplete pilot, and
+#           blocks A and B don't run; the data is left for the user. The stages
+#           after them don't depend on it and have their own checks.
 #   a, b    results-v3a (1.7B), results-v3b (0.6B): sessions of at most 170 min,
 #           resumed by run id, until complete or out of time. More than 10 %
 #           invalid attempts after a session ends the chain (PLAN.md R3).
@@ -127,6 +128,11 @@ if ((${#bad[@]})); then
   say "GIVE UP: $(IFS=';'; echo "${bad[*]}"); nothing was run"
   exit 1
 fi
+# Again, hours after it was queued: this binary, not the one that waited here then.
+if ! want check && ! checked; then
+  say "GIVE UP: the installed binary is no longer the one that passed the output check; nothing was run"
+  exit 1
+fi
 say "pre-flight ok, starting; commit $(cat $M9/COMMIT), boot $(cat /proc/sys/kernel/random/boot_id 2>/dev/null)"
 
 # campaign <spec>: one session. Sets SUMMARY to the runner's last line. It does
@@ -163,12 +169,13 @@ if want check; then
   fi
 fi
 
+clean=1
 if want pilot; then
   campaign pilot-v3 || { say "STOP: the pilot failed"; exit 1; }
   h=$(reasons pilot-v3 "$HEAT")
   if ((h > 0)) || [[ $SUMMARY != *", complete" ]] || ! grep -qE 'campaign ([0-9]+)/\1 valid' <<<"$SUMMARY"; then
-    say "STOP: pilot not clean ($h runs with a heat, throttle or clock reason); no block was started"
-    exit 1
+    say "pilot not clean ($h runs with a heat, throttle or clock reason): blocks A and B are not started"
+    clean=0
   fi
 fi
 
@@ -201,12 +208,14 @@ block() {
 }
 
 # A block is begun only if it can be finished in this slot: A needs about 5 h,
-# B 2.25 h (METHOD.md §9, §11). So a late start that is too short for A still gives B.
-want a && block results-v3a "${NEED_A:-310}"
-want b && block results-v3b "${NEED_B:-150}"
+# B 1.8 h (METHOD.md §9, §11). So a late start that is too short for A still gives B.
+((clean)) && want a && block results-v3a "${NEED_A:-310}"
+((clean)) && want b && block results-v3b "${NEED_B:-125}"
 
 if want extras; then
   for s in prof:25 load:30; do
+    thr=$(throttled)
+    [ "$thr" = 0x0 ] || { say "SKIP extras ${s%:*}: throttled=$thr"; continue; }
     if (($(left) >= ${s#*:})); then
       log=pi-infer/logs/m9-extras-${s%:*}-$(date -u +%Y%m%dT%H%M%SZ).log
       STAGES=${s%:*} timeout "$(($(left) * 60))" pi-infer/bin/pi-lock run pi-infer "M9 ${s%:*}" -- $M9/m9-extras.sh >"$log" 2>&1

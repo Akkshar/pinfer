@@ -52,6 +52,7 @@ case $n in
       trap 'echo "$n s01: ended (signal) $(($(date +%s) - WANT_STOP_BY / 1000)) s after the planned end; campaign 0/12 valid"; exit 0' TERM
       sleep 60 & wait
     fi
+    [[ -n ${PILOT_STICKY:-} ]] && touch "$HOME/hot"
     [[ -n ${PILOT_REASON:-} ]] && rec "\"$PILOT_REASON\"" false
     rec "" true
     echo "$n s01: ended (complete); this session 12 valid / 0 invalid; campaign 12/12 valid, complete" ;;
@@ -80,6 +81,8 @@ R
     [[ $v == FIRST=* ]] && first=${v#*=}
     [[ $v == UNCHECKED=* ]] && rm -f "$H/pi-infer/m9v3/SAME"
     [[ $v == OTHER_BINARY=* ]] && echo newer >"$H/pi-infer/m9v3/pinfer-musl"
+    # Another binary is installed while the chain waits for its start.
+    [[ $v == SWAP=* ]] && (sleep 6; echo newer >"$H/pi-infer/m9v3/pinfer-musl") &
     [[ $v == BEGUN=* ]] && begun "${v#*=}" 1
     # A pilot from an earlier slot: how many valid runs, and one invalid run's reason.
     [[ $v == PILOT_DONE=* ]] && begun pilot-v3 "${v#*=}"
@@ -132,10 +135,12 @@ go clean 0x0 400 "$all" "chain end"
 go with-d2048 0x0 400 "pilot-v3 results-v3a results-v3a results-v3b results-v3b extras:prof extras:load pilot-v3-d2048" "postpones blocks C and D only" STAGES="d2048 extras b a pilot"
 go sticky 0xe0000 400 "" "GIVE UP: throttled=0xe0000"
 go wrong-governor 0x0 400 "" "GIVE UP: governor performance, want ondemand" GOVERNOR=performance
-go hot-pilot 0x0 400 "pilot-v3" "no block was started" PILOT_REASON=temp_max:75.2
+go hot-pilot 0x0 400 "pilot-v3 extras:prof extras:load pilot-v3-d2048" "blocks A and B are not started" STAGES="pilot a b extras d2048" PILOT_REASON=temp_max:75.2
+go throttled-pilot 0x0 400 "pilot-v3" "STOP: throttled=0xe0000 before pilot-v3-d2048" STAGES="pilot a b extras d2048" PILOT_REASON=sticky_new:0xe0000 PILOT_STICKY=1
 go busy-pilot 0x0 400 "$all" "chain end" PILOT_REASON=busy_cpus:0.7
 go too-many-invalid 0x0 400 "pilot-v3 results-v3a" "more than 10 %" BAD_RESULTS=1
 go late-start 0x0 200 "pilot-v3 results-v3b results-v3b extras:prof extras:load" "SKIP results-v3a"
+go b-just-fits 0x0 128 "results-v3b results-v3b" "chain end" STAGES="a b" PILOT_DONE=18
 go no-time-for-b 0x0 100 "pilot-v3 extras:prof extras:load" "SKIP results-v3b"
 go short-slot 0x0 24 "pilot-v3" "SKIP extras load"
 go night-b 0x0 170 "results-v3b results-v3b" "chain end" STAGES=b PILOT_DONE=18
@@ -176,6 +181,7 @@ go check-unit-test-fails 0x0 400 "extras:tests same" "STOP: the check did not pa
 go check-no-verdict 0x0 400 "extras:tests same" "STOP: the check did not pass" STAGES="check pilot" UNCHECKED=1 CHECK_SILENT=1
 go unchecked 0x0 400 "" "has no passed output check" UNCHECKED=1 START=3600
 go checked-other-binary 0x0 400 "" "has no passed output check" STAGES=d2048 OTHER_BINARY=1 START=3600
+go swapped-while-waiting 0x0 400 "" "no longer the one that passed" START=10 SWAP=1
 go held 0x0 400 "" "GIVE UP: the lock is still held"
 wait
 cat "$T"/out/*

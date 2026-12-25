@@ -33,8 +33,9 @@ PROMPTS=${PROMPTS:-../ab-prefill/prompts.json} wiki=$DATA/wiki.test.raw
 for f in "$PROMPTS" "$wiki" "$OLD" ./pinfer-musl; do [[ -r $f ]] || { echo "missing: $f"; exit 2; }; done
 for m in "${NAMES[@]}"; do [[ -r $MODELS/$m.gguf ]] || { echo "missing: $m"; exit 2; }; done
 [[ $(thr) == 0x0 ]] || { echo "throttled before the start"; exit 4; }
+pids=() slots=()
 w=$(mktemp -d /dev/shm/m9-fused.XXXXXX)
-trap 'rm -rf "$w"; sudo -n /usr/local/sbin/pinfer-benchmode off' EXIT
+trap 'kill "${pids[@]}" 2>/dev/null || true; rm -rf "$w"; sudo -n /usr/local/sbin/pinfer-benchmode off' EXIT
 trap 'exit 143' INT TERM HUP
 sudo -n /usr/local/sbin/pinfer-benchmode on
 uname -r; date -Is
@@ -42,7 +43,6 @@ echo "new $(cat COMMIT) $(sha256sum <pinfer-musl | cut -c1-64)"
 echo "old $(cat "$(dirname "$OLD")/COMMIT") $(sha256sum <"$OLD" | cut -c1-64)"
 
 # start <slot> <cpus> <command...>: pinned, in the background; output in $w/<slot>.*
-pids=() slots=()
 start() {
   local s=$1 c=$2; shift 2
   taskset -c "$c" "$@" >"$w/$s.out" 2>"$w/$s.err" &

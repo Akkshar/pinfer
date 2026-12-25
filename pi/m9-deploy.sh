@@ -42,6 +42,9 @@ done
 fi
 [[ ${STAGE_ONLY:-} == 1 ]] && { echo "staged in $stage (commit $(cat "$stage/COMMIT")); nothing copied"; exit 0; }
 
-"${SSH[@]}" 'mkdir -p ~/pi-infer/m9v3'
+# Bash reads a script as it runs: a chain that waits for its start would go on
+# in the middle of the new file. Stop it first, and queue it again afterwards.
+"${SSH[@]}" 'mkdir -p ~/pi-infer/m9v3; flock -n ~/pi-infer/m9v3/chain.lock true' ||
+  { echo "a chain is waiting or running on the Pi (~/pi-infer/logs/m9-chain.log); nothing was copied" >&2; exit 1; }
 "${SCP[@]}" "$stage"/* "$PI:pi-infer/m9v3/"
 "${SSH[@]}" 'chmod +x ~/pi-infer/m9v3/*; ls -l ~/pi-infer/m9v3; cat ~/pi-infer/m9v3/COMMIT'
