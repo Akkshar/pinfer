@@ -1,6 +1,7 @@
 """After pi/m9-pull.sh: check the new campaigns, then print what each gap and each "(check)" of docs/writeup-1.md needs.
 
-    uv run python m9_results.py                         the v2 campaigns that are in data/raw
+    uv run python m9_results.py                         the v3 campaigns that are in data/raw
+    uv run python m9_results.py --version v2            those of another version
     uv run python m9_results.py results-v1a results-v1b any others (the same questions put to older data)
 
 It writes nothing. Exit code 1 if a campaign fails a validity rule of METHOD.md. The numbers come from report.py's own
@@ -17,8 +18,7 @@ from pathlib import Path
 
 import report as R
 
-BLOCKS = ("results-v2a", "results-v2b", "results-v2d-d2048", "results-v2c-d2048")
-PILOTS = ("pilot-v2", "pilot-v2-d2048")
+NAMES = ("pilot-{}", "pilot-{}-d2048", "results-{}a", "results-{}b", "results-{}d-d2048", "results-{}c-d2048")
 HEAT = ("throttled_now", "sticky_new", "temp_max", "start_temp", "clock_dip", "canary_p")  # pi/m9-chain.sh
 GATE_C = 75.0
 PILOT_RUNS = 18  # pi/m9-chain.sh
@@ -56,7 +56,7 @@ def check_campaign(root: Path, name: str) -> tuple[list[str], str]:
 
 
 def load(root: Path, names: list[str]) -> R.Data:
-    cfg = {"threads": {"tg128@d2048": [1, 2, 3]}} if any(n.startswith("results-v2") for n in names) else {}
+    cfg = {} if any(n.startswith("results-v1") for n in names) else {"threads": {"tg128@d2048": [1, 2, 3]}}
     return R.campaigns(root, cfg, names)
 
 
@@ -105,7 +105,8 @@ def gaps(d: R.Data) -> list[tuple[str, str]]:
         if test == "tg128@d2048":
             for at, r in by.items():
                 x = [R.med(R.ts(d, e, m, test, t)) for e, t in (r["a"], r["b"])]
-                add(f"§9: {' '.join(R.name(m))}, {'best T' if at == 'best' else f'T={at}'}", f"{x[0]:.2f} vs {x[1]:.2f} tok/s, {R.r_cell(r)}, {r['words']}")
+                add(f"§9: {' '.join(R.name(m))}, {'best T' if at == 'best' else f'T={at}'}", f"{x[0]:.2f} vs {x[1]:.2f} tok/s, {R.r_cell(r)}, {r['words']}"
+                    + (f"; {share(m, test, 'a')} vs {share(m, test, 'b')} of the read bandwidth, KV cache counted" if at == "best" else ""))
     return out
 
 
@@ -152,12 +153,13 @@ def expectations(d: R.Data) -> list[tuple[str, bool, str]]:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("campaigns", nargs="*")
+    ap.add_argument("--version", default="v3")
     ap.add_argument("--root", type=Path, default=R.ROOT)
     a = ap.parse_args(argv)
     sys.stdout.reconfigure(encoding="utf-8")
-    here = [n for n in (a.campaigns or (*PILOTS, *BLOCKS)) if a.campaigns or (a.root / "data" / "raw" / n / "runs.jsonl").exists()]
+    here = [n for n in (a.campaigns or [x.format(a.version) for x in NAMES]) if a.campaigns or (a.root / "data" / "raw" / n / "runs.jsonl").exists()]
     if not here:
-        print("no v2 campaign in data/raw; run pi/m9-pull.sh first")
+        print(f"no {a.version} campaign in data/raw; run pi/m9-pull.sh first")
         return 1
     print("== 1. Are the runs valid?")
     failed = []

@@ -128,7 +128,7 @@ Each at its best T: pinfer T=2 / llama-pthread T=2 = 0.908 [0.897, 0.915], pinfe
 
 ## Before the last pinfer change
 
-Median tok/s, `results-v1a`, `results-v1b` (an older pinfer build) → this campaign. The two ran on different days, so no ratio is taken between them (METHOD.md §10). llama.cpp's binaries did not change: the difference in its columns is a difference between the days.
+Median tok/s, `results-v1a`, `results-v1b` (an older pinfer build) → this campaign. The two ran on different days, so no ratio is taken between them (METHOD.md §10 and §11). llama.cpp's binaries did not change: the difference in its columns is a difference between the days.
 
 | Model | Test | T | pinfer | llama.cpp (OpenMP) | llama.cpp (pthread) |
 |---|---|---|---|---|---|

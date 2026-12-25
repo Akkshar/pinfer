@@ -630,6 +630,14 @@ build before measuring depth 2048, and to repeat blocks A and B on it. §9 and
 - **What is published.** v3 replaces v2 in the README and RESULTS.md only once A
   and B are complete; until then v2 stays. v1 and v2 remain in the repository as
   earlier builds. No ratio is ever taken between campaigns.
+- **Share of the ceiling at depth 2048** (added 2026-12-25, before any v3 data).
+  §9 counts weight bytes only. After a 2048-token prompt a generated token also
+  reads the whole KV cache, so there the bytes per token are the weights plus
+  2 × 28 layers × 8 KV heads × 128 × 2 bytes × 2112 positions (the mean depth of
+  the 128 tokens) = 242 MB, as PLAN §4.2 defines it. Both engines keep the cache
+  in f16, so the same number is added for both and no ratio changes. For tg128
+  from an empty cache the KV part averages 7 MB per token, 2.2 % of the weight
+  bytes for 0.6B Q4_0 and less for the others; it stays left out, as in §9.
 - **C and D of v2 were never run.** Their specs stay in the repository, frozen
   and unused: no data was discarded.
 - **Binaries** go to `~/pi-infer/m9v3`; v1's and v2's stay where they are.
