@@ -26,6 +26,11 @@ impl Rng {
     }
 }
 
+/// The bits, because `==` on floats takes +0 and -0 as equal.
+fn bits(v: &[f32]) -> Vec<u32> {
+    v.iter().map(|x| x.to_bits()).collect()
+}
+
 #[derive(Clone)]
 struct Tiny {
     arch: &'static str,
@@ -853,11 +858,11 @@ fn trailing_unit_dims_are_ignored() {
 // -------------------------------------------- repacked weights (M5)
 
 /// Logits of a whole-prompt pass and of one decode step after it.
-fn prompt_and_step(m: &Model) -> (Vec<f32>, Vec<f32>) {
+fn prompt_and_step(m: &Model) -> (Vec<u32>, Vec<u32>) {
     let mut c = m.new_cache(16);
     let all = m.forward(&mut c, &PROMPT, LogitsAt::All, None).unwrap();
     let step = m.forward(&mut c, &[9], LogitsAt::Last, None).unwrap();
-    (all, step)
+    (bits(&all), bits(&step))
 }
 
 /// Repacking changes where the weights are read from, never a result: in
@@ -926,13 +931,13 @@ fn repack_leaves_other_types_in_the_source() {
 
 /// A prompt, then single-token steps (the decode path), as last-position
 /// logits.
-fn decode_run(m: &Model) -> Vec<Vec<f32>> {
+fn decode_run(m: &Model) -> Vec<Vec<u32>> {
     let mut c = m.new_cache(32);
     let mut out = vec![m.forward(&mut c, &PROMPT, LogitsAt::Last, None).unwrap()];
     for tok in [9u32, 3, 7, 5, 1] {
         out.push(m.forward(&mut c, &[tok], LogitsAt::Last, None).unwrap());
     }
-    out
+    out.iter().map(|v| bits(v)).collect()
 }
 
 fn fusion_subsets() -> Vec<Fusions> {
@@ -1184,7 +1189,7 @@ fn skewed_worker_starts_do_not_change_the_product() {
 
 /// A prompt, a second prefill call after it (keys before the call), then
 /// three single-token steps.
-fn prefill_and_steps(m: &Model, prompt: &[u32]) -> Vec<Vec<f32>> {
+fn prefill_and_steps(m: &Model, prompt: &[u32]) -> Vec<Vec<u32>> {
     let mut c = m.new_cache(48);
     let mut out = vec![m.forward(&mut c, prompt, LogitsAt::All, None).unwrap()];
     out.push(
@@ -1194,7 +1199,7 @@ fn prefill_and_steps(m: &Model, prompt: &[u32]) -> Vec<Vec<f32>> {
     for tok in [4, 41, 4] {
         out.push(m.forward(&mut c, &[tok], LogitsAt::Last, None).unwrap());
     }
-    out
+    out.iter().map(|v| bits(v)).collect()
 }
 
 /// The prefill GEMM gives the GEMV's bits (`min_tokens: 0`) for every
@@ -1509,7 +1514,7 @@ fn synthetic_gemm_equals_the_synthetic_gemv() {
             });
             let mut out = vec![f32::NAN; tokens * rows];
             g.run(&mut out);
-            assert_eq!(out, want, "{ty} T={threads} {blocking:?}");
+            assert_eq!(bits(&out), bits(&want), "{ty} T={threads} {blocking:?}");
         }
     }
 }

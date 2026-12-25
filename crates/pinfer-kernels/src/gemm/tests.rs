@@ -220,8 +220,14 @@ fn parts_cover_the_product_exactly() {
             blocks: nb,
             group: &get,
         };
-        // A 3 x 2 grid of parts, as threads would split it, run one by one.
-        for (tm, tn) in [(3, 2), (1, 4), (5, 1)] {
+        // A 3 x 2 grid of parts, as threads would split it, run one by one:
+        // in one pass over the blocks, and continued after every `kc`.
+        let mut blockings = vec![Blocking::DEFAULT];
+        for (gm, pn, kc) in [(1, 2, 1), (3, 2, 3), (2, 1, 2)] {
+            blockings.push(Blocking { gm, pn, nc: 8, kc });
+        }
+        let grids = [(3, 2), (1, 4), (5, 1)];
+        for (blk, (tm, tn)) in blockings.iter().flat_map(|b| grids.map(|g| (b, g))) {
             let mut out = vec![f32::NAN; tokens * rows];
             let om = OutMat::new(&mut out, tokens, rows, rows);
             let mut scratch = Vec::new();
@@ -229,9 +235,9 @@ fn parts_cover_the_product_exactly() {
                 let gr = split_range(w.groups(), tm, i % tm);
                 let pr = split_range(panels.panels(), tn, i / tm);
                 // SAFETY: the parts are disjoint and run one after another.
-                unsafe { gemm_part(&w, &panels, om, gr, pr, &Blocking::DEFAULT, &mut scratch) };
+                unsafe { gemm_part(&w, &panels, om, gr, pr, blk, &mut scratch) };
             }
-            assert_eq!(bits(&out), bits(&want), "{kind:?} {tm}x{tn}");
+            assert_eq!(bits(&out), bits(&want), "{kind:?} {tm}x{tn} {blk:?}");
         }
     }
 }
@@ -459,7 +465,7 @@ fn wide_output_keeps_the_columns_past_the_rows() {
 /// Every sum a block can have, converted as the NEON tile does it.
 #[test]
 fn float_bias_converts_every_block_sum_exactly() {
-    const MAX: i32 = QK as i32 * 128 * 127;
+    const MAX: i32 = QK as i32 * 128 * 128;
     for s in -MAX..=MAX {
         let f = f32::from_bits((FLOAT_BIAS + s) as u32) - f32::from_bits(FLOAT_BIAS as u32);
         assert_eq!(f.to_bits(), (s as f32).to_bits(), "{s}");
@@ -510,4 +516,115 @@ fn tile_equals_scalar_at_the_largest_sums() {
         }
     }
     assert_eq!(seen, QK as i32 * 128 * 127);
+}
+
+/// The whole product at the largest sums, activations of -128 included: full
+/// tiles, which write straight into the output, and partial ones, with the
+/// blocks in one pass and continued.
+#[test]
+fn gemm_equals_the_gemv_at_the_largest_sums() {
+    let (nb, tokens) = (3, 11);
+    let one = f16::from_f32(1.0).to_bits().to_le_bytes();
+    let mut largest = 0f32;
+    for kind in [Kind::Q8, Kind::Q4] {
+        // The ends of the weights' range as stored: i8, or two nibbles + 8.
+        let (low, high, quants) = match kind {
+            Kind::Q8 => (0x80, 0x7f, QK),
+            Kind::Q4 => (0x00, 0xff, QK / 2),
+        };
+        for rows in [12, 13] {
+            // Row by row all low, all high, or alternating.
+            let stored: Vec<Vec<u8>> = (0..rows)
+                .map(|r| {
+                    let (a, b) = [(low, low), (high, high), (low, high)][r % 3];
+                    let block = (0..quants).map(|i| if i % 2 == 0 { a } else { b });
+                    let block: Vec<u8> = one.into_iter().chain(block).collect();
+                    block.repeat(nb)
+                })
+                .collect();
+            let groups = pack_groups(kind, &stored, nb);
+            // Token by token -128, 127, or alternating, with a scale of 1.
+            let quant =
+                |t: usize, i: usize| [[-128i8, -128], [127, 127], [-128, 127]][t % 3][i % 2];
+            let mut panels = Panels::new(tokens, nb * QK);
+            let (pq, ps) = panels.parts_mut();
+            for (p, q) in pq.chunks_mut(nb * PANEL_BYTES).enumerate() {
+                for (i, q) in q.iter_mut().enumerate() {
+                    let t = p * PANEL + i % 16 / 4;
+                    // Element 4j + e of its block; only its parity matters.
+                    *q = if t < tokens { quant(t, i % 4) } else { 0 };
+                }
+            }
+            for s in ps.chunks_mut(PANEL_SCALES) {
+                s[..PANEL].fill(1.0);
+                s[PANEL..].fill(0.0625);
+            }
+            let mut want = vec![0f32; tokens * rows];
+            for t in 0..tokens {
+                let q: Vec<i8> = (0..nb * QK).map(|i| quant(t, i)).collect();
+                for (g, (gq, gs)) in groups.iter().enumerate() {
+                    let v = match kind {
+                        Kind::Q8 => q8x4::gemv_scalar(gq, gs, &vec![1.0; nb], &q),
+                        Kind::Q4 => q4x4::gemv_scalar(gq, gs, &vec![0.0625; nb], &q),
+                    };
+                    let n = ROWS.min(rows - g * ROWS);
+                    want[t * rows + g * ROWS..][..n].copy_from_slice(&v[..n]);
+                }
+            }
+            largest = want.iter().fold(largest, |m, v| m.max(v.abs()));
+            let get = |i: usize| (&groups[i].0[..], &groups[i].1[..]);
+            let w = Weights {
+                kind,
+                rows,
+                blocks: nb,
+                group: &get,
+            };
+            for blk in &BLOCKINGS {
+                let mut out = vec![f32::NAN; tokens * rows];
+                gemm(&w, &panels, &mut out, blk);
+                assert_eq!(bits(&out), bits(&want), "{kind:?} {rows} rows {blk:?}");
+            }
+        }
+    }
+    // Three blocks, each with the largest sum there is.
+    assert_eq!(largest, (3 * QK * 128 * 128) as f32);
+}
+
+/// Activations so small that the inverse of a block's scale overflows: the
+/// quants reach -128, and the dispatched kernels still equal the scalar ones.
+#[test]
+fn tiny_activations_equal_the_scalar_reference() {
+    let mut rng = Rng(0xbe54_66cf_34e9_0c6c);
+    let (rows, nb, tokens) = (9, 3, 6);
+    let cols = nb * QK;
+    let mut lowest = 0;
+    for kind in [Kind::Q8, Kind::Q4] {
+        let stored = stored_rows(&mut rng, kind, rows, nb);
+        let groups = pack_groups(kind, &stored, nb);
+        for size in [1e-45f32, 1e-42, 1e-38, 1e-36, 1e-5] {
+            let x: Vec<f32> = (0..tokens * cols).map(|_| rng.act() * size).collect();
+            let (mut d0, mut d1) = (vec![0f32; tokens * nb], vec![0f32; tokens * nb]);
+            let (mut q0, mut q1) = (vec![0i8; x.len()], vec![0i8; x.len()]);
+            quantize_row_q8_0_scalar(&x, &mut d0, &mut q0);
+            crate::quant::quantize_row_q8_0(&x, &mut d1, &mut q1);
+            assert_eq!((bits(&d0), &q0), (bits(&d1), &q1), "size {size:e}");
+            lowest = lowest.min(*q0.iter().min().unwrap());
+            let want = reference(kind, &groups, rows, &x, cols);
+            let mut panels = Panels::new(tokens, cols);
+            panels.quantize(&x);
+            let get = |i: usize| (&groups[i].0[..], &groups[i].1[..]);
+            let w = Weights {
+                kind,
+                rows,
+                blocks: nb,
+                group: &get,
+            };
+            for blk in &BLOCKINGS {
+                let mut out = vec![f32::NAN; tokens * rows];
+                gemm(&w, &panels, &mut out, blk);
+                assert_eq!(bits(&out), bits(&want), "{kind:?} size {size:e} {blk:?}");
+            }
+        }
+    }
+    assert_eq!(lowest, -128);
 }
