@@ -327,19 +327,30 @@ impl Model {
     /// on the fly; in quantised numerics Q8_0/Q4_0 rows are dotted with the
     /// Q8_0-quantised inputs.
     pub(crate) fn matmul(&self, m: &Mat, x: &[f32], t: usize, out: &mut [f32]) {
+        self.matmul_on(m, x, t, out, self.threads);
+    }
+
+    /// The threads for a job of `work` multiply-adds in a phase that has
+    /// `limit` threads: 1 if there is too little to split.
+    pub(crate) fn job_threads(&self, work: usize, limit: usize) -> usize {
+        let threads = if work < self.par_min_macs { 1 } else { limit };
+        #[cfg(test)]
+        MAX_JOB_THREADS.set(MAX_JOB_THREADS.get().max(threads));
+        threads
+    }
+
+    /// [`Model::matmul`] on up to `limit` threads. The decode path passes
+    /// its own count, which may differ from the prefill's.
+    pub(crate) fn matmul_on(&self, m: &Mat, x: &[f32], t: usize, out: &mut [f32], limit: usize) {
         debug_assert_eq!(x.len(), t * m.cols);
         debug_assert_eq!(out.len(), t * m.rows);
-        let threads = if m.rows * m.cols * t < self.par_min_macs {
-            1
-        } else {
-            self.threads
-        };
+        let threads = self.job_threads(m.rows * m.cols * t, limit);
         if self.numerics == Numerics::Quant && matches!(m.ty, GgmlType::Q8_0 | GgmlType::Q4_0) {
             match m.packed {
                 Some(_) if self.gemm_ok(m, t) => {
                     let mut pan = Panels::default();
-                    self.fill_panels(x, t, m.cols, &mut pan);
-                    self.gemm_mat(m, &pan, out);
+                    self.fill_panels(x, t, m.cols, &mut pan, limit);
+                    self.gemm_mat(m, &pan, out, limit);
                 }
                 Some(i) => matmul_packed(&self.packed[i], m, x, t, out, &self.pool, threads),
                 None => matmul_q(m, self.mat_bytes(m), x, t, out, &self.pool, threads),
@@ -361,6 +372,12 @@ impl Model {
         });
         transpose(&tmp, t, out);
     }
+}
+
+// The most threads a job of this thread was given since it was last set.
+#[cfg(test)]
+thread_local! {
+    pub(crate) static MAX_JOB_THREADS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
 /// `[rows][t]` to `[t][rows]`.

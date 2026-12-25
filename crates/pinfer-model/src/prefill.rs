@@ -90,28 +90,28 @@ impl Model {
             && t >= self.gemm.min_tokens
     }
 
-    /// Quantise `x` (`[t][cols]`) into `panels`, a panel per task.
-    pub(crate) fn fill_panels(&self, x: &[f32], t: usize, cols: usize, panels: &mut Panels) {
+    /// Quantise `x` (`[t][cols]`) into `panels`, a panel per task,
+    /// on up to `limit` threads.
+    pub(crate) fn fill_panels(
+        &self,
+        x: &[f32],
+        t: usize,
+        cols: usize,
+        panels: &mut Panels,
+        limit: usize,
+    ) {
         debug_assert_eq!(x.len(), t * cols);
         // Quantising is ~10 operations per value: worth threads much later
         // than a product.
-        let threads = if 8 * t * cols < self.par_min_macs {
-            1
-        } else {
-            self.threads
-        };
+        let threads = self.job_threads(8 * t * cols, limit);
         fill_panels_on(&self.pool, threads, x, t, cols, panels);
     }
 
     /// `out = W · x` for the repacked matrix `m` and the panels `x`
-    /// (`out`: `[x.tokens()][m.rows]`).
-    pub(crate) fn gemm_mat(&self, m: &Mat, x: &Panels, out: &mut [f32]) {
+    /// (`out`: `[x.tokens()][m.rows]`), on up to `limit` threads.
+    pub(crate) fn gemm_mat(&self, m: &Mat, x: &Panels, out: &mut [f32], limit: usize) {
         let p = &self.packed[m.packed.expect("the GEMM needs repacked weights")];
-        let threads = if m.rows * m.cols * x.tokens() < self.par_min_macs {
-            1
-        } else {
-            self.threads
-        };
+        let threads = self.job_threads(m.rows * m.cols * x.tokens(), limit);
         gemm_on(&self.pool, threads, &self.gemm, p, m, x, out);
     }
 
@@ -126,7 +126,7 @@ impl Model {
         panels: Option<&Panels>,
     ) {
         match panels {
-            Some(p) if self.gemm_ok(m, t) => self.gemm_mat(m, p, out),
+            Some(p) if self.gemm_ok(m, t) => self.gemm_mat(m, p, out, self.threads),
             _ => self.matmul(m, x, t, out),
         }
     }
@@ -144,7 +144,7 @@ impl Model {
         if !self.gemm_ok(m, t) {
             return None;
         }
-        self.fill_panels(x, t, m.cols, buf);
+        self.fill_panels(x, t, m.cols, buf, self.threads);
         Some(buf)
     }
 }

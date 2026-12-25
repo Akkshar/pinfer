@@ -978,6 +978,58 @@ fn decode_path_equals_the_general_pass_for_every_fusion_subset() {
     }
 }
 
+/// Generating a token uses the decode threads for every product, and only
+/// them, whichever fusions are on; a prompt uses the general threads. (The
+/// attention output projection and the head once ignored the setting.)
+#[test]
+fn decode_threads_apply_to_every_job() {
+    use crate::GemmCfg;
+    use crate::forward::MAX_JOB_THREADS;
+    use crate::prefill::LAST_ACTIVE;
+    let untied = Tiny {
+        tied: false,
+        ..Tiny::qwen3()
+    };
+    // From one token on, a generated token's products take the GEMM too.
+    for min_tokens in [GemmCfg::default().min_tokens, 1] {
+        for f in fusion_subsets() {
+            let mut m = quant_model(&untied, 23, GgmlType::Q8_0);
+            m.repack_with(f).unwrap();
+            m.set_gemm(GemmCfg {
+                min_tokens,
+                ..m.gemm()
+            });
+            m.par_min_macs = 0;
+            let want = decode_run(&m);
+            for (general, decode) in [(4, 1), (4, 2), (1, 3)] {
+                m.set_threads(general);
+                m.set_decode_threads(Some(decode));
+                let label = format!("{f} -t {general} decode {decode} min {min_tokens}");
+                assert_eq!(want, decode_run(&m), "{label}");
+                let mut c = m.new_cache(32);
+                let max = |job: &mut dyn FnMut()| {
+                    MAX_JOB_THREADS.set(0);
+                    job();
+                    MAX_JOB_THREADS.get()
+                };
+                let prompt = max(&mut || {
+                    m.forward(&mut c, &PROMPT, LogitsAt::Last, None).unwrap();
+                });
+                assert_eq!(prompt, general, "prompt, {label}");
+                let token = max(&mut || {
+                    m.forward(&mut c, &[9], LogitsAt::Last, None).unwrap();
+                });
+                assert_eq!(token, decode, "token, {label}");
+                assert!(LAST_ACTIVE.get() <= decode, "attention, {label}");
+                let greedy = max(&mut || {
+                    m.forward_topk(&mut c, &[3], 1).unwrap();
+                });
+                assert_eq!(greedy, decode, "greedy, {label}");
+            }
+        }
+    }
+}
+
 /// The cache's memory order never shows in the output: a prompt in chunks,
 /// then generated tokens up to a full cache, gives the bits of the general
 /// pass fed one token at a time. For caches of other capacities, copied,

@@ -43,11 +43,7 @@ impl Model {
 
     /// `out = W · x` for quantised activations `x`.
     fn prod(&self, m: &Mat, x: &Acts, out: &mut [f32]) {
-        let threads = if m.rows * m.cols < self.par_min_macs {
-            1
-        } else {
-            self.decode_threads()
-        };
+        let threads = self.job_threads(m.rows * m.cols, self.decode_threads());
         let i = m.packed.expect("the decode path needs repacked weights");
         matmul_acts(&self.packed[i], m, x, 1, out, &self.pool, threads);
     }
@@ -63,7 +59,7 @@ impl Model {
     /// The general matmul (quantising its own input), timed.
     fn matmul_timed(&self, op: Op, layer: usize, m: &Mat, x: &[f32], out: &mut [f32]) {
         let tk = self.prof.start();
-        self.matmul(m, x, 1, out);
+        self.matmul_on(m, x, 1, out, self.decode_threads());
         let (b, o) = Self::mat_cost(m);
         self.prof.stop(tk, op, layer, b, o);
     }
@@ -291,11 +287,7 @@ impl Model {
         let p = &self.packed[g.packed.expect("repacked")];
         let kind = p.kind();
         let (d, q) = ax.row(0, kind);
-        let threads = if 2 * g.rows * g.cols < self.par_min_macs {
-            1
-        } else {
-            self.decode_threads()
-        };
+        let threads = self.job_threads(2 * g.rows * g.cols, self.decode_threads());
         let per_unit = QK / ROWS;
         self.pool
             .par_zip_chunks_mut(&mut h.q, QK, &mut h.d, 1, threads, |first, qpart, dpart| {
@@ -339,7 +331,7 @@ impl Model {
         let head = self.output.as_ref().unwrap_or(&self.embd);
         let t_head = self.prof.start();
         let mut logits = vec![0f32; self.cfg.vocab];
-        self.matmul(head, &xn, 1, &mut logits);
+        self.matmul_on(head, &xn, 1, &mut logits, self.decode_threads());
         let (b, o) = Self::mat_cost(head);
         self.prof.stop(t_head, Op::Head, self.layers.len(), b, o);
         self.prof.token_done(tk);
@@ -380,11 +372,7 @@ impl Model {
         let acts = Acts::quantize(&xn, 1, head.cols);
         let (d, q) = acts.row(0, kind);
         let groups = head.rows.div_ceil(ROWS);
-        let threads = if head.rows * head.cols < self.par_min_macs {
-            1
-        } else {
-            self.decode_threads()
-        };
+        let threads = self.job_threads(head.rows * head.cols, self.decode_threads());
         let per = groups.div_ceil(threads);
         let mut parts: Vec<Vec<(u32, f32)>> = vec![Vec::new(); threads];
         // One chunk per thread, so that chunk `i` is the share of thread `i`.
