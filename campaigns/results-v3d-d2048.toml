@@ -1,5 +1,5 @@
-# DRAFT until its pilot-v3-d2048 is clean. Then this
-# header says FROZEN, and the file is never edited again.
+# FROZEN: once committed this file is never edited; a changed spec is a new
+# campaign with a new name.
 # Results campaign v3, block D: Qwen3-0.6B, tg128 from a cache holding 2048 tokens (METHOD.md §11).
 # 3 engine builds x 2 quants x T=1..3 = 18 runs per round, N=10: 180 runs.
 # T=4 is left out for every engine: pinfer broke the 75 C gate there in

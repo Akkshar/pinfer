@@ -644,6 +644,12 @@ build before measuring depth 2048, and to repeat blocks A and B on it. §9 and
   the report says why. If the pilot has a throttle or clock reason, with or
   without a heat reason, neither block runs. T = 2 gets no pilot of its own: the
   gates judge every run, and more than 10 % invalid attempts end a block.
+- **Outcome of the pilots (2026-12-26).** `pilot-v3`: 18 of 18 runs valid, the
+  hottest at 73.8 °C. `pilot-v3-d2048`: 18 of 18 valid, no heat, throttle or
+  clock reason, the hottest at 73.25 °C. C and D are therefore frozen, before any
+  of their runs, with their cells (T = 1–3), N and gates as drafted; the T = 1–2
+  rule above is not needed. At the speeds of A and B, D takes about 3 h and C
+  about 6 h, so the slots of 8 h and 9 h hold them.
 - **What is published.** v3 replaces v2 in the README and RESULTS.md only once A
   and B are complete; until then v2 stays. v1 and v2 remain in the repository as
   earlier builds. No ratio is ever taken between campaigns.
