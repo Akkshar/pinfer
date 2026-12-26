@@ -53,6 +53,8 @@ The new engine runs on the laptop (`harness/fast_math_ppl.sh`); the old engine a
 - It fails if any of the six cells gets more than 1 % slower. If only one 1.7B file gains 2 %, the result is called mixed.
 - A cell needs at least five valid pairs of six; otherwise the change isn't decided.
 
+**Addition, written after the first result and before the extra runs (27 December).** In the cell pp512, 1.7B Q8_0, two runs of the engine before the changes went over 75 °C, which leaves four valid pairs, one too few. That one cell gets three more rounds (7 to 9), with all three programs and a cooler start (55 °C instead of 57 °C). Every valid pair of rounds 1 to 9 counts for the comparisons with the engine before. The vector `exp` against fused multiply-add had all six pairs in every cell, so its result stays that of rounds 1 to 6. The rule doesn't change.
+
 `harness/analysis/fast_math_ab.py` applies this. Passing only means that a change may be kept: it also needs the accuracy checks above, and the user decides. These numbers are exploratory and never go into a published table; that would need a new campaign.
 
 ## The laptop's results hold for the Pi

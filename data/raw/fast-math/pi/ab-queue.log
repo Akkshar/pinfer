@@ -1,0 +1,3 @@
++0s waiting, pid 440683: start +5s, latest +900s, stop +10391s; stages: tests fpp ftg
++5s start, at most 10386s
++2065s ended, exit 0; free; throttled=0x0; governor ondemand

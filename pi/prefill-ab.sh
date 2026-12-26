@@ -12,7 +12,8 @@
 # OLD=dec NEW=kv STAGES="tests dsame dtg dpp ddeep dprof" COOL=57000.
 # gaps = the engine before the fast-math branch, fma = plus fused multiply-add,
 # fast = plus the vector exp. Both change output bits, so no "same" stage:
-# STAGES="tests fpp ftg" COOL=57000.
+# STAGES="tests fpp ftg" COOL=57000. More rounds of one fpp cell:
+# STAGES=fpp FROM=7 ROUNDS=9 ONLY=1.7b-q8_0 COOL=55000.
 # A run counts if its peak is below 75 C and no throttle bit is set. A
 # watchdog kills a run at 78.5 C, before the firmware's 80 C limit: a throttle
 # bit would stay set until the next reboot.
@@ -53,7 +54,7 @@ trap 'exit 143' TERM INT HUP
 trap 'sudo -n /usr/local/sbin/pinfer-benchmode off' EXIT
 sudo -n /usr/local/sbin/pinfer-benchmode on
 uname -r; date -Is; cat COMMITS ~/pi-infer/m9/COMMIT; sha256sum pinfer-* ~/pi-infer/m9/pinfer-musl
-MODELS=(1.7b-q8_0 1.7b-q4_0 0.6b-q8_0 0.6b-q4_0)
+read -ra MODELS <<<"${ONLY:-1.7b-q8_0 1.7b-q4_0 0.6b-q8_0 0.6b-q4_0}"
 for m in "${MODELS[@]}"; do [[ -r $M/qwen3-$m.gguf ]] || { echo "no $m"; exit 2; }; done
 
 if want tests; then
@@ -118,7 +119,7 @@ if want ddeep; then
 fi
 if want fpp || want ftg; then
   order=("gaps fma fast" "fast gaps fma" "fma fast gaps" "fast fma gaps" "gaps fast fma" "fma gaps fast")
-  for r in $(seq "$ROUNDS"); do
+  for r in $(seq "${FROM:-1}" "$ROUNDS"); do
     for m in "${MODELS[@]}"; do for b in ${order[$(((r - 1) % 6))]}; do
       if want fpp; then run fpp "$r" $b "$m" 4 -p 512 -n 0; fi
     done; done
