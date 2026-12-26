@@ -129,7 +129,7 @@ This is the part that most benchmark posts leave out.
 
 **Heat.** Within eight minutes of starting my accuracy runs, the Pi was at 84 °C with its fan at full speed, and the firmware had begun to lower the clock. Heat changes how long a calculation takes and not its result, so for these runs it was enough to pause the engine whenever it got too hot. For speed runs it matters a lot. There, any run that passes 75 °C is thrown out.
 
-That rule cost me part of my own test plan. While reading a 2048-token prompt on four threads, pinfer broke the limit in all six pilot runs, with a peak of 78.2 °C. (Generating the text afterwards stayed below 70 °C.) llama.cpp's runs with the same settings stayed below it. I could have raised the limit. Instead I dropped four threads from the long-prompt test, for both engines. **This favours pinfer:** in the pilot, llama.cpp was faster on four threads than on three, in 4-bit and in 8-bit form (one run each).
+That rule cost me part of my own test plan. While reading a 2048-token prompt on four threads, pinfer broke the limit in all six pilot runs of the 1.7B model, with a peak of 78.2 °C. (Generating the text afterwards stayed below 70 °C.) llama.cpp's runs with the same settings stayed below it. I could have raised the limit. Instead I dropped four threads from the long-prompt test, for both engines. **This favours pinfer:** in the pilot, llama.cpp was faster on four threads than on three, in 4-bit and in 8-bit form (one run each).
 
 **A bug that every correctness test missed.** The same pilot showed that pinfer generated text far too slowly after a long prompt. The cause was one line: the attention step gave its thread pool a single piece of work, so one core did everything while the others waited. The output was correct on every thread count, so every correctness test passed. After a short prompt attention takes so little time that I didn't notice it in the short benchmarks.
 
@@ -150,9 +150,9 @@ Everything so far started from an empty conversation. In this test, the engine f
 
 [M9: block C: check "three for both" and the next paragraph against the 1.7B numbers.]
 
-Here pinfer is well ahead, and the weights aren't the reason. With the 0.6B model on three threads, the long prompt made each new token take about 34 ms longer in pinfer and about 147 ms longer in llama.cpp. Both numbers are the same for 8-bit and 4-bit weights. So the extra time goes into something that doesn't depend on the weight format, and the part that grows with the prompt is attention, where every new token is compared with everything before it. I didn't profile llama.cpp to confirm that.
+Here pinfer is well ahead, and the weights aren't the reason. With the 0.6B model on three threads, the long prompt made each new token take about 34 ms longer in pinfer and about 147 ms longer in llama.cpp. Both numbers are the same for 8-bit and 4-bit weights. So the extra time goes into something that doesn't depend on the weight format, and the part that grows with the prompt is attention, where every new token is compared with everything before it. I didn't profile llama.cpp to confirm that. The times with and without the long prompt come from two separate blocks of the campaign, run a few hours apart.
 
-The table leaves out four threads, and that favours pinfer. In a first trial, pinfer went over the 75 °C limit on four threads while reading the prompt, so I dropped that setting for both engines. llama.cpp had stayed below the limit in that trial, and its four-thread runs were faster than its three-thread runs.
+The table leaves out four threads, and that favours pinfer. In a first trial, with the 1.7B model and an earlier pinfer build, pinfer went over the 75 °C limit on four threads while reading the prompt, so I dropped that setting for both engines and both models. llama.cpp had stayed below the limit in that trial and was faster on four threads than on three, in one run each. That trial didn't include the 0.6B model.
 
 [M9: extra test E, one sentence: llama.cpp ran with its default, flash attention on; what turning it off changes, by the rule in METHOD.md §11, or that it was not measured.]
 

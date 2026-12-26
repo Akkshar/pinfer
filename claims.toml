@@ -14,7 +14,7 @@ prose = ["README.md"]
 sources = ["docs/writeup-1.md"]
 quality = "data/derived/m8-quality/quality.json"
 threads = { "tg128@d2048" = [1, 2, 3] }
-not_planned = "Four threads at depth 2048 were left out of this campaign for both engines, because pinfer broke the 75 °C gate there in the first pilot, while reading the prompt. llama.cpp's four-thread runs passed that pilot and were faster than its three-thread runs for both formats, so the best thread count at depth 2048 is the best of 1 to 3, and that favours pinfer."
+not_planned = "Four threads at depth 2048 were left out of this campaign for both engines, because pinfer broke the 75 °C gate there in the first pilot, while reading the prompt. That pilot ran only the 1.7B model, with an earlier pinfer build. llama.cpp's four-thread runs passed it and were faster than its three-thread runs for both formats (one run each), so the best thread count at depth 2048 is the best of 1 to 3, and that favours pinfer."
 
 [[claim]]
 id = "q8-prefill-best"

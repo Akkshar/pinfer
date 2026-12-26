@@ -26,7 +26,7 @@ The table is generated from raw data by `harness/report.py`, and the `claims` CI
 
 <!-- results:begin (harness/report.py; do not edit) -->
 
-**Part of the planned matrix only.** From `results-v3a` (complete), `results-v3b` (complete), N = 10 valid runs per cell; 96 of the 132 cells of the planned matrix have N ≥ 10. Still to be measured: tg128@d2048 at T=1, 2, 3. Not measured: tg128@d2048 at T=4. Four threads at depth 2048 were left out of this campaign for both engines, because pinfer broke the 75 °C gate there in the first pilot, while reading the prompt. llama.cpp's four-thread runs passed that pilot and were faster than its three-thread runs for both formats, so the best thread count at depth 2048 is the best of 1 to 3, and that favours pinfer.
+**Part of the planned matrix only.** From `results-v3a` (complete), `results-v3b` (complete), N = 10 valid runs per cell; 96 of the 132 cells of the planned matrix have N ≥ 10. Still to be measured: tg128@d2048 at T=1, 2, 3. Not measured: tg128@d2048 at T=4. Four threads at depth 2048 were left out of this campaign for both engines, because pinfer broke the 75 °C gate there in the first pilot, while reading the prompt. That pilot ran only the 1.7B model, with an earlier pinfer build. llama.cpp's four-thread runs passed it and were faster than its three-thread runs for both formats (one run each), so the best thread count at depth 2048 is the best of 1 to 3, and that favours pinfer.
 
 | Model | Quant | Test | pinfer tok/s (T) | llama.cpp tok/s (build, T) | Ratio, each at its best T [95 % CI] | Ratio at T=4 [95 % CI] | % of ceiling, pinfer / llama.cpp | Peak RSS MiB, pinfer / llama.cpp |
 |---|---|---|---|---|---|---|---|---|
