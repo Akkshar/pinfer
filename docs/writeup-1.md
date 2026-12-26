@@ -139,7 +139,7 @@ I fixed it and then repeated the whole campaign on the new build, instead of mix
 
 ## 9. After a long prompt
 
-[M9: tg128 at depth 2048, both models and formats, T = 1 to 3: table and two or three sentences. Needs blocks C and D. Their pilot stayed below 75 °C on three threads; D runs on 26 December, C on 27 December. State next to the table that four threads were left out, why, and that this favours pinfer.]
+[M9: tg128 at depth 2048, both models and formats, T = 1 to 3: table and two or three sentences. Needs blocks C and D. Their pilot stayed below 75 °C on three threads; D is done (all runs valid), C runs on 27 December. Say what the gap is made of: the extra time per token is the same for both number formats, so it is attention over the stored prompt. Say too that llama.cpp ran with its default, flash attention on, and that its speed with flash attention off after a long prompt was not measured, unless that check has been made by then. State next to the table that four threads were left out, why, and that this favours pinfer.]
 
 ## 10. Limits
 
