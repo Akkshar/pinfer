@@ -117,7 +117,7 @@ files = ["README.md"]
 
 [[claim]]
 id = "memory-min"
-fact = "rss_ratio/min"
+fact = "rss_ratio/short/min"
 value = 1.06
 tol = 0.005
 words = "more"
@@ -126,7 +126,7 @@ files = ["README.md"]
 
 [[claim]]
 id = "memory-max"
-fact = "rss_ratio/max"
+fact = "rss_ratio/short/max"
 value = 1.09
 tol = 0.005
 words = "more"
@@ -379,7 +379,7 @@ files = ["docs/writeup-1.md"]
 
 [[claim]]
 id = "post-memory-min"
-fact = "rss_ratio/min"
+fact = "rss_ratio/short/min"
 value = 1.06
 tol = 0.005
 words = "more"
@@ -388,7 +388,7 @@ files = ["docs/writeup-1.md"]
 
 [[claim]]
 id = "post-memory-max"
-fact = "rss_ratio/max"
+fact = "rss_ratio/short/max"
 value = 1.09
 tol = 0.005
 words = "more"

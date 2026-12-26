@@ -675,6 +675,11 @@ build before measuring depth 2048, and to repeat blocks A and B on it. §9 and
     so. Either way both ratios of all four cells go into RESULTS.md.
   - Not answered by it: other thread counts, the OpenMP build, and `-fa off` for
     the prompt or without a long prompt.
+  - How it is computed (added 2026-12-26, before any run of C or E):
+    `harness/analysis/fa_test.py` applies these rules, and `report.py` calls it for
+    that section of RESULTS.md only; no other table reads the campaign (the spec's
+    comment, written earlier, says that `report.py` doesn't read it at all). A run
+    also has to show the setting in llama-bench's own output (`flash_attn` 1 or 0).
 - **What is published.** v3 replaces v2 in the README and RESULTS.md only once A
   and B are complete; until then v2 stays. v1 and v2 remain in the repository as
   earlier builds. No ratio is ever taken between campaigns.

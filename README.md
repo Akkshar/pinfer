@@ -20,7 +20,7 @@ With each engine at its best thread count, the other results are:
 - Decode in Q4_0: 0.96× for the 0.6B model and 0.90× for the 1.7B model.
 - Decode in Q8_0: 1.05× for the 0.6B model. It is 1.03× for the 1.7B model, just over the three percent that [METHOD.md](docs/METHOD.md) requires for a gain. pinfer's best Q8_0 decode is at one thread; with two or more threads each, llama.cpp's median is higher.
 
-pinfer's peak memory is higher in all four models, at 1.06× to 1.09× llama.cpp's.
+Without a long prompt, pinfer's peak memory is higher in all four models, at 1.06× to 1.09× llama.cpp's.
 
 The table is generated from raw data by `harness/report.py`, and the `claims` CI job recomputes the table and every ratio in this section.
 

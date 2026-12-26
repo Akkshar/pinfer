@@ -38,6 +38,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).parent / "analysis"))
+import fa_test  # noqa: E402
 from baseline_table import (  # noqa: E402
     BOOTSTRAP,
     boot_ratio,
@@ -107,6 +108,7 @@ class Data:
     profs: list[tuple[str, dict]] = field(default_factory=list)
     loads: list[dict] = field(default_factory=list)
     before: Data | None = None  # an older build's campaigns
+    fa: dict | None = None  # extra test E, which no other table reads
 
 
 def read_prof_log(path: Path) -> list[tuple[str, dict]]:
@@ -151,6 +153,8 @@ def gather(root: Path = ROOT) -> Data:
     d = campaigns(root, cfg, cfg["campaigns"])
     if cfg.get("before"):
         d.before = campaigns(root, cfg, cfg["before"])
+    if cfg.get("fa_test"):
+        d.fa = fa_test.read(root, cfg["fa_test"])
     for p in cfg.get("prof_logs", []):
         d.profs += read_prof_log(root / p)
     for p in cfg.get("load_logs", []):
@@ -300,6 +304,8 @@ def facts(d: Data) -> dict[str, float | str]:
             f[f"rss_mib/{k}"] = med(c["rss_kb"]) / 1024
         if (p := ceiling_pct(d, e, m, test, t)) is not None:
             f[f"ceiling_pct/{k}"] = p
+    if d.fa:
+        f |= fa_test.facts(d.fa)
     for (m, test), by in comparisons(d).items():
         for at, r in by.items():
             k = f"{m}/{test}/{'best' if at == 'best' else f'T{at}'}"
@@ -318,10 +324,20 @@ def facts(d: Data) -> dict[str, float | str]:
             f |= dict.fromkeys((f"words/{m}/{test}/T1-3/low", f"words/{m}/{test}/T1-3/high"), said.pop() if len(said) == 1 else "mixed")
         if four := ts(d, PINFER, m, test, 4):  # what pinfer loses at T=4 against its best T, in %
             f[f"lost_at_4/{m}/{test}"] = 100 * (1 - med(four) / med(ts(d, PINFER, m, test, by["best"]["a"][1])))
-    # The lowest and highest peak-memory ratio over all best-T comparisons.
-    if rss := [v for k, v in f.items() if k.startswith("rss_ratio/")]:
-        f |= {"rss_ratio/min": min(rss), "rss_ratio/max": max(rss)}
-        f |= {f"rss_words/{k}": "equal" if abs(v - 1) < 0.005 else "more" if v > 1 else "less" for k, v in (("min", min(rss)), ("max", max(rss)))}
+    # The lowest and highest peak-memory ratio over the best-T comparisons. Apart for the long prompt: block D showed that
+    # the two engines' order is the other way round there, so one range over both would hide it.
+    for part, in_part in (("short", lambda k: "@d" not in k), ("long", lambda k: "@d" in k)):
+        if rss := [v for k, v in f.items() if k.startswith("rss_ratio/qwen") and in_part(k)]:
+            for end, v in (("min", min(rss)), ("max", max(rss))):
+                f[f"rss_ratio/{part}/{end}"] = v
+                f[f"rss_words/{part}/{end}"] = "equal" if abs(v - 1) < 0.005 else "more" if v > 1 else "less"
+    # How much longer one generated token takes after the 2048-token prompt than without it, in ms; llama: its faster build.
+    for m in MODELS:
+        for t in THREADS:
+            for who, engines in (("pinfer", [PINFER]), ("llama", LLAMA)):
+                cold, deep_ = (best(d, engines, m, x, [t]) for x in ("tg128", "tg128@d2048"))
+                if cold and deep_:
+                    f[f"extra_ms/{who}/{m}/T{t}"] = 1000 / med(ts(d, deep_[0], m, "tg128@d2048", t)) - 1000 / med(ts(d, cold[0], m, "tg128", t))
     for c, x in d.ceil.items():
         f |= {f"membw_read/{c}/T{t}": v for t, v in x.membw.items()} | {f"sdot/{c}/T{t}": v for t, v in x.sdot.items()}
     # The 1.7B block's ceilings under a name that does not change with the campaign.
@@ -481,6 +497,8 @@ def results_md(d: Data) -> str:
                         L.append(f"| {' '.join(name(m))} | {test} | {t} | "
                                  + " | ".join(f"{med(a):.2f} → {med(b):.2f}" if a and b else "–" for a, b in cols) + " |")
         L.append("")
+    if d.fa:
+        L += fa_test.section(d.fa, MODELS, name)
     if d.loads:
         L += ["## Load time", "", "Process start to the end of a one-token prompt, T=4, no warm-up; median ms (n). Cold: the file's "
               "pages were dropped from the page cache first.", "", "| model | cache | pinfer | llama.cpp (OpenMP) |", "|---|---|---|---|"]

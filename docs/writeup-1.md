@@ -139,7 +139,22 @@ I fixed it and then repeated the whole campaign on the new build, instead of mix
 
 ## 9. After a long prompt
 
-[M9: tg128 at depth 2048, both models and formats, T = 1 to 3: table and two or three sentences. Needs blocks C and D. Their pilot stayed below 75 °C on three threads; D is done (all runs valid), C runs on 27 December. Say what the gap is made of: the extra time per token is the same for both number formats, so it is attention over the stored prompt. Say too that llama.cpp ran with its default, flash attention on, and that its speed with flash attention off after a long prompt was not measured, unless that check has been made by then. State next to the table that four threads were left out, why, and that this favours pinfer.]
+Everything so far started from an empty conversation. In this test, the engine first reads a prompt of 2,048 tokens, and only the 128 tokens it writes after that are timed. Tokens per second, each engine at its best thread count, which was three for both:
+
+| Model | Format | pinfer | llama.cpp | Ratio (95 % interval) |
+|---|---|---|---|---|
+| 0.6B | 8-bit | 10.77 | 4.89 | 2.20 (2.17 to 2.23) |
+| 0.6B | 4-bit | 14.74 | 5.57 | 2.64 (2.61 to 2.66) |
+| 1.7B | 8-bit | [M9: block C] | | |
+| 1.7B | 4-bit | [M9: block C] | | |
+
+[M9: block C: check "three for both" and the next paragraph against the 1.7B numbers.]
+
+Here pinfer is well ahead, and the weights aren't the reason. With the 0.6B model on three threads, the long prompt made each new token take about 34 ms longer in pinfer and about 147 ms longer in llama.cpp. Both numbers are the same for 8-bit and 4-bit weights. So the extra time goes into something that doesn't depend on the weight format, and the part that grows with the prompt is attention, where every new token is compared with everything before it. I didn't profile llama.cpp to confirm that.
+
+The table leaves out four threads, and that favours pinfer. In a first trial, pinfer went over the 75 °C limit on four threads while reading the prompt, so I dropped that setting for both engines. llama.cpp had stayed below the limit in that trial, and its four-thread runs were faster than its three-thread runs.
+
+[M9: extra test E, one sentence: llama.cpp ran with its default, flash attention on; what turning it off changes, by the rule in METHOD.md §11, or that it was not measured.]
 
 ## 10. Limits
 
@@ -148,7 +163,7 @@ I fixed it and then repeated the whole campaign on the new build, instead of mix
 - One fixed llama.cpp version. A newer one may be faster.
 - Accuracy was tested in full on one text and on the 1.7B model only.
 - The best thread count is picked from the same runs that are reported, and the confidence intervals don't include that choice.
-- pinfer uses more memory: 1.06 to 1.09 times llama.cpp's peak.
+- Without a long prompt, pinfer uses more memory: 1.06 to 1.09 times llama.cpp's peak. [M9: after a long prompt it is the other way round for the 0.6B model, 0.75 to 0.88 times. Add the 1.7B model from block C.]
 - Still open: in 8-bit form, rearranging the weights in memory speeds up one thread but slows down several. The new order itself explains most of that. I don't know what about it costs the time.
 
 ## 11. Reproduce it
