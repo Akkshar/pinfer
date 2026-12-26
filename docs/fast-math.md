@@ -13,7 +13,7 @@ The scalar and NEON code, the batch and one-token paths, and every thread count 
 
 Run on the laptop (x86, scalar code), 2026-12-25, with `harness/fast_math_gates.sh`. The gates and limits are those of METHOD.md section 6, unchanged; llama.cpp's and the floor's logs are M4's (`data/raw/m4/`, not copied here). As a control, the old engine first reproduced M4's saved log-probabilities byte for byte. Logs: `data/raw/fast-math/`.
 
-**"New engine" in this whole section means both changes together.** Fused multiply-add without the vector `exp` has no accuracy result of its own yet. It needs one if only that change is kept.
+**"New engine" in this whole section means both changes together.** Fused multiply-add without the vector `exp` has no accuracy result of its own yet. The check for it is described under [Accuracy of fused multiply-add alone](#accuracy-of-fused-multiply-add-alone).
 
 **M4's gates, 9 chunks (2,295 tokens): all four models pass.** M4's value for the old engine in brackets.
 
@@ -37,12 +37,12 @@ So the narrow G1 result above is noise of a nine-chunk sample: on 40 chunks 1.7B
 
 **Perplexity, old against new engine,** 0.6B, 40 chunks: Q4_0 ratio 0.99981 [0.99855, 1.00107], Q8_0 1.00059 [0.99907, 1.00211].
 
-**Full text, 1.7B Q4_0: passed. 1.7B Q8_0: not finished.** The test is METHOD.md 6.4's, with its text (584 chunks), statistic, bootstrap, seed and limit unchanged: it passes if the whole 95 % interval of the perplexity ratio new engine / llama.cpp lies within 0.995–1.005, for each file on its own. New engine / old engine is reported too, without a limit. The rule was committed before any result (ea6f201).
+**Full text, 1.7B Q4_0: passed. 1.7B Q8_0: stopped at 124 of 584 chunks,** because the vector `exp` failed the speed rule below. The test is METHOD.md 6.4's, with its text (584 chunks), statistic, bootstrap, seed and limit unchanged: it passes if the whole 95 % interval of the perplexity ratio new engine / llama.cpp lies within 0.995–1.005, for each file on its own. New engine / old engine is reported too, without a limit. The rule was committed before any result (ea6f201).
 
 | 1.7B file | PPL llama.cpp | PPL old engine | PPL new engine | new / llama.cpp | new / old | within 0.995–1.005 |
 |---|---:|---:|---:|---|---|---|
 | Q4_0 | 21.3755 | 21.3913 | 21.3962 | 1.00097 [0.99994, 1.00202] | 1.00023 [0.99914, 1.00131] | yes |
-| Q8_0 | 17.1037 | 17.1026 | – | – | – | not finished |
+| Q8_0 | 17.1037 | 17.1026 | – | – | – | stopped |
 
 The new engine runs on the laptop (`harness/fast_math_ppl.sh`); the old engine and llama.cpp are M8's runs on the Pi. That mix is sound because the old engine on the laptop repeats M8's Pi sums digit for digit; the script checks this on two chunks per file before it starts. The Q4_0 run was paused once and resumed, and all 584 chunks are there once. `harness/analysis/fast_math_ppl.py` evaluates it with M8's own code; the data are in `data/raw/fast-math/ppl/`.
 
@@ -83,6 +83,17 @@ The new engine runs on the laptop (`harness/fast_math_ppl.sh`); the old engine a
 - **Vector `exp`: fails.** It gains 1.9 % and 1.5 % on the 1.7B files, under the 2 % asked for. On the 0.6B files it gains 5.9 % and 4.4 %, which the rule doesn't count. Counting rounds 7 to 9 too would give 1.018 on 1.7B Q8_0, so the verdict would be the same.
 - One run in round 9 (1.7B Q8_0 with both changes) was slow for no known reason: 87.9 tokens/s, where the other eight gave 93.2 to 95.0. It passed every gate, so it counts; it is the low end of the range above.
 - Generating tokens gets neither faster nor slower than the runs can show.
+
+## Accuracy of fused multiply-add alone
+
+**The rule, written before any of these runs (27 December).** The vector `exp` failed the speed rule, so the user chose to measure the engine with fused multiply-add only: the source of fd55b43, the program called "fused" in the speed test. Nothing measured with both changes counts here.
+
+1. M4's gates G1 to G3 on nine chunks, for all four models, with the limits above. The one-token path and the batch path on 1 and 4 threads must give the bytes of the 8-thread run.
+2. The full text (584 chunks) for both 1.7B files: the whole 95 % interval of the perplexity ratio new engine / llama.cpp within 0.995–1.005, for each file on its own.
+
+It passes only if all of this passes. The 40-chunk comparison and new engine / old engine are reported without a limit. If a gate fails, also narrowly, the full text isn't run, and the user decides what happens next.
+
+No result yet.
 
 ## The laptop's results hold for the Pi
 

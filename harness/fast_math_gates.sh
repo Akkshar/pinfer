@@ -11,6 +11,7 @@
 # 3. per model, one chunk: the one-token path with all fusions and the batch path
 #    on 1 and 4 threads must give the bytes of step 2;
 # 4. 1.7B at N = 40 against M8's F16 base.
+# A stopped run resumes: a model or an N = 40 run that is done has a .ok file.
 # <out>/gates.md is written by harness/m4_gates.py from these logs and M4's.
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -29,7 +30,7 @@ same() { python3 harness/kld_cmp.py "$1" "$2" --chunks "$3"; }
   date -u +%FT%TZ
   sha256sum "$PINFER" "$OLD"
   echo "threads $THREADS; $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2-)"
-} >"$out/env.txt"
+} >>"$out/env.txt"
 
 m=0.6b-q8_0
 kld "$OLD" $m --base "$KLD/0.6b-f16.kld" --chunks 1 --save-logits "$T/c.kld" >"$out/control-$m.log" 2>&1 || fail "control run"
@@ -39,7 +40,8 @@ for size in 0.6b 1.7b; do
   mkdir -p "$out/$size"
   cp -r data/raw/m4/$size/llama-base-*.log data/raw/m4/$size/llama-q?_0-vs-f16.log data/raw/m4/$size/floor-q?_0 "$out/$size/"
   for q in q8_0 q4_0; do
-    m=$size-$q o=$out/$size t0=$SECONDS
+    m=$size-$q o=$out/$size t0=$SECONDS bad0=$bad
+    [ ! -e "$o/$q.ok" ] || { echo "$m: done before"; continue; }
     kld "$PINFER" $m --base "$KLD/$size-f16.kld" --check-tokens "$WIKI" --save-logits "$T/$m.kld" --json "$o/pinfer-$q-vs-f16.json" >"$o/pinfer-$q-vs-f16.log" 2>&1 || fail "$m vs f16"
     kld "$PINFER" $m --base "$KLD/$m.kld" --json "$o/pinfer-$q-vs-llama-$q.json" >"$o/pinfer-$q-vs-llama-$q.log" 2>&1 || fail "$m vs llama"
     nice -n 15 "$LLAMA_BIN/llama-perplexity" -c 512 --chunks 9 -fa on -ctk f16 -ctv f16 -t "$THREADS" -m "$B/gguf/qwen3-$m.gguf" \
@@ -51,13 +53,15 @@ for size in 0.6b 1.7b; do
       r=$(same "$f" "$T/$m.kld" 1) || fail "$m ${v%%|*} differs"
       echo "$m ${v%%|*}: $r"
     done
+    rm -f "$T/$m.kld"
+    [ "$bad" != "$bad0" ] || touch "$o/$q.ok"
     echo "$m done, $((SECONDS - t0)) s"
   done
 done
 rm -f "$out/v.log"
 python3 harness/m4_gates.py "$1" || fail gates
 for q in q8_0 q4_0; do
-  kld "$PINFER" 1.7b-$q --base "$B/kld-n40/1.7b-f16.kld" --chunks 40 --json "$out/n40-$q-vs-f16.json" >"$out/n40-$q-vs-f16.log" 2>&1 || fail "n40 $q"
+  [ -e "$out/n40-$q.ok" ] || kld "$PINFER" 1.7b-$q --base "$B/kld-n40/1.7b-f16.kld" --chunks 40 --json "$out/n40-$q-vs-f16.json" >"$out/n40-$q-vs-f16.log" 2>&1 && touch "$out/n40-$q.ok" || fail "n40 $q"
   echo "n40 $q: $(grep -E 'Mean +KLD|Mean PPL\(Q\)|Same top' "$out/n40-$q-vs-f16.log" | tr -s ' ' | tr '\n' ';')"
 done
 rm -rf "$T"
