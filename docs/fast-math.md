@@ -1,6 +1,6 @@
 # Two speed-ups that change output bits (branch `fast-math`, a trial)
 
-Not merged, and not used by any published number. The speed on the Pi is being measured in the night of 26 to 27 December 2026 (rule below, no result yet); whether to use the changes is the user's decision.
+Not merged, and not used by any published number. The speed on the Pi was measured in the night of 26 to 27 December 2026 (below); whether to use the changes is the user's decision.
 
 | Commit | Change | Replaces |
 |---|---|---|
@@ -56,6 +56,20 @@ The new engine runs on the laptop (`harness/fast_math_ppl.sh`); the old engine a
 **Addition, written after the first result and before the extra runs (27 December).** In the cell pp512, 1.7B Q8_0, two runs of the engine before the changes went over 75 °C, which leaves four valid pairs, one too few. That one cell gets three more rounds (7 to 9), with all three programs and a cooler start (55 °C instead of 57 °C). Every valid pair of rounds 1 to 9 counts for the comparisons with the engine before. The vector `exp` against fused multiply-add had all six pairs in every cell, so its result stays that of rounds 1 to 6. The rule doesn't change.
 
 `harness/analysis/fast_math_ab.py` applies this. Passing only means that a change may be kept: it also needs the accuracy checks above, and the user decides. These numbers are exploratory and never go into a published table; that would need a new campaign.
+
+**Result of rounds 1 to 6** (108 runs, `data/raw/fast-math/pi/`; the ARM tests of the kernels and of the model pass on the Pi, no throttle bit). Medians in tokens per second, and the median [range] of the paired ratios:
+
+| Test | Model | before | fused | fused + `exp` | fused / before | `exp` / fused | both / before |
+|---|---|---:|---:|---:|---|---|---|
+| pp512, T=4 | 1.7B Q8_0 | 86.09 | 92.72 | 94.41 | 1.075 [1.072, 1.084], n=4 | 1.019 [1.004, 1.023] | 1.093 [1.077, 1.103], n=4 |
+| pp512, T=4 | 1.7B Q4_0 | 84.25 | 91.42 | 92.79 | 1.078 [1.074, 1.091] | 1.015 [0.989, 1.037] | 1.099 [1.064, 1.114] |
+| pp512, T=4 | 0.6B Q8_0 | 194.09 | 213.32 | 227.30 | 1.104 [1.088, 1.141] | 1.059 [1.029, 1.078] | 1.171 [1.149, 1.189] |
+| pp512, T=4 | 0.6B Q4_0 | 192.79 | 214.61 | 223.94 | 1.118 [1.088, 1.134] | 1.044 [1.036, 1.072] | 1.170 [1.154, 1.181] |
+| tg48, T=2 | 1.7B Q8_0 | 6.44 | 6.42 | 6.48 | 0.998 [0.983, 1.013] | 1.008 [0.999, 1.010] | 1.006 [0.992, 1.017] |
+| tg48, T=2 | 1.7B Q4_0 | 11.83 | 11.82 | 11.96 | 1.001 [0.985, 1.007] | 1.016 [0.993, 1.028] | 1.010 [0.999, 1.024] |
+
+- **Vector `exp`: fails the rule.** It gains 1.9 % and 1.5 % on the 1.7B files, under the 2 % asked for. On the 0.6B files it gains 5.9 % and 4.4 %, which the rule doesn't count.
+- **Fused multiply-add: not decided yet,** because of the four pairs in the first row. The other five cells meet the rule.
 
 ## The laptop's results hold for the Pi
 
