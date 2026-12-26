@@ -13,6 +13,8 @@ The scalar and NEON code, the batch and one-token paths, and every thread count 
 
 Run on the laptop (x86, scalar code), 2026-12-25, with `harness/fast_math_gates.sh`. The gates and limits are those of METHOD.md section 6, unchanged; llama.cpp's and the floor's logs are M4's (`data/raw/m4/`, not copied here). As a control, the old engine first reproduced M4's saved log-probabilities byte for byte. Logs: `data/raw/fast-math/`.
 
+**"New engine" in this whole section means both changes together.** Fused multiply-add without the vector `exp` has no accuracy result of its own yet. It needs one if only that change is kept.
+
 **M4's gates, 9 chunks (2,295 tokens): all four models pass.** M4's value for the old engine in brackets.
 
 | Model | G1, limit 1.05 | G2, limit 1.5 | G3, limit +1.0 pp |
@@ -68,8 +70,19 @@ The new engine runs on the laptop (`harness/fast_math_ppl.sh`); the old engine a
 | tg48, T=2 | 1.7B Q8_0 | 6.44 | 6.42 | 6.48 | 0.998 [0.983, 1.013] | 1.008 [0.999, 1.010] | 1.006 [0.992, 1.017] |
 | tg48, T=2 | 1.7B Q4_0 | 11.83 | 11.82 | 11.96 | 1.001 [0.985, 1.007] | 1.016 [0.993, 1.028] | 1.010 [0.999, 1.024] |
 
-- **Vector `exp`: fails the rule.** It gains 1.9 % and 1.5 % on the 1.7B files, under the 2 % asked for. On the 0.6B files it gains 5.9 % and 4.4 %, which the rule doesn't count.
-- **Fused multiply-add: not decided yet,** because of the four pairs in the first row. The other five cells meet the rule.
+**Result of rounds 7 to 9** (9 runs, all valid, 73.3 °C at most, `data/raw/fast-math/pi/extra/`), together with rounds 1 to 6, for pp512 on 1.7B Q8_0:
+
+| Comparison | Median [range] | Valid pairs |
+|---|---|---:|
+| fused / before | 1.076 [1.072, 1.084] | 7 of 9 |
+| both / before | 1.094 [1.018, 1.103] | 7 of 9 |
+
+**Verdict**
+
+- **Fused multiply-add: passes.** It gains 7.6 % and 7.8 % on the 1.7B files, and no cell is more than 1 % slower.
+- **Vector `exp`: fails.** It gains 1.9 % and 1.5 % on the 1.7B files, under the 2 % asked for. On the 0.6B files it gains 5.9 % and 4.4 %, which the rule doesn't count. Counting rounds 7 to 9 too would give 1.018 on 1.7B Q8_0, so the verdict would be the same.
+- One run in round 9 (1.7B Q8_0 with both changes) was slow for no known reason: 87.9 tokens/s, where the other eight gave 93.2 to 95.0. It passed every gate, so it counts; it is the low end of the range above.
+- Generating tokens gets neither faster nor slower than the runs can show.
 
 ## The laptop's results hold for the Pi
 

@@ -1,0 +1,50 @@
+pi-lock: acquired: pi-infer 2026-12-26T19:23:15+00:00 fast-math A/B
+on: governor=performance, fan=max, active trips lowered (saved to /run/pinfer-benchmode.state)
+policy0 cpus=[0 1 2 3] governor=performance cur_khz=2400000
+thermal policy=step_wise temp_mC=56750 active_trips=[1:20000 2:20500 3:21000 4:21500]
+fan cur_state=4/4 rpm=2388
+benchmode: ON (saved state in /run/pinfer-benchmode.state)
+6.12.105-lab+
+2026-12-26T19:23:15+00:00
+gaps 6a5b27c862ecae46ac721d50c58c510efd2f00ef
+fma fd55b4353afbfcba8ea4324cafd1cb0489d87af7
+fast 981acd645665df432d7e03fea97a9b1c3569cda6
+tests-model 981acd645665df432d7e03fea97a9b1c3569cda6
+tests-kernels c5e10ff3211010153b4dbaaa712a394976a88d70
+6e42d476a3cce60032d933e2031e3e26d57bda8d
+c552ef39e2c95bcb84bc58cf3cbd33030fe22c86f5482fa6dcaaaf08381497f1  pinfer-attn
+27438f7421365169907f4372103cb933bee7a6f957d7a2a2b89d622d5a8a474c  pinfer-attn-prof
+232a6044e7365c438d32ddaa1d20e6062e2ae483a53bdd003519af6d57650b50  pinfer-dec
+c083d9c2b4ed4b300dd951f23fc7f5e9cf022a20bc4ea223789ccef070bab232  pinfer-dec-prof
+0edc1438685aed2bf6031cd09cc78f2b8be1e2a10d92838ad3c36c49dc9ebf12  pinfer-fast
+3785e9366d5f00a9a7b12c181d64058cb5e2008c51430efc1ae597cbf02e89f0  pinfer-fma
+236d75a1831311a43d9efdab082cabd438d9238ef57b8a75d698fe1985827236  pinfer-gaps
+521c72a748e4cfeceb1aeb1e5a2f2eb4e15d11fd29ebec3821eed1d58c518e51  pinfer-kv
+ade620783e4171426f1c52cf3aba6af749939e9fb7feae512aa6742b19258123  pinfer-kv-prof
+3cda144ab5d17cd1c491ffe241420c6219086e0851549e8c8845365d7162d8f1  pinfer-rows
+0e8a16f615f9ba7cca142eca76372898c992ffe6785876cad48a47b2c628eed2  /home/akksh/pi-infer/m9/pinfer-musl
+RUN stage=fpp round=7 bin=gaps model=1.7b-q8_0 T=4 start_mC=54550 peak_mC=73250 throttled=0x0 killed=0 args=-p 512 -n 0
+{"tool":"pinfer bench","version":"0.1.0","isa":"dotprod","numerics":"quant","model_filename":"qwen3-1.7b-q8_0.gguf","model_type":"qwen3 2.0B Q8_0","model_size":2159087616,"model_n_params":2031739904,"n_batch":2048,"n_ubatch":512,"n_threads":4,"n_threads_prefill":4,"n_threads_decode":4,"gemm_min_tokens":2,"gemm_blocking":"1,2,128,128","gemm_grid":null,"repack":true,"repack_backing":"anon","fuse":"all","mpol":null,"skew_pages":0,"greedy":false,"decode_fast":true,"cpus":[3,2,1,0],"load_ms":918,"type_k":"f16","type_v":"f16","n_prompt":512,"n_gen":0,"n_depth":0,"seed":1,"avg_ns":5935098033,"stddev_ns":0,"avg_ts":86.26647734430101,"stddev_ts":0.0,"samples_ns":[5935098033],"samples_ts":[86.26647734430101]}
+RUN stage=fpp round=7 bin=fma model=1.7b-q8_0 T=4 start_mC=54550 peak_mC=73250 throttled=0x0 killed=0 args=-p 512 -n 0
+{"tool":"pinfer bench","version":"0.1.0","isa":"dotprod","numerics":"quant","model_filename":"qwen3-1.7b-q8_0.gguf","model_type":"qwen3 2.0B Q8_0","model_size":2159087616,"model_n_params":2031739904,"n_batch":2048,"n_ubatch":512,"n_threads":4,"n_threads_prefill":4,"n_threads_decode":4,"gemm_min_tokens":2,"gemm_blocking":"1,2,128,128","gemm_grid":null,"repack":true,"repack_backing":"anon","fuse":"all","mpol":null,"skew_pages":0,"greedy":false,"decode_fast":true,"cpus":[3,2,1,0],"load_ms":891,"type_k":"f16","type_v":"f16","n_prompt":512,"n_gen":0,"n_depth":0,"seed":1,"avg_ns":5484092441,"stddev_ns":0,"avg_ts":93.36093537960842,"stddev_ts":0.0,"samples_ns":[5484092441],"samples_ts":[93.36093537960842]}
+RUN stage=fpp round=7 bin=fast model=1.7b-q8_0 T=4 start_mC=55100 peak_mC=73250 throttled=0x0 killed=0 args=-p 512 -n 0
+{"tool":"pinfer bench","version":"0.1.0","isa":"dotprod","numerics":"quant","model_filename":"qwen3-1.7b-q8_0.gguf","model_type":"qwen3 2.0B Q8_0","model_size":2159087616,"model_n_params":2031739904,"n_batch":2048,"n_ubatch":512,"n_threads":4,"n_threads_prefill":4,"n_threads_decode":4,"gemm_min_tokens":2,"gemm_blocking":"1,2,128,128","gemm_grid":null,"repack":true,"repack_backing":"anon","fuse":"all","mpol":null,"skew_pages":0,"greedy":false,"decode_fast":true,"cpus":[3,2,1,0],"load_ms":872,"type_k":"f16","type_v":"f16","n_prompt":512,"n_gen":0,"n_depth":0,"seed":1,"avg_ns":5392324719,"stddev_ns":0,"avg_ts":94.94977151430706,"stddev_ts":0.0,"samples_ns":[5392324719],"samples_ts":[94.94977151430706]}
+RUN stage=fpp round=8 bin=fast model=1.7b-q8_0 T=4 start_mC=54550 peak_mC=73250 throttled=0x0 killed=0 args=-p 512 -n 0
+{"tool":"pinfer bench","version":"0.1.0","isa":"dotprod","numerics":"quant","model_filename":"qwen3-1.7b-q8_0.gguf","model_type":"qwen3 2.0B Q8_0","model_size":2159087616,"model_n_params":2031739904,"n_batch":2048,"n_ubatch":512,"n_threads":4,"n_threads_prefill":4,"n_threads_decode":4,"gemm_min_tokens":2,"gemm_blocking":"1,2,128,128","gemm_grid":null,"repack":true,"repack_backing":"anon","fuse":"all","mpol":null,"skew_pages":0,"greedy":false,"decode_fast":true,"cpus":[3,2,1,0],"load_ms":876,"type_k":"f16","type_v":"f16","n_prompt":512,"n_gen":0,"n_depth":0,"seed":1,"avg_ns":5403102830,"stddev_ns":0,"avg_ts":94.76036568417484,"stddev_ts":0.0,"samples_ns":[5403102830],"samples_ts":[94.76036568417484]}
+RUN stage=fpp round=8 bin=gaps model=1.7b-q8_0 T=4 start_mC=54550 peak_mC=73250 throttled=0x0 killed=0 args=-p 512 -n 0
+{"tool":"pinfer bench","version":"0.1.0","isa":"dotprod","numerics":"quant","model_filename":"qwen3-1.7b-q8_0.gguf","model_type":"qwen3 2.0B Q8_0","model_size":2159087616,"model_n_params":2031739904,"n_batch":2048,"n_ubatch":512,"n_threads":4,"n_threads_prefill":4,"n_threads_decode":4,"gemm_min_tokens":2,"gemm_blocking":"1,2,128,128","gemm_grid":null,"repack":true,"repack_backing":"anon","fuse":"all","mpol":null,"skew_pages":0,"greedy":false,"decode_fast":true,"cpus":[3,2,1,0],"load_ms":876,"type_k":"f16","type_v":"f16","n_prompt":512,"n_gen":0,"n_depth":0,"seed":1,"avg_ns":5932747107,"stddev_ns":0,"avg_ts":86.30066152590516,"stddev_ts":0.0,"samples_ns":[5932747107],"samples_ts":[86.30066152590516]}
+RUN stage=fpp round=8 bin=fma model=1.7b-q8_0 T=4 start_mC=54550 peak_mC=73250 throttled=0x0 killed=0 args=-p 512 -n 0
+{"tool":"pinfer bench","version":"0.1.0","isa":"dotprod","numerics":"quant","model_filename":"qwen3-1.7b-q8_0.gguf","model_type":"qwen3 2.0B Q8_0","model_size":2159087616,"model_n_params":2031739904,"n_batch":2048,"n_ubatch":512,"n_threads":4,"n_threads_prefill":4,"n_threads_decode":4,"gemm_min_tokens":2,"gemm_blocking":"1,2,128,128","gemm_grid":null,"repack":true,"repack_backing":"anon","fuse":"all","mpol":null,"skew_pages":0,"greedy":false,"decode_fast":true,"cpus":[3,2,1,0],"load_ms":875,"type_k":"f16","type_v":"f16","n_prompt":512,"n_gen":0,"n_depth":0,"seed":1,"avg_ns":5529717738,"stddev_ns":0,"avg_ts":92.59062112367081,"stddev_ts":0.0,"samples_ns":[5529717738],"samples_ts":[92.59062112367081]}
+RUN stage=fpp round=9 bin=fma model=1.7b-q8_0 T=4 start_mC=54550 peak_mC=72150 throttled=0x0 killed=0 args=-p 512 -n 0
+{"tool":"pinfer bench","version":"0.1.0","isa":"dotprod","numerics":"quant","model_filename":"qwen3-1.7b-q8_0.gguf","model_type":"qwen3 2.0B Q8_0","model_size":2159087616,"model_n_params":2031739904,"n_batch":2048,"n_ubatch":512,"n_threads":4,"n_threads_prefill":4,"n_threads_decode":4,"gemm_min_tokens":2,"gemm_blocking":"1,2,128,128","gemm_grid":null,"repack":true,"repack_backing":"anon","fuse":"all","mpol":null,"skew_pages":0,"greedy":false,"decode_fast":true,"cpus":[3,2,1,0],"load_ms":881,"type_k":"f16","type_v":"f16","n_prompt":512,"n_gen":0,"n_depth":0,"seed":1,"avg_ns":5509438052,"stddev_ns":0,"avg_ts":92.9314378649084,"stddev_ts":0.0,"samples_ns":[5509438052],"samples_ts":[92.9314378649084]}
+RUN stage=fpp round=9 bin=fast model=1.7b-q8_0 T=4 start_mC=54550 peak_mC=72700 throttled=0x0 killed=0 args=-p 512 -n 0
+{"tool":"pinfer bench","version":"0.1.0","isa":"dotprod","numerics":"quant","model_filename":"qwen3-1.7b-q8_0.gguf","model_type":"qwen3 2.0B Q8_0","model_size":2159087616,"model_n_params":2031739904,"n_batch":2048,"n_ubatch":512,"n_threads":4,"n_threads_prefill":4,"n_threads_decode":4,"gemm_min_tokens":2,"gemm_blocking":"1,2,128,128","gemm_grid":null,"repack":true,"repack_backing":"anon","fuse":"all","mpol":null,"skew_pages":0,"greedy":false,"decode_fast":true,"cpus":[3,2,1,0],"load_ms":877,"type_k":"f16","type_v":"f16","n_prompt":512,"n_gen":0,"n_depth":0,"seed":1,"avg_ns":5822395034,"stddev_ns":0,"avg_ts":87.93632122351113,"stddev_ts":0.0,"samples_ns":[5822395034],"samples_ts":[87.93632122351113]}
+RUN stage=fpp round=9 bin=gaps model=1.7b-q8_0 T=4 start_mC=54000 peak_mC=72700 throttled=0x0 killed=0 args=-p 512 -n 0
+{"tool":"pinfer bench","version":"0.1.0","isa":"dotprod","numerics":"quant","model_filename":"qwen3-1.7b-q8_0.gguf","model_type":"qwen3 2.0B Q8_0","model_size":2159087616,"model_n_params":2031739904,"n_batch":2048,"n_ubatch":512,"n_threads":4,"n_threads_prefill":4,"n_threads_decode":4,"gemm_min_tokens":2,"gemm_blocking":"1,2,128,128","gemm_grid":null,"repack":true,"repack_backing":"anon","fuse":"all","mpol":null,"skew_pages":0,"greedy":false,"decode_fast":true,"cpus":[3,2,1,0],"load_ms":888,"type_k":"f16","type_v":"f16","n_prompt":512,"n_gen":0,"n_depth":0,"seed":1,"avg_ns":5925962608,"stddev_ns":0,"avg_ts":86.3994651786706,"stddev_ts":0.0,"samples_ns":[5925962608],"samples_ts":[86.3994651786706]}
+ALL DONE 2026-12-26T19:29:04+00:00 67200 mC throttled=0x0
+off: governor, trip points and fan restored
+policy0 cpus=[0 1 2 3] governor=ondemand cur_khz=2400000
+thermal policy=step_wise temp_mC=66100 active_trips=[1:50000 2:60000 3:67500 4:75000]
+fan cur_state=1/4 rpm=8554
+benchmode: off
+pi-lock: released (pi-infer)
