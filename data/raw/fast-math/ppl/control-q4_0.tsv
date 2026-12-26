@@ -1,0 +1,5 @@
+# pinfer-ppl 1
+# {"id":{"version":"0.1.0","model":"qwen3-1.7b-q4_0.gguf","model_bytes":1149237376,"text":"wiki.test.raw","text_bytes":1290590,"text_tokens":299078,"tokens_fnv1a":"9214dea0119c2d34","n_ctx":512,"chunks_in_text":584,"numerics":"quant","kv":"f16","isa":"scalar"},"run":{"threads":8}}
+chunk	tokens	nll_sum	nll2_sum	seconds
+0	255	646.6974986993911	5777.223922274926	20.838
+1	255	836.6040027078857	7323.638952891277	21.142
