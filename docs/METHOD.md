@@ -650,6 +650,31 @@ build before measuring depth 2048, and to repeat blocks A and B on it. §9 and
   of their runs, with their cells (T = 1–3), N and gates as drafted; the T = 1–2
   rule above is not needed. At the speeds of A and B, D takes about 3 h and C
   about 6 h, so the slots of 8 h and 9 h hold them.
+- **Extra test E: llama.cpp with flash attention off** (the user's yes,
+  2026-12-26; written after block D and before any run of C or E). In A to D
+  llama.cpp runs with `-fa on`, its default on the CPU. Block D showed that after
+  a 2048-token prompt most of its time per token goes into attention over the
+  cache, so the setting could matter there, and it was never measured.
+  - Spec `results-v3e-fa-d2048.toml`: llama.cpp's pthread build with `-fa on` and
+    with `-fa off`, and pinfer; all four models, tg128@d2048, T = 3, N = 5,
+    interleaved: 60 runs, about 90 min (an estimate). Gates, cool start and CPU
+    set are those of C and D. pinfer is in it because no ratio is taken between
+    campaigns.
+  - Why these cells: in block D, T = 3 was the fastest of T = 1–3 for both
+    engines, and there the two llama.cpp builds differ by less than 1 %. N = 5
+    is enough for a yes or no at the 3 % rule, not for a table entry.
+  - It runs after C, and only if C is complete. It changes nothing in A to D. No
+    pilot: the gates judge every run, and more than 10 % invalid attempts end it.
+    Unless all 60 runs are valid, no number of it is published, and the report says
+    that the setting was not measured.
+  - Read per model and format, with §9's gain rule (3 % and a 95 % interval that
+    excludes 1): `-fa off` against `-fa on`, and pinfer against `-fa off`.
+  - If `-fa off` is faster in a cell, the README and the write-up give pinfer's
+    ratio against it from this test wherever they give that cell's ratio from C or
+    D, and a headline uses the smaller of the two. If it is not, one sentence says
+    so. Either way both ratios of all four cells go into RESULTS.md.
+  - Not answered by it: other thread counts, the OpenMP build, and `-fa off` for
+    the prompt or without a long prompt.
 - **What is published.** v3 replaces v2 in the README and RESULTS.md only once A
   and B are complete; until then v2 stays. v1 and v2 remain in the repository as
   earlier builds. No ratio is ever taken between campaigns.

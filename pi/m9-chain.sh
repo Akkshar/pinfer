@@ -23,6 +23,9 @@
 #           were frozen after it, so they are queued in a later chain than d2048.
 #           After a pilot that failed on heat alone they run with T = 1-2 only
 #           (METHOD.md §11).
+#   e       results-v3e-fa-d2048, llama.cpp with flash attention off. It needs what
+#           c and d need, no heat reason in the pilot (it runs at T = 3), and a
+#           complete block C, which may have run in the same chain.
 # STAGES picks stages; the order is fixed. It needs the laptop only at launch, so
 # STAGES=b can be queued for a night slot. A reboot of the Pi ends a waiting chain.
 set -u
@@ -85,27 +88,28 @@ fi
 deep_valid=$(grep -a '"warmup":false' pi-infer/runs/pilot-v3-d2048/runs.jsonl 2>/dev/null | grep -ac '"valid":true')
 deep_hot=$(reasons pilot-v3-d2048 "$HEAT")
 deep_clock=$(reasons pilot-v3-d2048 "$CLOCK")
-# Do all queued specs of C and D leave out T = 3?
+# Do all queued specs of C, D and E leave out T = 3?
 two_threads() {
   local b f
+  want e && return 1  # T = 3 only
   for b in c d; do
     want "$b" || continue
     f=pi-infer/campaigns/results-v3$b-d2048.toml
     [ "$(grep -E '^ *threads *=' "$f" 2>/dev/null)" = "threads = [1, 2]" ] || return 1
   done
 }
-if want c || want d; then
+if want c || want d || want e; then
   if ((deep_clock > 0)); then
-    say "GIVE UP: pilot-v3-d2048 has $deep_clock runs with a throttle or clock reason; neither C nor D may run"
+    say "GIVE UP: pilot-v3-d2048 has $deep_clock runs with a throttle or clock reason; C, D and E may not run"
     exit 1
   elif ((deep_hot > 0)); then
     two_threads || {
-      say "GIVE UP: pilot-v3-d2048 has $deep_hot runs with a heat reason; blocks C and D may run with T = 1-2 only"
+      say "GIVE UP: pilot-v3-d2048 has $deep_hot runs with a heat reason; blocks C and D may run with T = 1-2 only, E not at all"
       exit 1
     }
     say "pilot-v3-d2048 has $deep_hot runs with a heat reason: T = 1-2 only"
   elif ((deep_valid < PILOT_RUNS)); then
-    say "GIVE UP: pilot-v3-d2048 has $deep_valid of $PILOT_RUNS valid runs; blocks C and D need it clean first"
+    say "GIVE UP: pilot-v3-d2048 has $deep_valid of $PILOT_RUNS valid runs; blocks C, D and E need it clean first"
     exit 1
   fi
 fi
@@ -115,7 +119,7 @@ if want d2048 && ((deep_valid >= PILOT_RUNS)); then
 fi
 # The check leaves the sha256 of the binary it passed.
 checked() { [ -s "$M9/SAME" ] && [ "$(cat "$M9/SAME")" = "$(sha256sum <"$M9/pinfer-musl" | cut -c1-64)" ]; }
-if ! want check && ! checked && { want pilot || want a || want b || want extras || want d2048 || want c || want d; }; then
+if ! want check && ! checked && { want pilot || want a || want b || want extras || want d2048 || want c || want d || want e; }; then
   say "GIVE UP: the installed binary has no passed output check; queue the check stage first"
   exit 1
 fi
@@ -262,4 +266,12 @@ fi
 # B; NEED_C and NEED_D replace them once the pilot has given real times.
 want d && block results-v3d-d2048 "${NEED_D:-330}"
 want c && block results-v3c-d2048 "${NEED_C:-515}"
+if want e; then
+  done_c=$(grep -a '"warmup":false' pi-infer/runs/results-v3c-d2048/runs.jsonl 2>/dev/null | grep -ac '"valid":true')
+  if ((done_c >= ${RUNS_C:-180})); then
+    block results-v3e-fa-d2048 "${NEED_E:-110}"
+  else
+    say "SKIP results-v3e-fa-d2048: block C has $done_c of ${RUNS_C:-180} valid runs"
+  fi
+fi
 say "chain end"

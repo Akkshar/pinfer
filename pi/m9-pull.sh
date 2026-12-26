@@ -12,7 +12,7 @@ O=(-o HostKeyAlias=172.16.99.10 -o ConnectTimeout=10)
 cd "$(dirname "$0")/.."
 RAW=${RAW:-data/raw}
 names=("$@")
-[[ $# -gt 0 ]] || names=(pilot-v3 results-v3a results-v3b pilot-v3-d2048 results-v3d-d2048 results-v3c-d2048)
+[[ $# -gt 0 ]] || names=(pilot-v3 results-v3a results-v3b pilot-v3-d2048 results-v3d-d2048 results-v3c-d2048 results-v3e-fa-d2048)
 for n in "${names[@]}"; do [[ $n =~ ^[A-Za-z0-9._-]+$ ]] || { echo "bad name: $n" >&2; exit 2; }; done
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
