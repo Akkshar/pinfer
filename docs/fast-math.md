@@ -1,6 +1,6 @@
 # Two speed-ups that change output bits (branch `fast-math`, a trial)
 
-Not merged, and not used by any published number. Speed on the Pi is not measured yet (A/B booked for 2026-12-28); whether to use the changes is the user's decision.
+Not merged, and not used by any published number. The speed on the Pi is being measured in the night of 26 to 27 December 2026 (rule below, no result yet); whether to use the changes is the user's decision.
 
 | Commit | Change | Replaces |
 |---|---|---|
@@ -43,6 +43,17 @@ So the narrow G1 result above is noise of a nine-chunk sample: on 40 chunks 1.7B
 | Q8_0 | 17.1037 | 17.1026 | – | – | – | not finished |
 
 The new engine runs on the laptop (`harness/fast_math_ppl.sh`); the old engine and llama.cpp are M8's runs on the Pi. That mix is sound because the old engine on the laptop repeats M8's Pi sums digit for digit; the script checks this on two chunks per file before it starts. The Q4_0 run was paused once and resumed, and all 584 chunks are there once. `harness/analysis/fast_math_ppl.py` evaluates it with M8's own code; the data are in `data/raw/fast-math/ppl/`.
+
+## Speed on the Pi
+
+**The rule, written while the test was running and before anyone had seen a number from it.** `pi/prefill-ab.sh` with `STAGES="tests fpp ftg"` runs three programs in six rounds, in changing order: the engine before the two changes, with the first change, and with both. It times 512-token prompts on four threads (all four models) and 48 generated tokens on two threads (1.7B). The figure is the median of the six ratios new / old within a round. A run counts under the usual gates: below 75 °C, no throttle bit, not killed.
+
+- Each change is judged on its own: fused multiply-add against the engine before, vector `exp` against fused multiply-add.
+- It passes if it gains at least 2 % (ratio 1.02 or more) on pp512 for **both** 1.7B files. That is the project's rule from [prefill-q4-plan.md](prefill-q4-plan.md): a smaller gain isn't kept.
+- It fails if any of the six cells gets more than 1 % slower. If only one 1.7B file gains 2 %, the result is called mixed.
+- A cell needs at least five valid pairs of six; otherwise the change isn't decided.
+
+`harness/analysis/fast_math_ab.py` applies this. Passing only means that a change may be kept: it also needs the accuracy checks above, and the user decides. These numbers are exploratory and never go into a published table; that would need a new campaign.
 
 ## The laptop's results hold for the Pi
 
