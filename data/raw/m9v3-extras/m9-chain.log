@@ -53,3 +53,10 @@
 2026-12-25T23:31:57Z pilot-v3-d2048 rc=0 1946s log=pi-infer/logs/pilot-v3-d2048-20261225T225734Z.log: pilot-v3-d2048 s01: ended (complete); this session 18 valid / 0 invalid; campaign 18/18 valid, complete
 2026-12-25T23:31:57Z pilot-v3-d2048: 0 runs with a heat, throttle or clock reason; throttled=0x0. A failure postpones blocks C and D only
 2026-12-25T23:31:57Z chain end
+2026-12-25T23:35:27Z chain start, pid 356546; start 2026-12-26T00:30:00Z, latest 2026-12-26T02:00:00Z, stop by 2026-12-26T08:30:00Z; stages: d
+2026-12-26T00:30:00Z pre-flight ok, starting; commit a2f0660077b69237cdff21596e529822dcb8e6f8, boot 5889912a-3788-4e03-ab9e-eee4d3080362
+2026-12-26T03:19:14Z results-v3d-d2048 rc=0 10154s log=pi-infer/logs/results-v3d-d2048-20261226T002804Z.log: results-v3d-d2048 s01: ended (block_cap); this session 132 valid / 0 invalid; campaign 132/180 valid
+2026-12-26T03:19:14Z results-v3d-d2048 so far: 0 invalid of 132 attempts
+2026-12-26T04:29:00Z results-v3d-d2048 rc=0 4186s log=pi-infer/logs/results-v3d-d2048-20261226T031717Z.log: results-v3d-d2048 s02: ended (complete); this session 48 valid / 0 invalid; campaign 180/180 valid, complete
+2026-12-26T04:29:00Z results-v3d-d2048 so far: 0 invalid of 180 attempts
+2026-12-26T04:29:00Z chain end
