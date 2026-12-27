@@ -1,0 +1,477 @@
+{
+ "rows": [
+  {
+   "model": "qwen3-0.6b-q8_0",
+   "llama_vs_f16": {
+    "file": "/home/akksh/pi-infer-fma/gates/0.6b/llama-q8_0-vs-f16.log",
+    "kld": [
+     0.002497,
+     7.3e-05
+    ],
+    "top": [
+     96.906,
+     0.362
+    ],
+    "ppl": [
+     22.962134,
+     1.627806
+    ],
+    "ppl_base": [
+     22.706861,
+     1.5808
+    ]
+   },
+   "pinfer_vs_f16": {
+    "file": "/home/akksh/pi-infer-fma/gates/0.6b/pinfer-q8_0-vs-f16.log",
+    "kld": [
+     0.002495,
+     7.7e-05
+    ],
+    "top": [
+     96.253,
+     0.397
+    ],
+    "ppl": [
+     22.983185,
+     1.629461
+    ],
+    "ppl_base": [
+     22.706861,
+     1.5808
+    ],
+    "tokens": [
+     4608.0,
+     299078.0
+    ]
+   },
+   "pinfer_vs_llama": {
+    "file": "/home/akksh/pi-infer-fma/gates/0.6b/pinfer-q8_0-vs-llama-q8_0.log",
+    "kld": [
+     0.001539,
+     4.2e-05
+    ],
+    "top": [
+     96.776,
+     0.369
+    ],
+    "ppl": [
+     22.983185,
+     1.629461
+    ],
+    "ppl_base": [
+     22.651564,
+     1.575317
+    ]
+   },
+   "floor": {
+    "file": "/home/akksh/pi-infer-fma/gates/0.6b/floor-q8_0/llama-nofa-vs-llama-fa.log",
+    "kld": [
+     0.001398,
+     4.2e-05
+    ],
+    "top": [
+     97.56,
+     0.322
+    ],
+    "ppl": [
+     22.988636,
+     1.629552
+    ],
+    "ppl_base": [
+     22.651564,
+     1.575317
+    ]
+   },
+   "cross_check": {
+    "file": "/home/akksh/pi-infer-fma/gates/0.6b/llama-q8_0-vs-pinfer-q8_0.log",
+    "kld": [
+     0.001534,
+     4.1e-05
+    ],
+    "top": [
+     96.776,
+     0.369
+    ],
+    "ppl": [
+     22.962134,
+     1.627806
+    ],
+    "ppl_base": [
+     22.671909,
+     1.576939
+    ]
+   },
+   "ppl_f16": [
+    23.0279,
+    1.63498
+   ],
+   "gates": {
+    "G1_ratio": 0.9991990388466159,
+    "G1_pass": true,
+    "G2_ratio": 1.1008583690987126,
+    "G2_pass": true,
+    "G3_drop_pp": 0.784000000000006,
+    "G3_pass": true,
+    "cross_check_diff": 5.000000000000013e-06,
+    "cross_check_pass": true,
+    "tokens_equal": true
+   },
+   "pass": true
+  },
+  {
+   "model": "qwen3-0.6b-q4_0",
+   "llama_vs_f16": {
+    "file": "/home/akksh/pi-infer-fma/gates/0.6b/llama-q4_0-vs-f16.log",
+    "kld": [
+     0.236423,
+     0.006843
+    ],
+    "top": [
+     73.813,
+     0.918
+    ],
+    "ppl": [
+     26.262517,
+     1.827557
+    ],
+    "ppl_base": [
+     22.706861,
+     1.5808
+    ]
+   },
+   "pinfer_vs_f16": {
+    "file": "/home/akksh/pi-infer-fma/gates/0.6b/pinfer-q4_0-vs-f16.log",
+    "kld": [
+     0.236574,
+     0.006826
+    ],
+    "top": [
+     73.813,
+     0.918
+    ],
+    "ppl": [
+     26.262016,
+     1.827397
+    ],
+    "ppl_base": [
+     22.706861,
+     1.5808
+    ],
+    "tokens": [
+     4608.0,
+     299078.0
+    ]
+   },
+   "pinfer_vs_llama": {
+    "file": "/home/akksh/pi-infer-fma/gates/0.6b/pinfer-q4_0-vs-llama-q4_0.log",
+    "kld": [
+     0.001621,
+     6.3e-05
+    ],
+    "top": [
+     97.037,
+     0.354
+    ],
+    "ppl": [
+     26.262016,
+     1.827397
+    ],
+    "ppl_base": [
+     26.062814,
+     1.79505
+    ]
+   },
+   "floor": {
+    "file": "/home/akksh/pi-infer-fma/gates/0.6b/floor-q4_0/llama-nofa-vs-llama-fa.log",
+    "kld": [
+     0.001581,
+     4.2e-05
+    ],
+    "top": [
+     97.211,
+     0.344
+    ],
+    "ppl": [
+     26.224952,
+     1.824375
+    ],
+    "ppl_base": [
+     26.062814,
+     1.79505
+    ]
+   },
+   "cross_check": {
+    "file": "/home/akksh/pi-infer-fma/gates/0.6b/llama-q4_0-vs-pinfer-q4_0.log",
+    "kld": [
+     0.001626,
+     6.3e-05
+    ],
+    "top": [
+     97.037,
+     0.354
+    ],
+    "ppl": [
+     26.262517,
+     1.827557
+    ],
+    "ppl_base": [
+     26.059862,
+     1.794505
+    ]
+   },
+   "ppl_f16": [
+    23.0279,
+    1.63498
+   ],
+   "gates": {
+    "G1_ratio": 1.0006386857454648,
+    "G1_pass": true,
+    "G2_ratio": 1.0253004427577483,
+    "G2_pass": true,
+    "G3_drop_pp": 0.17399999999999238,
+    "G3_pass": true,
+    "cross_check_diff": 5.000000000000013e-06,
+    "cross_check_pass": true,
+    "tokens_equal": true
+   },
+   "pass": true
+  },
+  {
+   "model": "qwen3-1.7b-q8_0",
+   "llama_vs_f16": {
+    "file": "/home/akksh/pi-infer-fma/gates/1.7b/llama-q8_0-vs-f16.log",
+    "kld": [
+     0.003106,
+     0.00015
+    ],
+    "top": [
+     97.473,
+     0.328
+    ],
+    "ppl": [
+     17.854892,
+     1.360915
+    ],
+    "ppl_base": [
+     17.371181,
+     1.284644
+    ]
+   },
+   "pinfer_vs_f16": {
+    "file": "/home/akksh/pi-infer-fma/gates/1.7b/pinfer-q8_0-vs-f16.log",
+    "kld": [
+     0.003658,
+     0.000552
+    ],
+    "top": [
+     97.168,
+     0.346
+    ],
+    "ppl": [
+     17.896537,
+     1.365342
+    ],
+    "ppl_base": [
+     17.371181,
+     1.284644
+    ],
+    "tokens": [
+     4608.0,
+     299078.0
+    ]
+   },
+   "pinfer_vs_llama": {
+    "file": "/home/akksh/pi-infer-fma/gates/1.7b/pinfer-q8_0-vs-llama-q8_0.log",
+    "kld": [
+     0.00197,
+     0.0002
+    ],
+    "top": [
+     97.996,
+     0.293
+    ],
+    "ppl": [
+     17.896537,
+     1.365342
+    ],
+    "ppl_base": [
+     17.413661,
+     1.284754
+    ]
+   },
+   "floor": {
+    "file": "/home/akksh/pi-infer-fma/gates/1.7b/floor-q8_0/llama-nofa-vs-llama-fa.log",
+    "kld": [
+     0.001766,
+     7.9e-05
+    ],
+    "top": [
+     97.952,
+     0.296
+    ],
+    "ppl": [
+     17.852898,
+     1.362429
+    ],
+    "ppl_base": [
+     17.413661,
+     1.284754
+    ]
+   },
+   "cross_check": {
+    "file": "/home/akksh/pi-infer-fma/gates/1.7b/llama-q8_0-vs-pinfer-q8_0.log",
+    "kld": [
+     0.001934,
+     0.000168
+    ],
+    "top": [
+     97.996,
+     0.293
+    ],
+    "ppl": [
+     17.854892,
+     1.360915
+    ],
+    "ppl_base": [
+     17.440121,
+     1.286701
+    ]
+   },
+   "ppl_f16": [
+    17.8376,
+    1.36518
+   ],
+   "gates": {
+    "G1_ratio": 1.1777205408886027,
+    "G1_pass": false,
+    "G2_ratio": 1.115515288788222,
+    "G2_pass": true,
+    "G3_drop_pp": -0.04399999999999693,
+    "G3_pass": true,
+    "cross_check_diff": 3.600000000000001e-05,
+    "cross_check_pass": true,
+    "tokens_equal": true
+   },
+   "pass": false
+  },
+  {
+   "model": "qwen3-1.7b-q4_0",
+   "llama_vs_f16": {
+    "file": "/home/akksh/pi-infer-fma/gates/1.7b/llama-q4_0-vs-f16.log",
+    "kld": [
+     0.211598,
+     0.009655
+    ],
+    "top": [
+     81.002,
+     0.819
+    ],
+    "ppl": [
+     22.274676,
+     1.79138
+    ],
+    "ppl_base": [
+     17.371181,
+     1.284644
+    ]
+   },
+   "pinfer_vs_f16": {
+    "file": "/home/akksh/pi-infer-fma/gates/1.7b/pinfer-q4_0-vs-f16.log",
+    "kld": [
+     0.213077,
+     0.009705
+    ],
+    "top": [
+     81.046,
+     0.818
+    ],
+    "ppl": [
+     22.553507,
+     1.823591
+    ],
+    "ppl_base": [
+     17.371181,
+     1.284644
+    ],
+    "tokens": [
+     4608.0,
+     299078.0
+    ]
+   },
+   "pinfer_vs_llama": {
+    "file": "/home/akksh/pi-infer-fma/gates/1.7b/pinfer-q4_0-vs-llama-q4_0.log",
+    "kld": [
+     0.002686,
+     0.000133
+    ],
+    "top": [
+     97.342,
+     0.336
+    ],
+    "ppl": [
+     22.553507,
+     1.823591
+    ],
+    "ppl_base": [
+     21.5815,
+     1.669259
+    ]
+   },
+   "floor": {
+    "file": "/home/akksh/pi-infer-fma/gates/1.7b/floor-q4_0/llama-nofa-vs-llama-fa.log",
+    "kld": [
+     0.002729,
+     0.000203
+    ],
+    "top": [
+     97.865,
+     0.302
+    ],
+    "ppl": [
+     22.440131,
+     1.81165
+    ],
+    "ppl_base": [
+     21.5815,
+     1.669259
+    ]
+   },
+   "cross_check": {
+    "file": "/home/akksh/pi-infer-fma/gates/1.7b/llama-q4_0-vs-pinfer-q4_0.log",
+    "kld": [
+     0.002723,
+     0.000139
+    ],
+    "top": [
+     97.342,
+     0.336
+    ],
+    "ppl": [
+     22.274676,
+     1.79138
+    ],
+    "ppl_base": [
+     21.814449,
+     1.693211
+    ]
+   },
+   "ppl_f16": [
+    17.8376,
+    1.36518
+   ],
+   "gates": {
+    "G1_ratio": 1.0069896690894997,
+    "G1_pass": true,
+    "G2_ratio": 0.9842433125687065,
+    "G2_pass": true,
+    "G3_drop_pp": 0.5229999999999961,
+    "G3_pass": true,
+    "cross_check_diff": 3.700000000000014e-05,
+    "cross_check_pass": true,
+    "tokens_equal": true
+   },
+   "pass": true
+  }
+ ],
+ "all_pass": false
+}

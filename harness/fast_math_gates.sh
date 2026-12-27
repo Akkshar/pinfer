@@ -59,7 +59,8 @@ for size in 0.6b 1.7b; do
   done
 done
 rm -f "$out/v.log"
-python3 harness/m4_gates.py "$1" || fail gates
+# m4_gates.py exits 0 whatever the verdict, so the verdict is read from its file.
+python3 harness/m4_gates.py "$out" && grep -q '"all_pass": true' "$out/gates.json" || fail gates
 for q in q8_0 q4_0; do
   [ -e "$out/n40-$q.ok" ] || kld "$PINFER" 1.7b-$q --base "$B/kld-n40/1.7b-f16.kld" --chunks 40 --json "$out/n40-$q-vs-f16.json" >"$out/n40-$q-vs-f16.log" 2>&1 && touch "$out/n40-$q.ok" || fail "n40 $q"
   echo "n40 $q: $(grep -E 'Mean +KLD|Mean PPL\(Q\)|Same top' "$out/n40-$q-vs-f16.log" | tr -s ' ' | tr '\n' ';')"

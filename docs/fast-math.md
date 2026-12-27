@@ -13,7 +13,7 @@ The scalar and NEON code, the batch and one-token paths, and every thread count 
 
 Run on the laptop (x86, scalar code), 2026-12-25, with `harness/fast_math_gates.sh`. The gates and limits are those of METHOD.md section 6, unchanged; llama.cpp's and the floor's logs are M4's (`data/raw/m4/`, not copied here). As a control, the old engine first reproduced M4's saved log-probabilities byte for byte. Logs: `data/raw/fast-math/`.
 
-**"New engine" in this whole section means both changes together.** Fused multiply-add without the vector `exp` has no accuracy result of its own yet. The check for it is described under [Accuracy of fused multiply-add alone](#accuracy-of-fused-multiply-add-alone).
+**"New engine" in this whole section means both changes together.** Fused multiply-add without the vector `exp` failed one of the gates; see [Accuracy of fused multiply-add alone](#accuracy-of-fused-multiply-add-alone).
 
 **M4's gates, 9 chunks (2,295 tokens): all four models pass.** M4's value for the old engine in brackets.
 
@@ -93,7 +93,37 @@ The new engine runs on the laptop (`harness/fast_math_ppl.sh`); the old engine a
 
 It passes only if all of this passes. The 40-chunk comparison and new engine / old engine are reported without a limit. If a gate fails, also narrowly, the full text isn't run, and the user decides what happens next.
 
-No result yet.
+**Result (27 December): gate G1 fails on 1.7B Q8_0, so the check isn't passed.** The other three models pass every gate. Value of the old engine in brackets; data in `data/raw/fast-math/fused-only/`.
+
+| Model | G1, limit 1.05 | G2, limit 1.5 | G3, limit +1.0 pp |
+|---|---|---|---|
+| 0.6B Q8_0 | 0.999 (0.983) | 1.101 (1.048) | +0.78 (+0.26) |
+| 0.6B Q4_0 | 1.001 (1.000) | 1.025 (0.994) | +0.17 (-0.09) |
+| 1.7B Q8_0 | **1.178, fails** (1.029) | 1.116 (1.062) | -0.04 (-0.17) |
+| 1.7B Q4_0 | 1.007 (1.006) | 0.984 (0.938) | +0.52 (-0.39) |
+
+The old engine reproduced M4's file byte for byte, and on all four models the one-token path and the batch path on 1 and 4 threads give the bytes of the 8-thread run.
+
+**The failure comes from one token of 2,295.** At token 36 of the first chunk the loss against F16 is 1.21; without that token G1 would be 1.035. It isn't special to fused multiply-add (`harness/analysis/kld_worst_token.py`, output in `fused-only/worst-token.txt`):
+
+| Run, 1.7B Q8_0 | Loss at that token | G1 on nine chunks | without that token |
+|---|---:|---:|---:|
+| llama.cpp | 0.19 | 1 | 1 |
+| old engine | 0.26 | 1.030 | 1.021 |
+| both changes | 0.27 | 1.045 | 1.036 |
+| fused multiply-add | 1.21 | 1.178 | 1.035 |
+| old engine with an f32 KV cache | 1.57 | 1.184 | 0.993 |
+
+It is the worst token of every run, llama.cpp's too. The old engine jumps there in the same way when only its cache gets more precise; M4 recorded that on 20 December (`data/raw/m4/SUMMARY.md`). So the likely reason is that this one prediction tips over at the smallest change in rounding, and not a defect in the new code. That was found after the result, so it explains the failure and doesn't lift it.
+
+**40 chunks, 1.7B, reported without a limit** (they contain the nine chunks and that token):
+
+| Model | fused / llama.cpp | fused / old engine |
+|---|---|---|
+| Q8_0 | 0.973 [0.935, 1.015] | 1.030 [0.966, 1.118] |
+| Q4_0 | 1.002 [0.996, 1.008] | 1.002 [0.996, 1.009] |
+
+**The full text hasn't been run.** `harness/fast_math_gates.sh` ignored the verdict in `gates.md` and reported success, so the full-text script started. It was stopped during the first Q8_0 chunk, before it had scored anything with the new engine. The gate script now reads the verdict. What happens next is the user's decision.
 
 ## The laptop's results hold for the Pi
 
