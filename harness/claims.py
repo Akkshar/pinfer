@@ -126,14 +126,15 @@ def sentences(root: Path, cfg: dict, d: report.Data) -> list[str]:
     """What the write-up says without a number: its campaigns, and the comparisons that m9_results.py tests."""
     import m9_results
 
-    errors, names = [], cfg["report"]["campaigns"]
+    rep = cfg["report"]
+    errors, names = [], rep["campaigns"] + ([rep["fa_test"]] if rep.get("fa_test") else [])
     for f in cfg["report"].get("sources", []):
         text = prose(root, f)
         for want in [f"results campaign {cfg['report'].get('version', 'v1')} ", *(f"`{n}`" for n in names)]:
             if want not in text:
                 errors.append(f"{f}: does not name its source {want.strip()!r}")
         for n in sorted(set(re.findall(r"`(results-v[\w-]+)`", text)) - set(names)):
-            errors.append(f"{f}: names `{n}`, which is not in [report].campaigns")
+            errors.append(f"{f}: names `{n}`, which is not in [report].campaigns or fa_test")
         errors += [f"no longer true: {s} ({numbers})" for s, holds, numbers in m9_results.expectations(d) if not holds]
     return errors
 

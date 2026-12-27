@@ -424,6 +424,7 @@ def readme_table(d: Data) -> str:
         "Medians. The ratio is pinfer / the faster llama.cpp b13385 build (OpenMP `default` or `pthread`). The ceiling is "
         "measured memory read bandwidth for tg and the measured SDOT peak for pp, at the same thread count. "
         + ("tg128@d2048 generates after a 2048-token prompt; its share counts the KV cache that it reads as well. " if deep(d) else "") +
+        (fa_test.note(d.fa, MODELS, name) if d.fa else "") +
         "Every cell: [docs/RESULTS.md](docs/RESULTS.md). Method: [docs/METHOD.md](docs/METHOD.md).",
         "", END,
     ]

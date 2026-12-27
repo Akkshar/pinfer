@@ -6,6 +6,8 @@
 [report]
 version = "v3"
 campaigns = ["results-v3a", "results-v3b", "results-v3d-d2048", "results-v3c-d2048"]
+# Extra test E, llama.cpp with flash attention off: its own section, never in the other tables (METHOD.md §11).
+fa_test = "results-v3e-fa-d2048"
 # The same cells on the build before the prompt kernel and the cache layout changed: shown as "before", never as a ratio.
 before = ["results-v2a", "results-v2b"]
 prof_logs = ["data/raw/m9v3-extras/m9-extras-prof-20261225T224050Z.log"]
@@ -574,7 +576,7 @@ fact = "ratio/qwen3-0.6b-q8_0/tg128@d2048/best"
 value = 2.2
 tol = 0.005
 words = "pinfer faster"
-text = "pinfer decodes faster than llama.cpp: 2.20× in Q8_0"
+text = "it is 2.20× in Q8_0"
 files = ["README.md"]
 
 [[claim]]
@@ -711,3 +713,269 @@ value = 19
 tol = 0.5
 text = "only about 19 ms per token"
 files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-on-0.6b-q8_0"
+fact = "fa_tok_s/on/qwen3-0.6b-q8_0"
+value = 4.75
+tol = 0.005
+text = "| 4.75 | 8.88 |"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-off-0.6b-q8_0"
+fact = "fa_tok_s/off/qwen3-0.6b-q8_0"
+value = 8.88
+tol = 0.005
+text = "| 8.88 | 10.62 |"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-pinfer-0.6b-q8_0"
+fact = "fa_tok_s/pinfer/qwen3-0.6b-q8_0"
+value = 10.62
+tol = 0.005
+text = "| 10.62 | 1.197 ("
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-ratio-0.6b-q8_0"
+fact = "fa_ratio/pinfer_off/qwen3-0.6b-q8_0"
+value = 1.197
+tol = 0.0005
+words = "pinfer faster"
+text = "| 1.197 (1.170"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-ratio-lo-0.6b-q8_0"
+fact = "fa_ratio_lo/pinfer_off/qwen3-0.6b-q8_0"
+value = 1.170
+tol = 0.0005
+text = "(1.170 to"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-ratio-hi-0.6b-q8_0"
+fact = "fa_ratio_hi/pinfer_off/qwen3-0.6b-q8_0"
+value = 1.204
+tol = 0.0005
+text = "to 1.204) |"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-on-0.6b-q4_0"
+fact = "fa_tok_s/on/qwen3-0.6b-q4_0"
+value = 5.40
+tol = 0.005
+text = "| 5.40 | 11.55 |"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-off-0.6b-q4_0"
+fact = "fa_tok_s/off/qwen3-0.6b-q4_0"
+value = 11.55
+tol = 0.005
+text = "| 11.55 | 14.58 |"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-pinfer-0.6b-q4_0"
+fact = "fa_tok_s/pinfer/qwen3-0.6b-q4_0"
+value = 14.58
+tol = 0.005
+text = "| 14.58 | 1.262 ("
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-ratio-0.6b-q4_0"
+fact = "fa_ratio/pinfer_off/qwen3-0.6b-q4_0"
+value = 1.262
+tol = 0.0005
+words = "pinfer faster"
+text = "| 1.262 (1.255"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-ratio-lo-0.6b-q4_0"
+fact = "fa_ratio_lo/pinfer_off/qwen3-0.6b-q4_0"
+value = 1.255
+tol = 0.0005
+text = "(1.255 to"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-ratio-hi-0.6b-q4_0"
+fact = "fa_ratio_hi/pinfer_off/qwen3-0.6b-q4_0"
+value = 1.265
+tol = 0.0005
+text = "to 1.265) |"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-on-1.7b-q8_0"
+fact = "fa_tok_s/on/qwen3-1.7b-q8_0"
+value = 3.26
+tol = 0.005
+text = "| 3.26 | 4.84 |"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-off-1.7b-q8_0"
+fact = "fa_tok_s/off/qwen3-1.7b-q8_0"
+value = 4.84
+tol = 0.005
+text = "| 4.84 | 4.99 |"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-pinfer-1.7b-q8_0"
+fact = "fa_tok_s/pinfer/qwen3-1.7b-q8_0"
+value = 4.99
+tol = 0.005
+text = "| 4.99 | 1.032 ("
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-ratio-1.7b-q8_0"
+fact = "fa_ratio/pinfer_off/qwen3-1.7b-q8_0"
+value = 1.032
+tol = 0.0005
+words = "pinfer faster"
+text = "| 1.032 (1.028"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-ratio-lo-1.7b-q8_0"
+fact = "fa_ratio_lo/pinfer_off/qwen3-1.7b-q8_0"
+value = 1.028
+tol = 0.0005
+text = "(1.028 to"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-ratio-hi-1.7b-q8_0"
+fact = "fa_ratio_hi/pinfer_off/qwen3-1.7b-q8_0"
+value = 1.037
+tol = 0.0005
+text = "to 1.037) |"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-on-1.7b-q4_0"
+fact = "fa_tok_s/on/qwen3-1.7b-q4_0"
+value = 4.23
+tol = 0.005
+text = "| 4.23 | 7.26 |"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-off-1.7b-q4_0"
+fact = "fa_tok_s/off/qwen3-1.7b-q4_0"
+value = 7.26
+tol = 0.005
+text = "| 7.26 | 7.81 |"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-pinfer-1.7b-q4_0"
+fact = "fa_tok_s/pinfer/qwen3-1.7b-q4_0"
+value = 7.81
+tol = 0.005
+text = "| 7.81 | 1.075 ("
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-ratio-1.7b-q4_0"
+fact = "fa_ratio/pinfer_off/qwen3-1.7b-q4_0"
+value = 1.075
+tol = 0.0005
+words = "pinfer faster"
+text = "| 1.075 (1.061"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-ratio-lo-1.7b-q4_0"
+fact = "fa_ratio_lo/pinfer_off/qwen3-1.7b-q4_0"
+value = 1.061
+tol = 0.0005
+text = "(1.061 to"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-ratio-hi-1.7b-q4_0"
+fact = "fa_ratio_hi/pinfer_off/qwen3-1.7b-q4_0"
+value = 1.086
+tol = 0.0005
+text = "to 1.086) |"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-off-on-min"
+fact = "fa_ratio/off_on/qwen3-1.7b-q8_0"
+value = 1.48
+tol = 0.005
+words = "off faster"
+text = "generates text 1.48 to"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-off-on-max"
+fact = "fa_ratio/off_on/qwen3-0.6b-q4_0"
+value = 2.14
+tol = 0.005
+words = "off faster"
+text = "to 2.14 times as fast"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-saved-min"
+fact = "fa_saved_ms/min"
+value = 98
+tol = 0.5
+text = "it saves 98 to"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-saved-max"
+fact = "fa_saved_ms/max"
+value = 100
+tol = 0.5
+text = "to 100 ms per token in all four"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "readme-fa-0.6b-q8_0"
+fact = "fa_ratio/pinfer_off/qwen3-0.6b-q8_0"
+value = 1.2
+tol = 0.005
+words = "pinfer faster"
+text = "pinfer decodes faster than llama.cpp: 1.20× in Q8_0"
+files = ["README.md"]
+
+[[claim]]
+id = "readme-fa-0.6b-q4_0"
+fact = "fa_ratio/pinfer_off/qwen3-0.6b-q4_0"
+value = 1.26
+tol = 0.005
+words = "pinfer faster"
+text = "and 1.26× in Q4_0"
+files = ["README.md"]
+
+[[claim]]
+id = "readme-fa-1.7b-q8_0"
+fact = "fa_ratio/pinfer_off/qwen3-1.7b-q8_0"
+value = 1.03
+tol = 0.005
+words = "pinfer faster"
+text = "0.6B model, 1.03×"
+files = ["README.md"]
+
+[[claim]]
+id = "readme-fa-1.7b-q4_0"
+fact = "fa_ratio/pinfer_off/qwen3-1.7b-q4_0"
+value = 1.07
+tol = 0.005
+words = "pinfer faster"
+text = "and 1.07× for the 1.7B"
+files = ["README.md"]

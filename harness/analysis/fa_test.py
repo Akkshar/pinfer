@@ -74,13 +74,28 @@ def read(root: Path, name: str) -> dict:
 
 
 def facts(x: dict) -> dict[str, float | str]:
-    """For claims.toml: fa_ratio/off_on/<model>, fa_ratio/pinfer_off/<model>, with _lo, _hi and fa_words/."""
+    """For claims.toml: fa_ratio/off_on/<model>, fa_ratio/pinfer_off/<model>, with _lo, _hi and fa_words/;
+    fa_tok_s/{pinfer,on,off}/<model>; fa_saved_ms/{min,max}: how much less time a token takes with it off, over the models."""
     f: dict[str, float | str] = {}
+    saved = [1000 * float(1 / np.median(c["ts"][ON]) - 1 / np.median(c["ts"][OFF])) for c in x["cells"].values()]
+    if saved:
+        f |= {"fa_saved_ms/min": min(saved), "fa_saved_ms/max": max(saved)}
     for m, c in x["cells"].items():
+        f |= {f"fa_tok_s/{who}/{m}": float(np.median(c["ts"][e])) for who, e in (("pinfer", PINFER), ("on", ON), ("off", OFF))}
         for k in ("off_on", "pinfer_off"):
             r = c[k]
             f |= {f"fa_ratio/{k}/{m}": r["ratio"], f"fa_ratio_lo/{k}/{m}": r["lo"], f"fa_ratio_hi/{k}/{m}": r["hi"], f"fa_words/{k}/{m}": r["words"]}
     return f
+
+
+def note(x: dict, order, name) -> str:
+    """One sentence for under the README's table, which shows the ratios against the default; "" if off is faster nowhere."""
+    slow = [m for m in order if m in x["cells"] and x["cells"][m]["off_faster"]]
+    if not slow:
+        return ""
+    each = ", ".join(f"{x['cells'][m]['pinfer_off']['ratio']:.3f} ({' '.join(name(m))})" for m in slow)
+    return (f"**{TEST} compares with llama.cpp's default, flash attention on. With it off, llama.cpp is faster there, and pinfer's "
+            f"ratio is only {each}, at T={T}.** Not measured for the other tests. ")
 
 
 def section(x: dict, order, name) -> list[str]:

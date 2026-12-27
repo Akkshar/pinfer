@@ -8,7 +8,7 @@ It is benchmarked against llama.cpp on the same board, the same GGUF files and t
 - accuracy against HF transformers and llama.cpp (logits, KLD, perplexity)
 - a roofline built from measured memory-bandwidth and SDOT ceilings
 
-**Status:** the engine runs Qwen3 GGUF files (Q8_0 and Q4_0) and is measured against llama.cpp at each milestone. The results campaign is complete. One extra check is still open: llama.cpp's speed after a long prompt with flash attention off. See [PLAN.md](PLAN.md) for the goal, method, schedule and risks.
+**Status:** the engine runs Qwen3 GGUF files (Q8_0 and Q4_0) and is measured against llama.cpp at each milestone. The results campaign is complete. See [PLAN.md](PLAN.md) for the goal, method, schedule and risks.
 
 ## Results
 
@@ -20,7 +20,7 @@ With each engine at its best thread count, the other results are:
 - Decode in Q4_0: 0.96× for the 0.6B model and 0.90× for the 1.7B model.
 - Decode in Q8_0: 1.05× for the 0.6B model. It is 1.03× for the 1.7B model, just over the three percent that [METHOD.md](docs/METHOD.md) requires for a gain. pinfer's best Q8_0 decode is at one thread; with two or more threads each, llama.cpp's median is higher.
 
-After a long prompt (`tg128@d2048`), pinfer decodes faster than llama.cpp: 2.20× in Q8_0 and 2.64× in Q4_0 for the 0.6B model, 1.53× and 1.84× for the 1.7B model. Two things to know about this comparison: four threads were left out for both engines, which favours pinfer (the note above the table says why), and llama.cpp ran with its default, flash attention on. Its speed with that setting off has not been measured yet.
+After a long prompt (`tg128@d2048`), the size of the lead depends on one llama.cpp setting, flash attention. With it off, which is llama.cpp's better setting there, pinfer decodes faster than llama.cpp: 1.20× in Q8_0 and 1.26× in Q4_0 for the 0.6B model, 1.03× and 1.07× for the 1.7B model (the extra test in [RESULTS.md](docs/RESULTS.md), on three threads). Against llama.cpp's default, which the table shows, it is 2.20× in Q8_0 and 2.64× in Q4_0 for the 0.6B model, 1.53× and 1.84× for the 1.7B model. Four threads were left out for both engines, which favours pinfer (the note above the table says why). Flash attention off was tested only after a long prompt, so every other row compares with llama.cpp's default.
 
 Without a long prompt, pinfer's peak memory is higher in all four models, at 1.06× to 1.09× llama.cpp's. After the long prompt it is between 0.75× and 1.02×.
 
@@ -45,7 +45,7 @@ Results campaign v3: `results-v3a` (complete), `results-v3b` (complete), `result
 | Qwen3-1.7B | Q4_0 | tg128 | 11.32 (2) | 12.64 (pthread, 2) | 0.895 [0.888, 0.906] | 0.872 [0.868, 0.875] | 84 % / 94 % | 2218 / 2085 |
 | Qwen3-1.7B | Q4_0 | tg128@d2048 | 7.80 (3) | 4.24 (pthread, 3) | 1.840 [1.834, 1.846] | – | 74 % / 40 % | 2218 / 2434 |
 
-Medians. The ratio is pinfer / the faster llama.cpp b13385 build (OpenMP `default` or `pthread`). The ceiling is measured memory read bandwidth for tg and the measured SDOT peak for pp, at the same thread count. tg128@d2048 generates after a 2048-token prompt; its share counts the KV cache that it reads as well. Every cell: [docs/RESULTS.md](docs/RESULTS.md). Method: [docs/METHOD.md](docs/METHOD.md).
+Medians. The ratio is pinfer / the faster llama.cpp b13385 build (OpenMP `default` or `pthread`). The ceiling is measured memory read bandwidth for tg and the measured SDOT peak for pp, at the same thread count. tg128@d2048 generates after a 2048-token prompt; its share counts the KV cache that it reads as well. **tg128@d2048 compares with llama.cpp's default, flash attention on. With it off, llama.cpp is faster there, and pinfer's ratio is only 1.197 (Qwen3-0.6B Q8_0), 1.262 (Qwen3-0.6B Q4_0), 1.032 (Qwen3-1.7B Q8_0), 1.075 (Qwen3-1.7B Q4_0), at T=3.** Not measured for the other tests. Every cell: [docs/RESULTS.md](docs/RESULTS.md). Method: [docs/METHOD.md](docs/METHOD.md).
 
 <!-- results:end -->
 

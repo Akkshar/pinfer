@@ -94,6 +94,24 @@ def test_incomplete_or_missing_campaign(tmp_path):
     assert x["problems"] == ["it did not run"] and "not measured" in "\n".join(F.section(x, R.MODELS, R.name))
 
 
+def test_the_note_names_only_the_cells_where_off_is_faster(tmp_path):
+    x = campaign(tmp_path)
+    order = list(x["cells"])
+    for m in order:
+        x["cells"][m]["off_faster"] = False
+    assert F.note(x, order, R.name) == ""
+    x["cells"][order[0]]["off_faster"] = True
+    said = F.note(x, order, R.name)
+    assert f"{x['cells'][order[0]]['pinfer_off']['ratio']:.3f} ({' '.join(R.name(order[0]))})" in said and said.count("Qwen3") == 1
+
+
+def test_the_time_saved_is_the_difference_per_token(tmp_path):
+    x = campaign(tmp_path)
+    f = F.facts(x)
+    each = [1000 / f[f"fa_tok_s/on/{m}"] - 1000 / f[f"fa_tok_s/off/{m}"] for m in x["cells"]]
+    assert f["fa_saved_ms/min"] == pytest.approx(min(each)) and f["fa_saved_ms/max"] == pytest.approx(max(each))
+
+
 def test_other_tables_never_see_it(tmp_path):
     """E's engines and cells are in no campaign that report.py compares."""
     cfg = R.gather().cfg

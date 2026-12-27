@@ -253,6 +253,19 @@ Median tok/s, `results-v2a`, `results-v2b` (an older pinfer build) → this camp
 | Qwen3-1.7B Q4_0 | tg128 | 3 | 10.69 → 10.34 | 12.02 → 11.85 | 12.09 → 11.97 |
 | Qwen3-1.7B Q4_0 | tg128 | 4 | 9.97 → 9.59 | 11.28 → 10.95 | 11.35 → 11.00 |
 
+## Extra test: llama.cpp with flash attention off
+
+Everywhere else llama.cpp runs with its default, flash attention on. `results-v3e-fa-d2048` compares both settings after a 2048-token prompt (tg128@d2048, pthread build, T=3, 5 runs per cell), with pinfer in the same campaign. Median [Q1–Q3] tok/s; ratios of medians with a bootstrap 95 % CI (10,000 resamples).
+
+| Model | pinfer | llama.cpp, on | llama.cpp, off | off / on | off is | pinfer / off | pinfer is |
+|---|---|---|---|---|---|---|---|
+| Qwen3-0.6B Q8_0 | 10.62 [10.61–10.64] | 4.75 [4.74–4.75] | 8.88 [8.88–8.89] | 1.869 [1.855, 1.911] | faster | 1.197 [1.170, 1.204] | faster |
+| Qwen3-0.6B Q4_0 | 14.58 [14.57–14.61] | 5.40 [5.40–5.43] | 11.55 [11.55–11.58] | 2.137 [2.123, 2.147] | faster | 1.262 [1.255, 1.265] | faster |
+| Qwen3-1.7B Q8_0 | 4.99 [4.98–4.99] | 3.26 [3.26–3.27] | 4.84 [4.82–4.84] | 1.483 [1.473, 1.487] | faster | 1.032 [1.028, 1.037] | faster |
+| Qwen3-1.7B Q4_0 | 7.81 [7.78–7.81] | 4.23 [4.22–4.23] | 7.26 [7.25–7.30] | 1.719 [1.701, 1.734] | faster | 1.075 [1.061, 1.086] | faster |
+
+Turning flash attention off makes llama.cpp faster here for Qwen3-0.6B Q8_0, Qwen3-0.6B Q4_0, Qwen3-1.7B Q8_0, Qwen3-1.7B Q4_0: for these, the README and the write-up also give pinfer's ratio against that setting.
+
 ## Load time
 
 Process start to the end of a one-token prompt, T=4, no warm-up; median ms (n). Cold: the file's pages were dropped from the page cache first.
