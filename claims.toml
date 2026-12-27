@@ -671,3 +671,43 @@ tol = 0.005
 words = "more"
 text = "and 1.02×"
 files = ["README.md"]
+
+[[claim]]
+id = "post-extra-ms-pinfer-t1-min"
+fact = "extra_ms/pinfer/all/T1/min"
+value = 83
+tol = 0.5
+text = "it was 83 to"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-extra-ms-pinfer-t1-max"
+fact = "extra_ms/pinfer/all/T1/max"
+value = 85
+tol = 0.5
+text = "to 85 ms in pinfer"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-extra-ms-llama-t1-min"
+fact = "extra_ms/llama/all/T1/min"
+value = 342
+tol = 0.5
+text = "and 342 to"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-extra-ms-llama-t1-max"
+fact = "extra_ms/llama/all/T1/max"
+value = 348
+tol = 0.5
+text = "to 348 ms in llama.cpp"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-kv-read-ms"
+fact = "kv_read_ms/T3"
+value = 19
+tol = 0.5
+text = "only about 19 ms per token"
+files = ["docs/writeup-1.md"]

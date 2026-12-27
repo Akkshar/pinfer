@@ -148,8 +148,15 @@ def expectations(d: R.Data) -> list[tuple[str, bool, str]]:
             ("§4: a third and fourth core help pinfer's prompt", all(x[1] < x[2] < x[3] for x in (a, a8)), f"Q4_0 {fmt(a)}; Q8_0 {fmt(a8)}"),
             ("§5: llama.cpp's Q4_0 prompts are fastest at T=4", b[3] == max(b), f"llama.cpp {fmt(b)}"),
             ("§4: Q4_0: llama.cpp is faster (over 3 %)", max(a) < 0.97 * max(b), f"ratio {max(a) / max(b):.3f}"),
-            ("§4, §5 and README: Q8_0: llama.cpp's prompts are fastest at T=3 and slower at T=4", b8[2] == max(b8) and b8[3] < 0.97 * b8[2], f"llama.cpp {fmt(b8)}"),
+            ("§4, §5 and README: 1.7B Q8_0: llama.cpp's prompts are fastest at T=3 and slower at T=4", b8[2] == max(b8) and b8[3] < 0.97 * b8[2], f"llama.cpp {fmt(b8)}"),
         ]
+    small = series(q, "qwen3-0.6b-q8_0", "pp512")
+    if len(small) == 4:
+        out.append(("§5: 0.6B Q8_0: llama.cpp's prompts are fastest at T=4", small[3] == max(small), f"llama.cpp {fmt(small)}"))
+    for e, who in ((p, "pinfer"), (q, "llama.cpp")):
+        for m in R.MODELS:
+            if len(x := series(e, m, "tg128@d2048")) == 3:
+                out.append((f"§9: {m} after the long prompt: {who} is fastest at T=3 of 1 to 3", x[2] == max(x), fmt(x)))
     return out
 
 

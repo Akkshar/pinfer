@@ -348,6 +348,8 @@ def facts(d: Data) -> dict[str, float | str]:
     if (c := d.source.get((PINFER, MODELS[3], "tg128", 1))) in d.ceil:
         x = d.ceil[c]
         f |= {f"membw_read/1.7b/T{t}": v for t, v in x.membw.items()} | {f"sdot/1.7b/T{t}": v for t, v in x.sdot.items()}
+        kv = read_bytes(MODELS[3], "tg128@d2048") - read_bytes(MODELS[3], "tg128")  # the same for every model
+        f |= {f"kv_read_ms/T{t}": kv / v / 1e6 for t, v in x.membw.items()}  # ms per token at the write-up's memory speed
     # Attention's share of the time at pinfer's best T, in %; per model size, the mean of the two formats.
     for test in TESTS:
         for size in ("0.6b", "1.7b"):

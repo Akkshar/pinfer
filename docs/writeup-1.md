@@ -66,7 +66,7 @@ There is a flattering number that I don't use as a headline. At four threads in 
 
 ## 5. One thread count is wrong for both
 
-If prompts want four threads and generation wants one or two, a single `--threads` setting is always wrong for one of them. The table shows pinfer. llama.cpp behaves in the same way, except that its 8-bit prompts are fastest on three threads.
+If prompts want four threads and generation wants one or two, a single `--threads` setting is always wrong for one of them. The table shows pinfer. llama.cpp behaves in the same way, except that its 8-bit prompts with the 1.7B model are fastest on three threads. With the 0.6B model they are fastest on four.
 
 | pinfer, 1.7B model | Best threads, prompt | Best threads, generation | Lost if both use 4 |
 |---|---|---|---|
@@ -139,7 +139,7 @@ I fixed it and then repeated the whole campaign on the new build, instead of mix
 
 ## 9. After a long prompt
 
-Everything so far started from an empty conversation. In this test, the engine first reads a prompt of 2,048 tokens, and only the 128 tokens it writes after that are timed. Tokens per second, each engine at its best thread count, which was three for both:
+Everything so far started from an empty conversation. In this test, the engine first reads a prompt of 2,048 tokens, and only the 128 tokens it writes after that are timed. I tested one to three threads, and both engines were fastest on three. Tokens per second:
 
 | Model | Format | pinfer | llama.cpp | Ratio (95 % interval) |
 |---|---|---|---|---|
@@ -148,7 +148,9 @@ Everything so far started from an empty conversation. In this test, the engine f
 | 1.7B | 8-bit | 4.99 | 3.27 | 1.53 (1.52 to 1.53) |
 | 1.7B | 4-bit | 7.80 | 4.24 | 1.84 (1.83 to 1.85) |
 
-Here pinfer is well ahead, and the weights aren't the reason. On three threads, the long prompt made each new token take 28 to 34 ms longer in pinfer and 147 to 152 ms longer in llama.cpp. Those ranges cover both models and both formats, although the four files differ in size by a factor of five. So the extra time goes into something that doesn't depend on the weights. The part that grows with the prompt is attention, where every new token is compared with everything before it, and what the engine stores for that is equally large in all four cases. I didn't profile llama.cpp to confirm it. The times with and without the long prompt come from separate blocks of the campaign, which for the 1.7B model ran on different days.
+Here pinfer is well ahead, and the weights aren't the reason. On three threads, the long prompt made each new token take 28 to 34 ms longer in pinfer and 147 to 152 ms longer in llama.cpp. On one thread, where no core waits for another, it was 83 to 85 ms in pinfer and 342 to 348 ms in llama.cpp. Those ranges cover both models and both formats. They are narrow, although the four files differ in size by a factor of five, so the extra time hardly depends on the weights.
+
+The part that grows with the prompt is attention, where every new token is compared with everything before it. What the engine stores for that is equally large in all four cases. Reading it takes only about 19 ms per token at the memory speed from section 2, so memory traffic alone can't explain llama.cpp's extra time. All of this points to the computing in attention, but I didn't profile llama.cpp to confirm it. The times with and without the long prompt come from separate blocks of the campaign, which for the 1.7B model ran on different days.
 
 The same extra time also explains why the ratio is larger for the smaller model and for the 4-bit form: with fewer weights to read, attention is a larger part of each token.
 
