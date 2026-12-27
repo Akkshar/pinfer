@@ -39,6 +39,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).parent / "analysis"))
 import fa_test  # noqa: E402
+import llama_profile  # noqa: E402
 from baseline_table import (  # noqa: E402
     BOOTSTRAP,
     boot_ratio,
@@ -110,6 +111,7 @@ class Data:
     before: Data | None = None  # an older build's campaigns
     fa: dict | None = None  # extra test E, which no other table reads
     fa_short: list[dict] = field(default_factory=list)  # extra tests F and G, likewise
+    llama_prof: dict = field(default_factory=dict)  # llama_profile.py's facts, for the write-up's section 9
 
 
 def read_prof_log(path: Path) -> list[tuple[str, dict]]:
@@ -156,6 +158,8 @@ def gather(root: Path = ROOT) -> Data:
         d.before = campaigns(root, cfg, cfg["before"])
     if cfg.get("fa_test"):
         d.fa = fa_test.read(root, cfg["fa_test"])
+    if cfg.get("llama_profile"):
+        d.llama_prof = llama_profile.facts(root / cfg["llama_profile"])
     d.fa_short = [fa_test.short_read(root, n, test) for test, n in cfg.get("fa_short", {}).items()]
     for p in cfg.get("prof_logs", []):
         d.profs += read_prof_log(root / p)
@@ -310,6 +314,7 @@ def facts(d: Data) -> dict[str, float | str]:
         f |= fa_test.facts(d.fa)
     for x in d.fa_short:
         f |= fa_test.short_facts(x)
+    f |= d.llama_prof
     for (m, test), by in comparisons(d).items():
         for at, r in by.items():
             k = f"{m}/{test}/{'best' if at == 'best' else f'T{at}'}"

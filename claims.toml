@@ -8,6 +8,8 @@ version = "v3"
 campaigns = ["results-v3a", "results-v3b", "results-v3d-d2048", "results-v3c-d2048"]
 # Extra test E, llama.cpp with flash attention off: its own section, never in the other tables (METHOD.md §11).
 fa_test = "results-v3e-fa-d2048"
+# Where llama.cpp spends the extra time after a long prompt: one sampled run per case, no speeds (harness/llama_profile.py).
+llama_profile = "data/raw/m9v3-extras/llama-profile"
 # The same cells on the build before the prompt kernel and the cache layout changed: shown as "before", never as a ratio.
 before = ["results-v2a", "results-v2b"]
 prof_logs = ["data/raw/m9v3-extras/m9-extras-prof-20261225T224050Z.log"]
@@ -979,3 +981,43 @@ tol = 0.005
 words = "pinfer faster"
 text = "and 1.07× for the 1.7B"
 files = ["README.md"]
+
+[[claim]]
+id = "llama-prof-attention-min"
+fact = "llama_prof/attention/min"
+value = 86
+tol = 0.5
+text = "adds, 86 to"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "llama-prof-attention-max"
+fact = "llama_prof/attention/max"
+value = 89
+tol = 0.5
+text = "to 89 % is spent in"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "llama-prof-waiting-min"
+fact = "llama_prof/waiting/min"
+value = 10
+tol = 0.5
+text = "Another 10 to"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "llama-prof-waiting-max"
+fact = "llama_prof/waiting/max"
+value = 11
+tol = 0.5
+text = "to 11 % is threads waiting"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "llama-prof-weights-max"
+fact = "llama_prof/weights/max"
+value = 2
+tol = 0.5
+text = "at most about 2 % goes into the weights"
+files = ["docs/writeup-1.md"]

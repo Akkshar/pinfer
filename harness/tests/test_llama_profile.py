@@ -33,3 +33,11 @@ def test_the_cases_stand_side_by_side(tmp_path):
     assert set(cases) == set(P.CASES)
     lines = P.table(cases, 1)
     assert "| other | 1.0 | 10.0 | 5.0 |" in lines and lines[-1] == "| **all** | 21.0 | 30.0 | 25.0 |"
+
+
+def test_the_shares_are_of_the_added_time(tmp_path):
+    before, after = {"ggml_gemv_q8_0_4x4_q8_0": 1920}, {"ggml_gemv_q8_0_4x4_q8_0": 2112, P.FLASH: 960, "ggml_vec_dot_f16_f32": 480, "ggml_barrier": 192, "x": 96}
+    for case, f in (("d0", before), ("d2048", after)):
+        (tmp_path / f"m-{case}.json").write_text(json.dumps(run(f)), encoding="utf-8")
+    assert P.shares(P.read(tmp_path)["m"]) == {"attention": pytest.approx(75), "waiting": pytest.approx(10), "weights": pytest.approx(10)}
+    assert P.facts(tmp_path)["llama_prof/attention/max"] == pytest.approx(75)

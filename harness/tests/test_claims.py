@@ -30,7 +30,7 @@ def repo(tmp_path):
         paths += [p.relative_to(report.ROOT).as_posix() for p in (raw / "ceilings").glob("*.jsonl")]
     for p in paths:
         (tmp_path / p).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy(report.ROOT / p, tmp_path / p)
+        (shutil.copytree if (report.ROOT / p).is_dir() else shutil.copy)(report.ROOT / p, tmp_path / p)
     return tmp_path
 
 

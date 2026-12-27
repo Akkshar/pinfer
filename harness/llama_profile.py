@@ -17,6 +17,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CASES = ("d0", "d2048", "d2048-fa-off")
+FLASH = "ggml_compute_forward_flash_attn_ext_f16_one_chunk"
+PARTS = {"attention": (FLASH, "ggml_vec_dot_f16_f32", "ggml_vec_dot_f32", "expf@@GLIBC_2.27"), "waiting": ("ggml_barrier",),
+         "weights": ("ggml_gemv_q8_0_4x4_q8_0", "ggml_gemv_q4_0_4x4_q8_0")}
 
 
 def per_token(x: dict) -> dict[str, float]:
@@ -43,6 +46,19 @@ def read(where: Path) -> dict[str, dict[str, dict[str, float]]]:
     return out
 
 
+def shares(cases: dict[str, dict[str, float]]) -> dict[str, float]:
+    """Of the time that the long prompt adds per token (flash attention on), the share of every part, in percent."""
+    a, b = cases["d0"], cases["d2048"]
+    extra = sum(b.values()) - sum(a.values())
+    return {part: 100 * sum(b.get(f, 0) - a.get(f, 0) for f in fs) / extra for part, fs in PARTS.items()}
+
+
+def facts(where: Path) -> dict[str, float]:
+    """For claims.toml: llama_prof/{attention,waiting,weights}/{min,max}, over the models."""
+    each = [shares(c) for c in read(where).values()]
+    return {f"llama_prof/{part}/{at}": pick(x[part] for x in each) for part in PARTS for at, pick in (("min", min), ("max", max))} if each else {}
+
+
 def table(cases: dict[str, dict[str, float]], rows: int) -> list[str]:
     have = [c for c in CASES if c in cases]
     names = sorted({f for c in have for f in cases[c]}, key=lambda f: (-max(cases[c].get(f, 0) for c in have), f))
@@ -60,7 +76,8 @@ def main(argv: list[str] | None = None) -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     print("ms per generated token and thread\n")
     for model, cases in read(a.where).items():
-        print(f"## {model}\n\n" + "\n".join(table(cases, a.n)) + "\n")
+        print(f"## {model}\n\n" + "\n".join(table(cases, a.n)))
+        print("\nof the extra time after the long prompt: " + ", ".join(f"{k} {v:.1f} %" for k, v in shares(cases).items()) + "\n")
     return 0
 
 

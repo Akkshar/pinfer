@@ -709,6 +709,12 @@ build before measuring depth 2048, and to repeat blocks A and B on it. §9 and
     the setting doesn't help. Every ratio goes into RESULTS.md either way.
   - Not answered: other thread counts, the OpenMP build with `-fa off`, prompt
     lengths between 128 and 2048, and T = 4 after a long prompt.
+- **Profile of llama.cpp** (the user's yes; 2026-12-27, after E). For the write-up's
+  section 9 only: which functions take the time that a 2048-token prompt adds.
+  `pi/m9-llama-profile.sh` samples the pthread build at T = 3 while it generates,
+  one run per case, outside the gates above, so it gives shares and never a speed.
+  `harness/llama_profile.py` evaluates it. Eleven of its twelve cases ran; Qwen3-1.7B
+  Q4_0 with `-fa off` was left out for lack of time and isn't used.
 - **What is published.** v3 replaces v2 in the README and RESULTS.md only once A
   and B are complete; until then v2 stays. v1 and v2 remain in the repository as
   earlier builds. No ratio is ever taken between campaigns.
