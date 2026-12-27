@@ -14,7 +14,6 @@ pub mod gemm;
 pub mod q4x4;
 pub mod q8x4;
 pub mod quant;
-pub mod vexp;
 
 /// The instruction-set path the kernels use.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
