@@ -123,7 +123,14 @@ It is the worst token of every run, llama.cpp's too. The old engine jumps there 
 | Q8_0 | 0.973 [0.935, 1.015] | 1.030 [0.966, 1.118] |
 | Q4_0 | 1.002 [0.996, 1.008] | 1.002 [0.996, 1.009] |
 
-**The full text hasn't been run.** `harness/fast_math_gates.sh` ignored the verdict in `gates.md` and reported success, so the full-text script started. It was stopped during the first Q8_0 chunk, before it had scored anything with the new engine. The gate script now reads the verdict. What happens next is the user's decision.
+**After the failed gate the full text wasn't run.** `harness/fast_math_gates.sh` ignored the verdict in `gates.md` and reported success, so the full-text script started. It was stopped during the first Q8_0 chunk, before it had scored anything with the new engine. The gate script now reads the verdict.
+
+**The user's decision (27 December, 16:04): run the full text anyway.** The rule above says that a failed gate ends the check, so this departs from it, and it was decided with the gate's result and its cause known. Written before the new engine has scored any chunk of the full text:
+
+- The gate stays failed. Whatever the full text shows, the check as a whole isn't passed by its own rule.
+- Everything else about the full text stays as in point 2: the same program (fd55b43), all 584 chunks, both 1.7B files, the same statistic, bootstrap and seed, and the whole 95 % interval of new engine / llama.cpp within 0.995–1.005 for each file.
+- Both files are run and reported, also if the first one fails. A run that doesn't finish is reported as unfinished, not as a result.
+- Whether the speed-up is kept is a separate decision of the user, made with both results in view.
 
 ## The laptop's results hold for the Pi
 
