@@ -1,6 +1,6 @@
 # A prefill and decode roofline for LLM inference on the Raspberry Pi 5, and what a from-scratch engine learns from it
 
-> **Draft of 2026-12-26. Not published.** The numbers come from results campaign v3 (`results-v3a`, `results-v3b`), with these exceptions: the fusion test and its profile in section 6 and the accuracy tests in section 7 were run on earlier builds, and the stories in section 8 and the repeat in section 11 have runs of their own. The `[M9: …]` in section 9 is a gap for the long-prompt runs, which are still to come. Outline: [writeup-1-outline.md](writeup-1-outline.md).
+> **Draft of 2026-12-27. Not published.** The numbers come from results campaign v3 (`results-v3a`, `results-v3b`, and for section 9 also `results-v3c-d2048` and `results-v3d-d2048`), with these exceptions: the fusion test and its profile in section 6 and the accuracy tests in section 7 were run on earlier builds, and the stories in section 8 and the repeat in section 11 have runs of their own. The `[M9: …]` in section 9 is a gap for one extra test, which is still to come. Outline: [writeup-1-outline.md](writeup-1-outline.md).
 
 I wrote an LLM inference engine from scratch in Rust for one machine, the Raspberry Pi 5, and measured it against llama.cpp on the same board, with the same model files and the same kernel. This post is about what limits each of them.
 
@@ -145,16 +145,16 @@ Everything so far started from an empty conversation. In this test, the engine f
 |---|---|---|---|---|
 | 0.6B | 8-bit | 10.77 | 4.89 | 2.20 (2.17 to 2.23) |
 | 0.6B | 4-bit | 14.74 | 5.57 | 2.64 (2.61 to 2.66) |
-| 1.7B | 8-bit | [M9: block C] | | |
-| 1.7B | 4-bit | [M9: block C] | | |
+| 1.7B | 8-bit | 4.99 | 3.27 | 1.53 (1.52 to 1.53) |
+| 1.7B | 4-bit | 7.80 | 4.24 | 1.84 (1.83 to 1.85) |
 
-[M9: block C: check "three for both" and the next paragraph against the 1.7B numbers.]
+Here pinfer is well ahead, and the weights aren't the reason. On three threads, the long prompt made each new token take 28 to 34 ms longer in pinfer and 147 to 152 ms longer in llama.cpp. Those ranges cover both models and both formats, although the four files differ in size by a factor of five. So the extra time goes into something that doesn't depend on the weights. The part that grows with the prompt is attention, where every new token is compared with everything before it, and what the engine stores for that is equally large in all four cases. I didn't profile llama.cpp to confirm it. The times with and without the long prompt come from separate blocks of the campaign, which for the 1.7B model ran on different days.
 
-Here pinfer is well ahead, and the weights aren't the reason. With the 0.6B model on three threads, the long prompt made each new token take about 34 ms longer in pinfer and about 147 ms longer in llama.cpp. Both numbers are the same for 8-bit and 4-bit weights. So the extra time goes into something that doesn't depend on the weight format, and the part that grows with the prompt is attention, where every new token is compared with everything before it. I didn't profile llama.cpp to confirm that. The times with and without the long prompt come from two separate blocks of the campaign, run a few hours apart.
+The same extra time also explains why the ratio is larger for the smaller model and for the 4-bit form: with fewer weights to read, attention is a larger part of each token.
 
 The table leaves out four threads, and that favours pinfer. In a first trial, with the 1.7B model and an earlier pinfer build, pinfer went over the 75 °C limit on four threads while reading the prompt, so I dropped that setting for both engines and both models. llama.cpp had stayed below the limit in that trial and was faster on four threads than on three, in one run each. That trial didn't include the 0.6B model.
 
-[M9: extra test E, one sentence: llama.cpp ran with its default, flash attention on; what turning it off changes, by the rule in METHOD.md §11, or that it was not measured.]
+llama.cpp ran with its default, flash attention on. [M9: extra test E, one sentence: what turning it off changes, by the rule in METHOD.md §11, or that it was not measured.]
 
 ## 10. Limits
 
@@ -163,7 +163,7 @@ The table leaves out four threads, and that favours pinfer. In a first trial, wi
 - One fixed llama.cpp version. A newer one may be faster.
 - Accuracy was tested in full on one text and on the 1.7B model only.
 - The best thread count is picked from the same runs that are reported, and the confidence intervals don't include that choice.
-- Without a long prompt, pinfer uses more memory: 1.06 to 1.09 times llama.cpp's peak. [M9: after a long prompt it is the other way round for the 0.6B model, 0.75 to 0.88 times. Add the 1.7B model from block C.]
+- Without a long prompt, pinfer uses more memory: 1.06 to 1.09 times llama.cpp's peak. After a 2,048-token prompt it is 0.75 to 1.02 times.
 - Still open: in 8-bit form, rearranging the weights in memory speeds up one thread but slows down several. The new order itself explains most of that. I don't know what about it costs the time.
 
 ## 11. Reproduce it

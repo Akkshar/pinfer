@@ -338,6 +338,10 @@ def facts(d: Data) -> dict[str, float | str]:
                 cold, deep_ = (best(d, engines, m, x, [t]) for x in ("tg128", "tg128@d2048"))
                 if cold and deep_:
                     f[f"extra_ms/{who}/{m}/T{t}"] = 1000 / med(ts(d, deep_[0], m, "tg128@d2048", t)) - 1000 / med(ts(d, cold[0], m, "tg128", t))
+    for who in ("pinfer", "llama"):  # over all four models, once every one has both tests
+        for t in THREADS:
+            if len(x := [f[k] for m in MODELS if (k := f"extra_ms/{who}/{m}/T{t}") in f]) == len(MODELS):
+                f |= {f"extra_ms/{who}/all/T{t}/min": min(x), f"extra_ms/{who}/all/T{t}/max": max(x)}
     for c, x in d.ceil.items():
         f |= {f"membw_read/{c}/T{t}": v for t, v in x.membw.items()} | {f"sdot/{c}/T{t}": v for t, v in x.sdot.items()}
     # The 1.7B block's ceilings under a name that does not change with the campaign.

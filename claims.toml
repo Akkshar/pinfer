@@ -5,7 +5,7 @@
 
 [report]
 version = "v3"
-campaigns = ["results-v3a", "results-v3b"]
+campaigns = ["results-v3a", "results-v3b", "results-v3d-d2048", "results-v3c-d2048"]
 # The same cells on the build before the prompt kernel and the cache layout changed: shown as "before", never as a ratio.
 before = ["results-v2a", "results-v2b"]
 prof_logs = ["data/raw/m9v3-extras/m9-extras-prof-20261225T224050Z.log"]
@@ -402,3 +402,272 @@ value = 128
 tol = 0.5
 text = "uses it for 128 tokens before it moves on"
 files = ["docs/writeup-1.md"]
+
+# After a 2048-token prompt (blocks C and D).
+[[claim]]
+id = "post-deep-0.6b-q8_0"
+fact = "ratio/qwen3-0.6b-q8_0/tg128@d2048/best"
+value = 2.2
+tol = 0.005
+words = "pinfer faster"
+text = "| 4.89 | 2.20 ("
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-deep-0.6b-q8_0-lo"
+fact = "ratio_lo/qwen3-0.6b-q8_0/tg128@d2048/best"
+value = 2.17
+tol = 0.005
+text = "(2.17 to"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-deep-0.6b-q8_0-hi"
+fact = "ratio_hi/qwen3-0.6b-q8_0/tg128@d2048/best"
+value = 2.23
+tol = 0.005
+text = "to 2.23) |"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-deep-0.6b-q8_0-pinfer"
+fact = "tok_s/pinfer/qwen3-0.6b-q8_0/tg128@d2048/T3"
+value = 10.77
+tol = 0.005
+text = "| 0.6B | 8-bit | 10.77 |"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-deep-0.6b-q8_0-llama"
+fact = "tok_s/llama-pthread/qwen3-0.6b-q8_0/tg128@d2048/T3"
+value = 4.89
+tol = 0.005
+text = "| 4.89 | 2.20 ("
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-deep-0.6b-q4_0"
+fact = "ratio/qwen3-0.6b-q4_0/tg128@d2048/best"
+value = 2.64
+tol = 0.005
+words = "pinfer faster"
+text = "| 5.57 | 2.64 ("
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-deep-0.6b-q4_0-lo"
+fact = "ratio_lo/qwen3-0.6b-q4_0/tg128@d2048/best"
+value = 2.61
+tol = 0.005
+text = "(2.61 to"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-deep-0.6b-q4_0-hi"
+fact = "ratio_hi/qwen3-0.6b-q4_0/tg128@d2048/best"
+value = 2.66
+tol = 0.005
+text = "to 2.66) |"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-deep-0.6b-q4_0-pinfer"
+fact = "tok_s/pinfer/qwen3-0.6b-q4_0/tg128@d2048/T3"
+value = 14.74
+tol = 0.005
+text = "| 0.6B | 4-bit | 14.74 |"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-deep-0.6b-q4_0-llama"
+fact = "tok_s/llama-pthread/qwen3-0.6b-q4_0/tg128@d2048/T3"
+value = 5.57
+tol = 0.005
+text = "| 5.57 | 2.64 ("
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-deep-1.7b-q8_0"
+fact = "ratio/qwen3-1.7b-q8_0/tg128@d2048/best"
+value = 1.53
+tol = 0.005
+words = "pinfer faster"
+text = "| 3.27 | 1.53 ("
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-deep-1.7b-q8_0-lo"
+fact = "ratio_lo/qwen3-1.7b-q8_0/tg128@d2048/best"
+value = 1.52
+tol = 0.005
+text = "(1.52 to"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-deep-1.7b-q8_0-hi"
+fact = "ratio_hi/qwen3-1.7b-q8_0/tg128@d2048/best"
+value = 1.53
+tol = 0.005
+text = "to 1.53) |"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-deep-1.7b-q8_0-pinfer"
+fact = "tok_s/pinfer/qwen3-1.7b-q8_0/tg128@d2048/T3"
+value = 4.99
+tol = 0.005
+text = "| 1.7B | 8-bit | 4.99 |"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-deep-1.7b-q8_0-llama"
+fact = "tok_s/llama-pthread/qwen3-1.7b-q8_0/tg128@d2048/T3"
+value = 3.27
+tol = 0.005
+text = "| 3.27 | 1.53 ("
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-deep-1.7b-q4_0"
+fact = "ratio/qwen3-1.7b-q4_0/tg128@d2048/best"
+value = 1.84
+tol = 0.005
+words = "pinfer faster"
+text = "| 4.24 | 1.84 ("
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-deep-1.7b-q4_0-lo"
+fact = "ratio_lo/qwen3-1.7b-q4_0/tg128@d2048/best"
+value = 1.83
+tol = 0.005
+text = "(1.83 to"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-deep-1.7b-q4_0-hi"
+fact = "ratio_hi/qwen3-1.7b-q4_0/tg128@d2048/best"
+value = 1.85
+tol = 0.005
+text = "to 1.85) |"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-deep-1.7b-q4_0-pinfer"
+fact = "tok_s/pinfer/qwen3-1.7b-q4_0/tg128@d2048/T3"
+value = 7.80
+tol = 0.005
+text = "| 1.7B | 4-bit | 7.80 |"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-deep-1.7b-q4_0-llama"
+fact = "tok_s/llama-pthread/qwen3-1.7b-q4_0/tg128@d2048/T3"
+value = 4.24
+tol = 0.005
+text = "| 4.24 | 1.84 ("
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "deep-0.6b-q8_0"
+fact = "ratio/qwen3-0.6b-q8_0/tg128@d2048/best"
+value = 2.2
+tol = 0.005
+words = "pinfer faster"
+text = "pinfer decodes faster than llama.cpp: 2.20× in Q8_0"
+files = ["README.md"]
+
+[[claim]]
+id = "deep-0.6b-q4_0"
+fact = "ratio/qwen3-0.6b-q4_0/tg128@d2048/best"
+value = 2.64
+tol = 0.005
+words = "pinfer faster"
+text = "and 2.64× in Q4_0"
+files = ["README.md"]
+
+[[claim]]
+id = "deep-1.7b-q8_0"
+fact = "ratio/qwen3-1.7b-q8_0/tg128@d2048/best"
+value = 1.53
+tol = 0.005
+words = "pinfer faster"
+text = "0.6B model, 1.53×"
+files = ["README.md"]
+
+[[claim]]
+id = "deep-1.7b-q4_0"
+fact = "ratio/qwen3-1.7b-q4_0/tg128@d2048/best"
+value = 1.84
+tol = 0.005
+words = "pinfer faster"
+text = "and 1.84× for the 1.7B"
+files = ["README.md"]
+
+[[claim]]
+id = "post-extra-ms-pinfer-min"
+fact = "extra_ms/pinfer/all/T3/min"
+value = 28
+tol = 0.5
+text = "take 28 to"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-extra-ms-pinfer-max"
+fact = "extra_ms/pinfer/all/T3/max"
+value = 34
+tol = 0.5
+text = "to 34 ms longer in pinfer"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-extra-ms-llama-min"
+fact = "extra_ms/llama/all/T3/min"
+value = 147
+tol = 0.5
+text = "and 147 to"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-extra-ms-llama-max"
+fact = "extra_ms/llama/all/T3/max"
+value = 152
+tol = 0.5
+text = "to 152 ms longer in llama.cpp"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-memory-long-min"
+fact = "rss_ratio/long/min"
+value = 0.75
+tol = 0.005
+words = "less"
+text = "it is 0.75 to"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "memory-long-min"
+fact = "rss_ratio/long/min"
+value = 0.75
+tol = 0.005
+words = "less"
+text = "between 0.75×"
+files = ["README.md"]
+
+[[claim]]
+id = "post-memory-long-max"
+fact = "rss_ratio/long/max"
+value = 1.02
+tol = 0.005
+words = "more"
+text = "to 1.02 times"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "memory-long-max"
+fact = "rss_ratio/long/max"
+value = 1.02
+tol = 0.005
+words = "more"
+text = "and 1.02×"
+files = ["README.md"]

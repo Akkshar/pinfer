@@ -8,7 +8,7 @@ It is benchmarked against llama.cpp on the same board, the same GGUF files and t
 - accuracy against HF transformers and llama.cpp (logits, KLD, perplexity)
 - a roofline built from measured memory-bandwidth and SDOT ceilings
 
-**Status:** the engine runs Qwen3 GGUF files (Q8_0 and Q4_0) and is measured against llama.cpp at each milestone. The results campaign has run for prompt processing and short generation; generation after a long prompt is still to be measured. See [PLAN.md](PLAN.md) for the goal, method, schedule and risks.
+**Status:** the engine runs Qwen3 GGUF files (Q8_0 and Q4_0) and is measured against llama.cpp at each milestone. The results campaign is complete. One extra check is still open: llama.cpp's speed after a long prompt with flash attention off. See [PLAN.md](PLAN.md) for the goal, method, schedule and risks.
 
 ## Results
 
@@ -20,26 +20,32 @@ With each engine at its best thread count, the other results are:
 - Decode in Q4_0: 0.96× for the 0.6B model and 0.90× for the 1.7B model.
 - Decode in Q8_0: 1.05× for the 0.6B model. It is 1.03× for the 1.7B model, just over the three percent that [METHOD.md](docs/METHOD.md) requires for a gain. pinfer's best Q8_0 decode is at one thread; with two or more threads each, llama.cpp's median is higher.
 
-Without a long prompt, pinfer's peak memory is higher in all four models, at 1.06× to 1.09× llama.cpp's.
+After a long prompt (`tg128@d2048`), pinfer decodes faster than llama.cpp: 2.20× in Q8_0 and 2.64× in Q4_0 for the 0.6B model, 1.53× and 1.84× for the 1.7B model. Two things to know about this comparison: four threads were left out for both engines, which favours pinfer (the note above the table says why), and llama.cpp ran with its default, flash attention on. Its speed with that setting off has not been measured yet.
+
+Without a long prompt, pinfer's peak memory is higher in all four models, at 1.06× to 1.09× llama.cpp's. After the long prompt it is between 0.75× and 1.02×.
 
 The table is generated from raw data by `harness/report.py`, and the `claims` CI job recomputes the table and every ratio in this section.
 
 <!-- results:begin (harness/report.py; do not edit) -->
 
-**Part of the planned matrix only.** From `results-v3a` (complete), `results-v3b` (complete), N = 10 valid runs per cell; 96 of the 132 cells of the planned matrix have N ≥ 10. Still to be measured: tg128@d2048 at T=1, 2, 3. Not measured: tg128@d2048 at T=4. Four threads at depth 2048 were left out of this campaign for both engines, because pinfer broke the 75 °C gate there in the first pilot, while reading the prompt. That pilot ran only the 1.7B model, with an earlier pinfer build. llama.cpp's four-thread runs passed it and were faster than its three-thread runs for both formats (one run each), so the best thread count at depth 2048 is the best of 1 to 3, and that favours pinfer.
+Results campaign v3: `results-v3a` (complete), `results-v3b` (complete), `results-v3d-d2048` (complete), `results-v3c-d2048` (complete), N = 10 valid runs per cell, at most 0.0% of a block's attempts invalid. Not measured: tg128@d2048 at T=4. Four threads at depth 2048 were left out of this campaign for both engines, because pinfer broke the 75 °C gate there in the first pilot, while reading the prompt. That pilot ran only the 1.7B model, with an earlier pinfer build. llama.cpp's four-thread runs passed it and were faster than its three-thread runs for both formats (one run each), so the best thread count at depth 2048 is the best of 1 to 3, and that favours pinfer.
 
 | Model | Quant | Test | pinfer tok/s (T) | llama.cpp tok/s (build, T) | Ratio, each at its best T [95 % CI] | Ratio at T=4 [95 % CI] | % of ceiling, pinfer / llama.cpp | Peak RSS MiB, pinfer / llama.cpp |
 |---|---|---|---|---|---|---|---|---|
 | Qwen3-0.6B | Q8_0 | pp512 | 191.38 (4) | 192.02 (pthread, 4) | 0.997 [0.988, 1.007] | 0.997 [0.988, 1.007] | 27 % / 28 % | 1561 / 1438 |
 | Qwen3-0.6B | Q8_0 | tg128 | 19.20 (1) | 18.30 (default, 1) | 1.049 [1.042, 1.052] | 0.916 [0.912, 0.923] | 89 % / 84 % | 1561 / 1438 |
+| Qwen3-0.6B | Q8_0 | tg128@d2048 | 10.77 (3) | 4.89 (pthread, 3) | 2.203 [2.166, 2.233] | – | 74 % / 34 % | 1561 / 1773 |
 | Qwen3-0.6B | Q4_0 | pp512 | 190.77 (4) | 221.37 (default, 4) | 0.862 [0.858, 0.867] | 0.862 [0.858, 0.867] | 27 % / 32 % | 844 / 796 |
 | Qwen3-0.6B | Q4_0 | tg128 | 31.75 (2) | 33.18 (pthread, 2) | 0.957 [0.952, 0.960] | 0.811 [0.806, 0.815] | 83 % / 86 % | 844 / 796 |
+| Qwen3-0.6B | Q4_0 | tg128@d2048 | 14.74 (3) | 5.57 (pthread, 3) | 2.644 [2.610, 2.660] | – | 67 % / 25 % | 908 / 1207 |
 | Qwen3-1.7B | Q8_0 | pp512 | 85.99 (4) | 58.51 (pthread, 3) | 1.470 [1.466, 1.479] | 2.142 [2.130, 2.166] | 39 % / 36 % | 4155 / 3875 |
 | Qwen3-1.7B | Q8_0 | tg128 | 6.99 (1) | 6.76 (pthread, 1) | 1.034 [1.016, 1.039] | 0.914 [0.911, 0.916] | 93 % / 90 % | 4155 / 3875 |
+| Qwen3-1.7B | Q8_0 | tg128@d2048 | 4.99 (3) | 3.27 (pthread, 3) | 1.527 [1.524, 1.532] | – | 81 % / 53 % | 4155 / 4068 |
 | Qwen3-1.7B | Q4_0 | pp512 | 84.52 (4) | 93.46 (default, 4) | 0.904 [0.897, 0.910] | 0.904 [0.897, 0.910] | 39 % / 43 % | 2218 / 2085 |
 | Qwen3-1.7B | Q4_0 | tg128 | 11.32 (2) | 12.64 (pthread, 2) | 0.895 [0.888, 0.906] | 0.872 [0.868, 0.875] | 84 % / 94 % | 2218 / 2085 |
+| Qwen3-1.7B | Q4_0 | tg128@d2048 | 7.80 (3) | 4.24 (pthread, 3) | 1.840 [1.834, 1.846] | – | 74 % / 40 % | 2218 / 2434 |
 
-Medians. The ratio is pinfer / the faster llama.cpp b13385 build (OpenMP `default` or `pthread`). The ceiling is measured memory read bandwidth for tg and the measured SDOT peak for pp, at the same thread count. Every cell: [docs/RESULTS.md](docs/RESULTS.md). Method: [docs/METHOD.md](docs/METHOD.md).
+Medians. The ratio is pinfer / the faster llama.cpp b13385 build (OpenMP `default` or `pthread`). The ceiling is measured memory read bandwidth for tg and the measured SDOT peak for pp, at the same thread count. tg128@d2048 generates after a 2048-token prompt; its share counts the KV cache that it reads as well. Every cell: [docs/RESULTS.md](docs/RESULTS.md). Method: [docs/METHOD.md](docs/METHOD.md).
 
 <!-- results:end -->
 

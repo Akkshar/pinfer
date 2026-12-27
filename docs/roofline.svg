@@ -18,33 +18,49 @@
 <circle cx="468.3" cy="127.9" r="4.5" fill="#257de0" stroke="#257de0" stroke-width="1.5"><title>Qwen3-0.6B Q8_0 pp512, pinfer T=4: 169 GOP/s</title></circle>
 <circle cx="572" cy="150.1" r="3.5" fill="#257de0" stroke="#257de0" stroke-width="1.5"/><text x="580" y="153.1" font-size="9">0.6B Q8_0 pp512, T=4: 169</text>
 <circle cx="468.3" cy="127.8" r="4.5" fill="#fff" stroke="#f47230" stroke-width="1.5"><title>Qwen3-0.6B Q8_0 pp512, llama-pthread T=4: 169 GOP/s</title></circle>
-<circle cx="572" cy="163.1" r="3.5" fill="#fff" stroke="#f47230" stroke-width="1.5"/><text x="580" y="166.1" font-size="9">0.6B Q8_0 pp512, T=4: 169</text>
+<circle cx="572" cy="163.0" r="3.5" fill="#fff" stroke="#f47230" stroke-width="1.5"/><text x="580" y="166.0" font-size="9">0.6B Q8_0 pp512, T=4: 169</text>
 <circle cx="155.5" cy="237.8" r="4.5" fill="#257de0" stroke="#257de0" stroke-width="1.5"><title>Qwen3-0.6B Q8_0 tg128, pinfer T=1: 23 GOP/s</title></circle>
-<circle cx="572" cy="176.1" r="3.5" fill="#257de0" stroke="#257de0" stroke-width="1.5"/><text x="580" y="179.1" font-size="9">0.6B Q8_0 tg128, T=1: 23</text>
+<circle cx="572" cy="175.8" r="3.5" fill="#257de0" stroke="#257de0" stroke-width="1.5"/><text x="580" y="178.8" font-size="9">0.6B Q8_0 tg128, T=1: 23</text>
 <circle cx="155.5" cy="240.4" r="4.5" fill="#f47230" stroke="#f47230" stroke-width="1.5"><title>Qwen3-0.6B Q8_0 tg128, llama-default T=1: 22 GOP/s</title></circle>
-<circle cx="572" cy="189.1" r="3.5" fill="#f47230" stroke="#f47230" stroke-width="1.5"/><text x="580" y="192.1" font-size="9">0.6B Q8_0 tg128, T=1: 22</text>
+<circle cx="572" cy="188.7" r="3.5" fill="#f47230" stroke="#f47230" stroke-width="1.5"/><text x="580" y="191.7" font-size="9">0.6B Q8_0 tg128, T=1: 22</text>
+<circle cx="134.8" cy="269.6" r="4.5" fill="#257de0" stroke="#257de0" stroke-width="1.5"><title>Qwen3-0.6B Q8_0 tg128@d2048, pinfer T=3: 13 GOP/s</title></circle>
+<circle cx="572" cy="201.6" r="3.5" fill="#257de0" stroke="#257de0" stroke-width="1.5"/><text x="580" y="204.6" font-size="9">0.6B Q8_0 tg128@d2048, T=3: 13</text>
+<circle cx="134.8" cy="313.0" r="4.5" fill="#f47230" stroke="#f47230" stroke-width="1.5"><title>Qwen3-0.6B Q8_0 tg128@d2048, llama-pthread T=3: 6 GOP/s</title></circle>
+<circle cx="572" cy="214.4" r="3.5" fill="#f47230" stroke="#f47230" stroke-width="1.5"/><text x="580" y="217.4" font-size="9">0.6B Q8_0 tg128@d2048, T=3: 6</text>
 <circle cx="509.3" cy="128.1" r="4.5" fill="#257de0" stroke="#257de0" stroke-width="1.5"><title>Qwen3-0.6B Q4_0 pp512, pinfer T=4: 168 GOP/s</title></circle>
-<circle cx="572" cy="202.1" r="3.5" fill="#257de0" stroke="#257de0" stroke-width="1.5"/><text x="580" y="205.1" font-size="9">0.6B Q4_0 pp512, T=4: 168</text>
+<circle cx="572" cy="227.3" r="3.5" fill="#257de0" stroke="#257de0" stroke-width="1.5"/><text x="580" y="230.3" font-size="9">0.6B Q4_0 pp512, T=4: 168</text>
 <circle cx="509.3" cy="119.9" r="4.5" fill="#fff" stroke="#f47230" stroke-width="1.5"><title>Qwen3-0.6B Q4_0 pp512, llama-default T=4: 195 GOP/s</title></circle>
-<circle cx="572" cy="215.1" r="3.5" fill="#fff" stroke="#f47230" stroke-width="1.5"/><text x="580" y="218.1" font-size="9">0.6B Q4_0 pp512, T=4: 195</text>
+<circle cx="572" cy="240.2" r="3.5" fill="#fff" stroke="#f47230" stroke-width="1.5"/><text x="580" y="243.2" font-size="9">0.6B Q4_0 pp512, T=4: 195</text>
 <circle cx="196.5" cy="210.1" r="4.5" fill="#257de0" stroke="#257de0" stroke-width="1.5"><title>Qwen3-0.6B Q4_0 tg128, pinfer T=2: 38 GOP/s</title></circle>
-<circle cx="572" cy="228.1" r="3.5" fill="#257de0" stroke="#257de0" stroke-width="1.5"/><text x="580" y="231.1" font-size="9">0.6B Q4_0 tg128, T=2: 38</text>
+<circle cx="572" cy="253.1" r="3.5" fill="#257de0" stroke="#257de0" stroke-width="1.5"/><text x="580" y="256.1" font-size="9">0.6B Q4_0 tg128, T=2: 38</text>
 <circle cx="196.5" cy="207.7" r="4.5" fill="#f47230" stroke="#f47230" stroke-width="1.5"><title>Qwen3-0.6B Q4_0 tg128, llama-pthread T=2: 40 GOP/s</title></circle>
-<circle cx="572" cy="241.1" r="3.5" fill="#f47230" stroke="#f47230" stroke-width="1.5"/><text x="580" y="244.1" font-size="9">0.6B Q4_0 tg128, T=2: 40</text>
+<circle cx="572" cy="265.9" r="3.5" fill="#f47230" stroke="#f47230" stroke-width="1.5"/><text x="580" y="268.9" font-size="9">0.6B Q4_0 tg128, T=2: 40</text>
+<circle cx="161.9" cy="252.3" r="4.5" fill="#257de0" stroke="#257de0" stroke-width="1.5"><title>Qwen3-0.6B Q4_0 tg128@d2048, pinfer T=3: 18 GOP/s</title></circle>
+<circle cx="572" cy="278.8" r="3.5" fill="#257de0" stroke="#257de0" stroke-width="1.5"/><text x="580" y="281.8" font-size="9">0.6B Q4_0 tg128@d2048, T=3: 18</text>
+<circle cx="161.9" cy="305.8" r="4.5" fill="#f47230" stroke="#f47230" stroke-width="1.5"><title>Qwen3-0.6B Q4_0 tg128@d2048, llama-pthread T=3: 7 GOP/s</title></circle>
+<circle cx="572" cy="291.7" r="3.5" fill="#f47230" stroke="#f47230" stroke-width="1.5"/><text x="580" y="294.7" font-size="9">0.6B Q4_0 tg128@d2048, T=3: 7</text>
 <circle cx="468.3" cy="108.0" r="4.5" fill="#257de0" stroke="#257de0" stroke-width="1.5"><title>Qwen3-1.7B Q8_0 pp512, pinfer T=4: 242 GOP/s</title></circle>
-<circle cx="572" cy="254.1" r="3.5" fill="#257de0" stroke="#257de0" stroke-width="1.5"/><text x="580" y="257.1" font-size="9">1.7B Q8_0 pp512, T=4: 242</text>
+<circle cx="572" cy="304.5" r="3.5" fill="#257de0" stroke="#257de0" stroke-width="1.5"/><text x="580" y="307.5" font-size="9">1.7B Q8_0 pp512, T=4: 242</text>
 <circle cx="468.3" cy="129.1" r="4.5" fill="#fff" stroke="#f47230" stroke-width="1.5"><title>Qwen3-1.7B Q8_0 pp512, llama-pthread T=3: 165 GOP/s</title></circle>
-<circle cx="572" cy="267.1" r="3.5" fill="#fff" stroke="#f47230" stroke-width="1.5"/><text x="580" y="270.1" font-size="9">1.7B Q8_0 pp512, T=3: 165</text>
+<circle cx="572" cy="317.4" r="3.5" fill="#fff" stroke="#f47230" stroke-width="1.5"/><text x="580" y="320.4" font-size="9">1.7B Q8_0 pp512, T=3: 165</text>
 <circle cx="155.5" cy="235.1" r="4.5" fill="#257de0" stroke="#257de0" stroke-width="1.5"><title>Qwen3-1.7B Q8_0 tg128, pinfer T=1: 24 GOP/s</title></circle>
-<circle cx="572" cy="280.1" r="3.5" fill="#257de0" stroke="#257de0" stroke-width="1.5"/><text x="580" y="283.1" font-size="9">1.7B Q8_0 tg128, T=1: 24</text>
+<circle cx="572" cy="330.3" r="3.5" fill="#257de0" stroke="#257de0" stroke-width="1.5"/><text x="580" y="333.3" font-size="9">1.7B Q8_0 tg128, T=1: 24</text>
 <circle cx="155.5" cy="236.9" r="4.5" fill="#f47230" stroke="#f47230" stroke-width="1.5"><title>Qwen3-1.7B Q8_0 tg128, llama-pthread T=1: 23 GOP/s</title></circle>
-<circle cx="572" cy="293.1" r="3.5" fill="#f47230" stroke="#f47230" stroke-width="1.5"/><text x="580" y="296.1" font-size="9">1.7B Q8_0 tg128, T=1: 23</text>
+<circle cx="572" cy="343.2" r="3.5" fill="#f47230" stroke="#f47230" stroke-width="1.5"/><text x="580" y="346.2" font-size="9">1.7B Q8_0 tg128, T=1: 23</text>
+<circle cx="147.5" cy="253.6" r="4.5" fill="#257de0" stroke="#257de0" stroke-width="1.5"><title>Qwen3-1.7B Q8_0 tg128@d2048, pinfer T=3: 17 GOP/s</title></circle>
+<circle cx="572" cy="356.0" r="3.5" fill="#257de0" stroke="#257de0" stroke-width="1.5"/><text x="580" y="359.0" font-size="9">1.7B Q8_0 tg128@d2048, T=3: 17</text>
+<circle cx="147.5" cy="276.9" r="4.5" fill="#f47230" stroke="#f47230" stroke-width="1.5"><title>Qwen3-1.7B Q8_0 tg128@d2048, llama-pthread T=3: 11 GOP/s</title></circle>
+<circle cx="572" cy="368.9" r="3.5" fill="#f47230" stroke="#f47230" stroke-width="1.5"/><text x="580" y="371.9" font-size="9">1.7B Q8_0 tg128@d2048, T=3: 11</text>
 <circle cx="509.3" cy="108.9" r="4.5" fill="#257de0" stroke="#257de0" stroke-width="1.5"><title>Qwen3-1.7B Q4_0 pp512, pinfer T=4: 238 GOP/s</title></circle>
-<circle cx="572" cy="306.1" r="3.5" fill="#257de0" stroke="#257de0" stroke-width="1.5"/><text x="580" y="309.1" font-size="9">1.7B Q4_0 pp512, T=4: 238</text>
+<circle cx="572" cy="381.8" r="3.5" fill="#257de0" stroke="#257de0" stroke-width="1.5"/><text x="580" y="384.8" font-size="9">1.7B Q4_0 pp512, T=4: 238</text>
 <circle cx="509.3" cy="103.4" r="4.5" fill="#fff" stroke="#f47230" stroke-width="1.5"><title>Qwen3-1.7B Q4_0 pp512, llama-default T=4: 263 GOP/s</title></circle>
-<circle cx="572" cy="319.1" r="3.5" fill="#fff" stroke="#f47230" stroke-width="1.5"/><text x="580" y="322.1" font-size="9">1.7B Q4_0 pp512, T=4: 263</text>
+<circle cx="572" cy="394.6" r="3.5" fill="#fff" stroke="#f47230" stroke-width="1.5"/><text x="580" y="397.6" font-size="9">1.7B Q4_0 pp512, T=4: 263</text>
 <circle cx="196.5" cy="208.6" r="4.5" fill="#257de0" stroke="#257de0" stroke-width="1.5"><title>Qwen3-1.7B Q4_0 tg128, pinfer T=2: 39 GOP/s</title></circle>
-<circle cx="572" cy="332.1" r="3.5" fill="#257de0" stroke="#257de0" stroke-width="1.5"/><text x="580" y="335.1" font-size="9">1.7B Q4_0 tg128, T=2: 39</text>
+<circle cx="572" cy="407.5" r="3.5" fill="#257de0" stroke="#257de0" stroke-width="1.5"/><text x="580" y="410.5" font-size="9">1.7B Q4_0 tg128, T=2: 39</text>
 <circle cx="196.5" cy="202.5" r="4.5" fill="#f47230" stroke="#f47230" stroke-width="1.5"><title>Qwen3-1.7B Q4_0 tg128, llama-pthread T=2: 43 GOP/s</title></circle>
-<circle cx="572" cy="345.1" r="3.5" fill="#f47230" stroke="#f47230" stroke-width="1.5"/><text x="580" y="348.1" font-size="9">1.7B Q4_0 tg128, T=2: 43</text>
+<circle cx="572" cy="420.4" r="3.5" fill="#f47230" stroke="#f47230" stroke-width="1.5"/><text x="580" y="423.4" font-size="9">1.7B Q4_0 tg128, T=2: 43</text>
+<circle cx="182.1" cy="229.0" r="4.5" fill="#257de0" stroke="#257de0" stroke-width="1.5"><title>Qwen3-1.7B Q4_0 tg128@d2048, pinfer T=3: 27 GOP/s</title></circle>
+<circle cx="572" cy="433.3" r="3.5" fill="#257de0" stroke="#257de0" stroke-width="1.5"/><text x="580" y="436.3" font-size="9">1.7B Q4_0 tg128@d2048, T=3: 27</text>
+<circle cx="182.1" cy="262.6" r="4.5" fill="#f47230" stroke="#f47230" stroke-width="1.5"><title>Qwen3-1.7B Q4_0 tg128@d2048, llama-pthread T=3: 15 GOP/s</title></circle>
+<circle cx="572" cy="446.1" r="3.5" fill="#f47230" stroke="#f47230" stroke-width="1.5"/><text x="580" y="449.1" font-size="9">1.7B Q4_0 tg128@d2048, T=3: 15</text>
 <circle cx="84" cy="42" r="4.5" fill="#257de0"/><text x="94" y="46">pinfer</text><circle cx="144" cy="42" r="4.5" fill="#f47230"/><text x="154" y="46">llama.cpp (hollow: x not known)</text></svg>

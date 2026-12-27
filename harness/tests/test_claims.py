@@ -191,8 +191,9 @@ def test_update_asks_for_the_memory_sentences_when_pinfer_needs_less(repo):
     switch(repo, rss=0.89)
     rewrite, left = updated(repo)
     asked = {x.split()[2].rstrip(':') for x in rewrite}
-    assert {"memory-min", "memory-max"} <= asked and len(asked) == 4
-    assert sum("does not allow the words" in x for x in left) == 4
+    # After a long prompt only the upper end said "more"; the lower end already said "less".
+    assert asked == {f"{p}memory-{e}" for p in ("", "post-") for e in ("min", "max", "long-max")}
+    assert sum("does not allow the words" in x for x in left) == len(asked)
 
 
 def test_a_slower_thread_count_inside_a_range_is_seen(repo):
