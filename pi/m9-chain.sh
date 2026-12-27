@@ -26,6 +26,8 @@
 #   e       results-v3e-fa-d2048, llama.cpp with flash attention off. It needs what
 #           c and d need, no heat reason in the pilot (it runs at T = 3), and a
 #           complete block C, which may have run in the same chain.
+#   f, g    results-v3f-fa-tg128 and results-v3g-fa-pp512, the same question for short
+#           prompts (METHOD.md §11). They repeat cells of a and b, so they need no pilot.
 # STAGES picks stages; the order is fixed. It needs the laptop only at launch, so
 # STAGES=b can be queued for a night slot. A reboot of the Pi ends a waiting chain.
 set -u
@@ -119,7 +121,7 @@ if want d2048 && ((deep_valid >= PILOT_RUNS)); then
 fi
 # The check leaves the sha256 of the binary it passed.
 checked() { [ -s "$M9/SAME" ] && [ "$(cat "$M9/SAME")" = "$(sha256sum <"$M9/pinfer-musl" | cut -c1-64)" ]; }
-if ! want check && ! checked && { want pilot || want a || want b || want extras || want d2048 || want c || want d || want e; }; then
+if ! want check && ! checked && { want pilot || want a || want b || want extras || want d2048 || want c || want d || want e || want f || want g; }; then
   say "GIVE UP: the installed binary has no passed output check; queue the check stage first"
   exit 1
 fi
@@ -274,4 +276,6 @@ if want e; then
     say "SKIP results-v3e-fa-d2048: block C has $done_c of ${RUNS_C:-180} valid runs"
   fi
 fi
+want f && block results-v3f-fa-tg128 "${NEED_F:-90}"
+want g && block results-v3g-fa-pp512 "${NEED_G:-90}"
 say "chain end"

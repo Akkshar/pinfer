@@ -45,7 +45,7 @@ Results campaign v3: `results-v3a` (complete), `results-v3b` (complete), `result
 | Qwen3-1.7B | Q4_0 | tg128 | 11.32 (2) | 12.64 (pthread, 2) | 0.895 [0.888, 0.906] | 0.872 [0.868, 0.875] | 84 % / 94 % | 2218 / 2085 |
 | Qwen3-1.7B | Q4_0 | tg128@d2048 | 7.80 (3) | 4.24 (pthread, 3) | 1.840 [1.834, 1.846] | – | 74 % / 40 % | 2218 / 2434 |
 
-Medians. The ratio is pinfer / the faster llama.cpp b13385 build (OpenMP `default` or `pthread`). The ceiling is measured memory read bandwidth for tg and the measured SDOT peak for pp, at the same thread count. tg128@d2048 generates after a 2048-token prompt; its share counts the KV cache that it reads as well. **tg128@d2048 compares with llama.cpp's default, flash attention on. With it off, llama.cpp is faster there, and pinfer's ratio is only 1.197 (Qwen3-0.6B Q8_0), 1.262 (Qwen3-0.6B Q4_0), 1.032 (Qwen3-1.7B Q8_0), 1.075 (Qwen3-1.7B Q4_0), at T=3.** Not measured for the other tests. Every cell: [docs/RESULTS.md](docs/RESULTS.md). Method: [docs/METHOD.md](docs/METHOD.md).
+Medians. The ratio is pinfer / the faster llama.cpp b13385 build (OpenMP `default` or `pthread`). The ceiling is measured memory read bandwidth for tg and the measured SDOT peak for pp, at the same thread count. tg128@d2048 generates after a 2048-token prompt; its share counts the KV cache that it reads as well. **tg128@d2048 compares with llama.cpp's default, flash attention on. With it off, llama.cpp is faster there, and pinfer's ratio is only 1.197 (Qwen3-0.6B Q8_0), 1.262 (Qwen3-0.6B Q4_0), 1.032 (Qwen3-1.7B Q8_0), 1.075 (Qwen3-1.7B Q4_0), at T=3.** Not measured with flash attention off: tg128, pp512. Every cell: [docs/RESULTS.md](docs/RESULTS.md). Method: [docs/METHOD.md](docs/METHOD.md).
 
 <!-- results:end -->
 

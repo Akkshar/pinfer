@@ -109,6 +109,7 @@ class Data:
     loads: list[dict] = field(default_factory=list)
     before: Data | None = None  # an older build's campaigns
     fa: dict | None = None  # extra test E, which no other table reads
+    fa_short: list[dict] = field(default_factory=list)  # extra tests F and G, likewise
 
 
 def read_prof_log(path: Path) -> list[tuple[str, dict]]:
@@ -155,6 +156,7 @@ def gather(root: Path = ROOT) -> Data:
         d.before = campaigns(root, cfg, cfg["before"])
     if cfg.get("fa_test"):
         d.fa = fa_test.read(root, cfg["fa_test"])
+    d.fa_short = [fa_test.short_read(root, n, test) for test, n in cfg.get("fa_short", {}).items()]
     for p in cfg.get("prof_logs", []):
         d.profs += read_prof_log(root / p)
     for p in cfg.get("load_logs", []):
@@ -306,6 +308,8 @@ def facts(d: Data) -> dict[str, float | str]:
             f[f"ceiling_pct/{k}"] = p
     if d.fa:
         f |= fa_test.facts(d.fa)
+    for x in d.fa_short:
+        f |= fa_test.short_facts(x)
     for (m, test), by in comparisons(d).items():
         for at, r in by.items():
             k = f"{m}/{test}/{'best' if at == 'best' else f'T{at}'}"
@@ -424,7 +428,7 @@ def readme_table(d: Data) -> str:
         "Medians. The ratio is pinfer / the faster llama.cpp b13385 build (OpenMP `default` or `pthread`). The ceiling is "
         "measured memory read bandwidth for tg and the measured SDOT peak for pp, at the same thread count. "
         + ("tg128@d2048 generates after a 2048-token prompt; its share counts the KV cache that it reads as well. " if deep(d) else "") +
-        (fa_test.note(d.fa, MODELS, name) if d.fa else "") +
+        (fa_test.note(d.fa, MODELS, name) + fa_test.short_note(d.fa_short, MODELS, name) if d.fa else "") +
         "Every cell: [docs/RESULTS.md](docs/RESULTS.md). Method: [docs/METHOD.md](docs/METHOD.md).",
         "", END,
     ]
@@ -506,6 +510,8 @@ def results_md(d: Data) -> str:
         L.append("")
     if d.fa:
         L += fa_test.section(d.fa, MODELS, name)
+    for x in d.fa_short:
+        L += fa_test.short_section(x, MODELS, name)
     if d.loads:
         L += ["## Load time", "", "Process start to the end of a one-token prompt, T=4, no warm-up; median ms (n). Cold: the file's "
               "pages were dropped from the page cache first.", "", "| model | cache | pinfer | llama.cpp (OpenMP) |", "|---|---|---|---|"]

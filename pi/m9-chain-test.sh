@@ -104,7 +104,8 @@ R
       bash "$H/pi-infer/m9v3/m9-chain.sh" "$((s + $1))" "$((s + $2))" "$((s + secs))" "$ms" "$up" \
       pilot-v3:g-pilot-v3:b results-v3a:g-results-v3a:b results-v3b:g-results-v3b:b pilot-v3-d2048:g-pilot-v3-d2048:b \
       results-v3c-d2048:g-results-v3c-d2048:b results-v3d-d2048:g-results-v3d-d2048:b \
-      results-v3e-fa-d2048:g-results-v3e-fa-d2048:b
+      results-v3e-fa-d2048:g-results-v3e-fa-d2048:b \
+      results-v3f-fa-tg128:g-results-v3f-fa-tg128:b results-v3g-fa-pp512:g-results-v3g-fa-pp512:b
   }
   # FIRST: an earlier chain waits for its start or for the lock; it is alive, or
   # it was killed and only its sleep is left.
@@ -185,6 +186,11 @@ go extra-short-slot 0x0 100 "" "SKIP results-v3e-fa-d2048: " STAGES=e DEEP_DONE=
 go extra-sticky-bit 0x0 700 "results-v3c-d2048" "STOP: throttled=0xe0000 before results-v3c-d2048" STAGES="c e" DEEP_DONE=18 RUNS_C=10 STICKY=1
 go extra-hot-pilot 0x0 700 "" "may run with T = 1-2 only" STAGES="c e" DEEP_DONE=18 DEEP_WAS=temp_max:75.2 SPEC="c:[1, 2]" START=3600
 go extra-without-pilot 0x0 700 "" "pilot-v3-d2048 has 0 of 18 valid runs" STAGES=e START=3600
+# The extra tests F and G: in this order, without a pilot, each only if the slot holds it.
+go short-both 0x0 400 "results-v3f-fa-tg128 results-v3f-fa-tg128 results-v3g-fa-pp512 results-v3g-fa-pp512" "chain end" STAGES="g f"
+go short-second-too-late 0x0 400 "results-v3f-fa-tg128 results-v3f-fa-tg128" "SKIP results-v3g-fa-pp512: " STAGES="f g" NEED_G=500
+go short-slot-too-short 0x0 60 "" "SKIP results-v3f-fa-tg128: " STAGES="f g"
+go short-unchecked 0x0 400 "" "no passed output check" STAGES="f g" UNCHECKED=1 START=3600
 go deep-same-chain 0x0 1000 "" "pilot-v3-d2048 has 0 of 18 valid runs" STAGES="d2048 d" START=3600
 go second-deep-pilot 0x0 400 "" "pilot-v3-d2048 is already complete" STAGES=d2048 DEEP_DONE=18 START=3600
 # The runner plans to be done 4 min before it is killed (WANT_STOP_BY).

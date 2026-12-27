@@ -680,6 +680,35 @@ build before measuring depth 2048, and to repeat blocks A and B on it. §9 and
     that section of RESULTS.md only; no other table reads the campaign (the spec's
     comment, written earlier, says that `report.py` doesn't read it at all). A run
     also has to show the setting in llama-bench's own output (`flash_attn` 1 or 0).
+- **Extra tests F and G: flash attention off for short prompts** (the user's yes,
+  2026-12-27; written after E and before any run of F or G). E found llama.cpp
+  1.48 to 2.14 times as fast after 2048 tokens with `-fa off`. That saved 98 to
+  100 ms per token on three threads. If the saving grows evenly with the prompt,
+  it is a few ms per token in tg128, and pinfer's leads there are only 3 to 5 %.
+  So the comparison with llama.cpp's default may flatter pinfer there too.
+  - Specs `results-v3f-fa-tg128.toml` (T = 1, 2) and `results-v3g-fa-pp512.toml`
+    (T = 3, 4): the engines, models, gates and N = 5 of E, 120 runs each. F runs
+    first. The pace of A and B gives 2 to 2.6 h for both.
+  - Why these thread counts: in A and B every engine's best tg128 speed was at
+    T = 1 or 2 and its best pp512 speed at T = 3 or 4. `-fa off` could have its
+    best speed elsewhere; then this test understates it, and the report says that
+    only these were measured. One llama.cpp build is enough: at these thread
+    counts the two builds differ by less than 1 % in A and B.
+  - No pilot: A and B ran the same tests at T = 1 to 4 with the hottest valid run
+    at 73.8 °C. The gates judge every run, and more than 10 % invalid attempts end
+    a test. Each test stands alone: unless all its 120 runs are valid, no number of
+    it is published, and the report says that it was not measured.
+  - Read per model and test: every engine at its own fastest thread count, `-fa
+    off` against `-fa on`, and pinfer against `-fa off`.
+  - Stricter than E: `-fa off` counts as faster as soon as the whole 95 % interval
+    of off / on lies above 1, also below §9's 3 %, because a gain of 2 % can already
+    decide whether pinfer leads. In such a cell the README and the write-up give
+    pinfer's ratio against `-fa off` wherever they give that cell's ratio from A or
+    B, a headline uses the smaller of the two, and the words (faster, parity,
+    slower) are those of the smaller one. In the other cells one sentence says that
+    the setting doesn't help. Every ratio goes into RESULTS.md either way.
+  - Not answered: other thread counts, the OpenMP build with `-fa off`, prompt
+    lengths between 128 and 2048, and T = 4 after a long prompt.
 - **What is published.** v3 replaces v2 in the README and RESULTS.md only once A
   and B are complete; until then v2 stays. v1 and v2 remain in the repository as
   earlier builds. No ratio is ever taken between campaigns.

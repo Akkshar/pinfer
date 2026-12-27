@@ -127,7 +127,7 @@ def sentences(root: Path, cfg: dict, d: report.Data) -> list[str]:
     import m9_results
 
     rep = cfg["report"]
-    errors, names = [], rep["campaigns"] + ([rep["fa_test"]] if rep.get("fa_test") else [])
+    errors, names = [], rep["campaigns"] + ([rep["fa_test"]] if rep.get("fa_test") else []) + list(rep.get("fa_short", {}).values())
     for f in cfg["report"].get("sources", []):
         text = prose(root, f)
         for want in [f"results campaign {cfg['report'].get('version', 'v1')} ", *(f"`{n}`" for n in names)]:
