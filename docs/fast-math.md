@@ -7,6 +7,8 @@ Not merged, and not used by any published number. The speed on the Pi was measur
 | fd55b43 | One fused multiply-add per step in the Q8_0 and Q4_0 matrix kernels and in attention | A multiply and an add, rounded separately |
 | 981acd6 | A vector `exp` for softmax and SiLU (`pinfer-kernels/src/vexp.rs`), within 1.01 ulp | The C library's `exp`, one value at a time |
 
+The branch `fast-math-fused` is this branch with the vector `exp` taken out again (981acd6 and c5e10ff reverted), because it failed the speed rule below. Its `crates` folder and `Cargo.lock` are identical to those of fd55b43 (git tree 65e0e05), so everything measured with "fused" applies to it.
+
 The scalar and NEON code, the batch and one-token paths, and every thread count still give the same bits as each other. What changes is the last bits of the output against every earlier build, so M4's accuracy gates had to be run again.
 
 ## Accuracy
@@ -131,6 +133,7 @@ It is the worst token of every run, llama.cpp's too. The old engine jumps there 
 - Everything else about the full text stays as in point 2: the same program (fd55b43), all 584 chunks, both 1.7B files, the same statistic, bootstrap and seed, and the whole 95 % interval of new engine / llama.cpp within 0.995–1.005 for each file.
 - Both files are run and reported, also if the first one fails. A run that doesn't finish is reported as unfinished, not as a result.
 - Whether the speed-up is kept is a separate decision of the user, made with both results in view.
+- Added at 18:05, with 35 of 584 Q8_0 chunks scored at 8 threads: the thread count may differ between chunks, because it doesn't change the output. When the run resumes, it scores chunks 0 and 1 again with 14 and with 12 threads. It uses the fastest of the three counts, and only if both chunks give the same digits as before. The results file notes the thread count at each resume.
 
 ## The laptop's results hold for the Pi
 
