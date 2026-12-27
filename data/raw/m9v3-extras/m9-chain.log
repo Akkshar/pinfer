@@ -60,3 +60,14 @@
 2026-12-26T04:29:00Z results-v3d-d2048 rc=0 4186s log=pi-infer/logs/results-v3d-d2048-20261226T031717Z.log: results-v3d-d2048 s02: ended (complete); this session 48 valid / 0 invalid; campaign 180/180 valid, complete
 2026-12-26T04:29:00Z results-v3d-d2048 so far: 0 invalid of 180 attempts
 2026-12-26T04:29:00Z chain end
+2026-12-26T04:31:33Z chain start, pid 360848; start 2026-12-26T23:30:00Z, latest 2026-12-26T23:50:00Z, stop by 2026-12-27T08:25:00Z; stages: c
+2026-12-26T16:27:45Z chain start, pid 362891; start 2026-12-26T23:30:00Z, latest 2026-12-26T23:50:00Z, stop by 2026-12-27T08:25:00Z; stages: c e
+2026-12-26T23:30:00Z pre-flight ok, starting; commit a2f0660077b69237cdff21596e529822dcb8e6f8, boot 5889912a-3788-4e03-ab9e-eee4d3080362
+2026-12-27T02:19:00Z results-v3c-d2048 rc=0 10140s log=pi-infer/logs/results-v3c-d2048-20261226T232804Z.log: results-v3c-d2048 s01: ended (block_cap); this session 69 valid / 0 invalid; campaign 69/180 valid
+2026-12-27T02:19:00Z results-v3c-d2048 so far: 0 invalid of 69 attempts
+2026-12-27T05:08:43Z results-v3c-d2048 rc=0 10183s log=pi-infer/logs/results-v3c-d2048-20261227T021704Z.log: results-v3c-d2048 s02: ended (block_cap); this session 71 valid / 0 invalid; campaign 140/180 valid
+2026-12-27T05:08:43Z results-v3c-d2048 so far: 0 invalid of 140 attempts
+2026-12-27T06:52:15Z results-v3c-d2048 rc=0 6212s log=pi-infer/logs/results-v3c-d2048-20261227T050647Z.log: results-v3c-d2048 s03: ended (complete); this session 40 valid / 0 invalid; campaign 180/180 valid, complete
+2026-12-27T06:52:15Z results-v3c-d2048 so far: 0 invalid of 180 attempts
+2026-12-27T06:52:15Z SKIP results-v3e-fa-d2048: 92 min left, needs 110
+2026-12-27T06:52:15Z chain end
