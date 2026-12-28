@@ -787,7 +787,7 @@ Everything not named here is as in §11.
 - **Words:** "faster" and "slower" need the 3 % of §4 and an interval without 1,
   and both days on their own on the same side of 1. If the two days' ratios
   differ by more than 3 %, the report says so and makes no claim for that cell.
-- **Validity:** an invalid run is repeated as in §3. Unless both days are complete
+- **Validity:** an invalid run is repeated as in §2. Unless both days are complete
   with all 320 runs valid, at most 10 % of each day's attempts invalid, and the
   same engine files on both days, no number is published.
 - **Reported with it, whatever the outcome:** fused multiply-add failed accuracy
