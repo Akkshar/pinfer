@@ -29,8 +29,9 @@
 //! register is then exactly 12582912 + sum, and subtracting 12582912 gives the
 //! sum: the same bits as `scvtf`, for one instruction that both vector pipes
 //! take. It is exact while |sum| <= 2^22; a block's sum is at most
-//! 32 * 128 * 127 = 520192 (for Q4_0 too: its weights are `16 * w`, in
-//! -128..=112).
+//! 32 * 128 * 128 = 524288 (for Q4_0 too: its weights are `16 * w`, in
+//! -128..=112). An activation of -128 needs a block whose largest value is so
+//! small that the inverse of its scale overflows; that scale is stored as 0.
 
 use half::f16;
 

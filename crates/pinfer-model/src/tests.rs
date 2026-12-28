@@ -26,6 +26,11 @@ impl Rng {
     }
 }
 
+/// The bits, because `==` on floats takes +0 and -0 as equal.
+fn bits(v: &[f32]) -> Vec<u32> {
+    v.iter().map(|x| x.to_bits()).collect()
+}
+
 #[derive(Clone)]
 struct Tiny {
     arch: &'static str,
@@ -853,11 +858,11 @@ fn trailing_unit_dims_are_ignored() {
 // -------------------------------------------- repacked weights (M5)
 
 /// Logits of a whole-prompt pass and of one decode step after it.
-fn prompt_and_step(m: &Model) -> (Vec<f32>, Vec<f32>) {
+fn prompt_and_step(m: &Model) -> (Vec<u32>, Vec<u32>) {
     let mut c = m.new_cache(16);
     let all = m.forward(&mut c, &PROMPT, LogitsAt::All, None).unwrap();
     let step = m.forward(&mut c, &[9], LogitsAt::Last, None).unwrap();
-    (all, step)
+    (bits(&all), bits(&step))
 }
 
 /// Repacking changes where the weights are read from, never a result: in
@@ -926,13 +931,13 @@ fn repack_leaves_other_types_in_the_source() {
 
 /// A prompt, then single-token steps (the decode path), as last-position
 /// logits.
-fn decode_run(m: &Model) -> Vec<Vec<f32>> {
+fn decode_run(m: &Model) -> Vec<Vec<u32>> {
     let mut c = m.new_cache(32);
     let mut out = vec![m.forward(&mut c, &PROMPT, LogitsAt::Last, None).unwrap()];
     for tok in [9u32, 3, 7, 5, 1] {
         out.push(m.forward(&mut c, &[tok], LogitsAt::Last, None).unwrap());
     }
-    out
+    out.iter().map(|v| bits(v)).collect()
 }
 
 fn fusion_subsets() -> Vec<Fusions> {
@@ -973,6 +978,128 @@ fn decode_path_equals_the_general_pass_for_every_fusion_subset() {
                 // And the general pass on the same repacked weights.
                 m.set_decode_fast(false);
                 assert_eq!(want, decode_run(&m), "{ty} {f} general");
+            }
+        }
+    }
+}
+
+/// Generating a token uses the decode threads for every product, and only
+/// them, whichever fusions are on; a prompt uses the general threads. (The
+/// attention output projection and the head once ignored the setting.)
+#[test]
+fn decode_threads_apply_to_every_job() {
+    use crate::GemmCfg;
+    use crate::forward::MAX_JOB_THREADS;
+    use crate::prefill::LAST_ACTIVE;
+    let untied = Tiny {
+        tied: false,
+        ..Tiny::qwen3()
+    };
+    // From one token on, a generated token's products take the GEMM too.
+    for min_tokens in [GemmCfg::default().min_tokens, 1] {
+        for f in fusion_subsets() {
+            let mut m = quant_model(&untied, 23, GgmlType::Q8_0);
+            m.repack_with(f).unwrap();
+            m.set_gemm(GemmCfg {
+                min_tokens,
+                ..m.gemm()
+            });
+            m.par_min_macs = 0;
+            let want = decode_run(&m);
+            for (general, decode) in [(4, 1), (4, 2), (1, 3)] {
+                m.set_threads(general);
+                m.set_decode_threads(Some(decode));
+                let label = format!("{f} -t {general} decode {decode} min {min_tokens}");
+                assert_eq!(want, decode_run(&m), "{label}");
+                let mut c = m.new_cache(32);
+                let max = |job: &mut dyn FnMut()| {
+                    MAX_JOB_THREADS.set(0);
+                    job();
+                    MAX_JOB_THREADS.get()
+                };
+                let prompt = max(&mut || {
+                    m.forward(&mut c, &PROMPT, LogitsAt::Last, None).unwrap();
+                });
+                assert_eq!(prompt, general, "prompt, {label}");
+                let token = max(&mut || {
+                    m.forward(&mut c, &[9], LogitsAt::Last, None).unwrap();
+                });
+                assert_eq!(token, decode, "token, {label}");
+                assert!(LAST_ACTIVE.get() <= decode, "attention, {label}");
+                let greedy = max(&mut || {
+                    m.forward_topk(&mut c, &[3], 1).unwrap();
+                });
+                assert_eq!(greedy, decode, "greedy, {label}");
+            }
+        }
+    }
+}
+
+/// The cache's memory order never shows in the output: a prompt in chunks,
+/// then generated tokens up to a full cache, gives the bits of the general
+/// pass fed one token at a time. For caches of other capacities, copied,
+/// shortened and reused ones, both storage types, and 8 KV heads split 3/3/2.
+#[test]
+fn cache_state_never_changes_a_bit() {
+    use crate::cache::{KvCache, KvType};
+    const FULL: usize = 75;
+    const PROMPT_LEN: usize = 67;
+    let t = Tiny {
+        n_head: 16,
+        n_kv: 8,
+        ..Tiny::qwen3()
+    };
+    let toks: Vec<u32> = (0..FULL).map(|i| ((i * 17 + 5) % t.vocab) as u32).collect();
+    let bits = |v: Vec<f32>| v.into_iter().map(f32::to_bits).collect::<Vec<_>>();
+    let step = |m: &Model, c: &mut KvCache, x: &[u32]| {
+        bits(m.forward(c, x, LogitsAt::Last, None).unwrap())
+    };
+    // The prompt in chunks of 32, then the rest one by one, to a full cache.
+    let run = |m: &Model, c: &mut KvCache, toks: &[u32]| {
+        let mut out = Vec::new();
+        for x in toks[..PROMPT_LEN].chunks(32) {
+            out = vec![step(m, c, x)];
+        }
+        for x in toks[PROMPT_LEN..].chunks(1) {
+            out.push(step(m, c, x));
+        }
+        out
+    };
+    for kv in [KvType::F32, KvType::F16] {
+        let reference = quant_model(&t, 41, GgmlType::Q8_0);
+        assert!(!reference.decode_fast());
+        let mut c = KvCache::with_type(&reference.cfg, FULL, kv);
+        let all: Vec<_> = toks
+            .chunks(1)
+            .map(|x| step(&reference, &mut c, x))
+            .collect();
+        let want = all[PROMPT_LEN - 1..].to_vec();
+
+        for threads in [1, 3, 4] {
+            let mut m = quant_model(&t, 41, GgmlType::Q8_0);
+            m.repack_with(Fusions::ALL).unwrap();
+            m.set_threads(threads);
+            m.par_min_macs = 0;
+            let new = |cap| KvCache::with_type(&m.cfg, cap, kv);
+
+            let mut exact = new(FULL);
+            assert_eq!(want, run(&m, &mut exact, &toks), "T={threads}");
+            assert!(m.forward(&mut exact, &[1], LogitsAt::Last, None).is_err());
+
+            // Another capacity, holding another text first.
+            let mut c = new(FULL + 21);
+            let other: Vec<u32> = toks.iter().map(|x| (x + 7) % t.vocab as u32).collect();
+            assert_ne!(want, run(&m, &mut c, &other));
+            c.clear();
+            assert_eq!(want, run(&m, &mut c, &toks), "reused, T={threads}");
+
+            // Shortened, then the same tokens again.
+            c.truncate(PROMPT_LEN);
+            let mut copy = c.clone();
+            for c in [&mut c, &mut copy] {
+                for (i, x) in toks[PROMPT_LEN..].chunks(1).enumerate() {
+                    assert_eq!(want[i + 1], step(&m, c, x), "token {i}, T={threads}");
+                }
             }
         }
     }
@@ -1062,7 +1189,7 @@ fn skewed_worker_starts_do_not_change_the_product() {
 
 /// A prompt, a second prefill call after it (keys before the call), then
 /// three single-token steps.
-fn prefill_and_steps(m: &Model, prompt: &[u32]) -> Vec<Vec<f32>> {
+fn prefill_and_steps(m: &Model, prompt: &[u32]) -> Vec<Vec<u32>> {
     let mut c = m.new_cache(48);
     let mut out = vec![m.forward(&mut c, prompt, LogitsAt::All, None).unwrap()];
     out.push(
@@ -1072,7 +1199,7 @@ fn prefill_and_steps(m: &Model, prompt: &[u32]) -> Vec<Vec<f32>> {
     for tok in [4, 41, 4] {
         out.push(m.forward(&mut c, &[tok], LogitsAt::Last, None).unwrap());
     }
-    out
+    out.iter().map(|v| bits(v)).collect()
 }
 
 /// The prefill GEMM gives the GEMV's bits (`min_tokens: 0`) for every
@@ -1387,7 +1514,7 @@ fn synthetic_gemm_equals_the_synthetic_gemv() {
             });
             let mut out = vec![f32::NAN; tokens * rows];
             g.run(&mut out);
-            assert_eq!(out, want, "{ty} T={threads} {blocking:?}");
+            assert_eq!(bits(&out), bits(&want), "{ty} T={threads} {blocking:?}");
         }
     }
 }
