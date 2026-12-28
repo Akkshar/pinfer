@@ -216,3 +216,11 @@ def test_the_report_takes_the_short_tests(tmp_path):
     d.fa_short = [short(tmp_path, {F.PINFER: 10.0, F.ON: 9.0, F.OFF: 9.5})]
     assert "## Extra test: llama.cpp with flash attention off, tg128" in R.results_md(d)
     assert R.facts(d)[f"fa_tok_s/off/{R.MODELS[0]}/tg128"] == pytest.approx(9.5)
+
+
+def test_the_engine_commit_is_printed_only_if_every_spec_names_it():
+    d = R.gather()
+    assert R.engine(d) == f" of pinfer's engine commit {d.cfg['engine']}"
+    d.cfg = d.cfg | {"engine": "0000000"}
+    with pytest.raises(SystemExit, match="results-v3a"):
+        R.engine(d)

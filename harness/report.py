@@ -393,6 +393,15 @@ def n_range(d: Data) -> str:
     return f"{min(n)}" if len(n) == 1 else f"{min(n)}–{max(n)}"
 
 
+def engine(d: Data) -> str:
+    """The commit of pinfer that was measured, only if the frozen spec of every campaign names it."""
+    if not (c := d.cfg.get("engine")):
+        return ""
+    if wrong := [m["campaign"] for m in d.manifests if c not in m.get("spec_text", "")]:
+        raise SystemExit(f"claims.toml names engine commit {c}, but the specs of {', '.join(wrong)} do not")
+    return f" of pinfer's engine commit {c}"
+
+
 def banner(d: Data) -> str:
     v = validity(d)
     names = ", ".join(f"`{m['campaign']}` ({'complete' if m.get('complete') else 'not complete'})" for m in d.manifests)
@@ -403,7 +412,7 @@ def banner(d: Data) -> str:
         gone = f" Still to be measured: {'; '.join(todo)}.{gone}"
     if v["complete"]:
         return (
-            f"Results campaign {d.cfg.get('version', 'v1')}: {names}, N = {n_range(d)} valid runs per cell, "
+            f"Results campaign {d.cfg.get('version', 'v1')}{engine(d)}: {names}, N = {n_range(d)} valid runs per cell, "
             f"at most {v['invalid']:.1%} of a block's attempts invalid.{gone}"
         )
     return (

@@ -5,6 +5,7 @@
 
 [report]
 version = "v3"
+engine = "891e21e"  # what was measured; the engine on main may be newer
 campaigns = ["results-v3a", "results-v3b", "results-v3d-d2048", "results-v3c-d2048"]
 # Extra test E, llama.cpp with flash attention off: its own section, never in the other tables (METHOD.md §11).
 fa_test = "results-v3e-fa-d2048"
