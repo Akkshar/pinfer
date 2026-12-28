@@ -53,9 +53,29 @@ So the ten rounds are split into two days with five each:
 2. **Output check.** The new engine's output differs from v3's on purpose, so M9's check against the older binary doesn't work here. Instead the Pi's logits and greedy tokens on 1 to 4 threads must be byte-identical to those of the same commit on the laptop, for all four models. `pi/v4-check.sh refs` writes the laptop's checksums, and `same` compares the installed binary with them. It passes only with 16 of 16 identical runs, the same commit and the same prompts.
 3. **Quiet kernel log.** During F and G the Pi's Wi-Fi driver wrote about one error per second to the serial console, which took about 2 % of one core. A day starts only if the kernel wrote fewer than 30 lines in the last five minutes, and the count during the runs is reported (`pi/v4-check.sh quiet` and `count`). A kernel log that can't be read counts as not quiet.
 4. **Pilot.** One heat, throttle or clock reason and the campaign doesn't start. The new engine does more work per second, and in the exploratory test the nine runs that started at 55 °C or less peaked at 73.3 °C, close to the limit of 75 °C. What happens after a failed pilot is the user's decision, written down before any further run.
-5. **Start scripts.** *Still to be written:* deploying the binaries to `~/pi-infer/m9v4`, and a chain that runs check, pilot and one day in the booked slot, as `pi/m9-chain.sh` does for campaign v3.
+5. **A fresh day.** The Pi's throttle word must be 0x0, which after a throttle takes a reboot. The chain checks this and never reboots.
 
-`pi/v4-check-test.sh` tests both checks on the laptop with a fake Pi (31 cases). Neither has run on the Pi yet, and the laptop's checksums can only be made after the merge.
+## How it is started
+
+1. On the merged commit, on the laptop: `pi/v4-check.sh refs` with that commit's own build, saved as `target/v4-refs.txt`.
+2. `STAGE_ONLY=1 pi/v4-deploy.sh` builds the Pi's binaries. It refuses a commit that isn't on `main` or lacks fused multiply-add. In the booked slot, `PUSH_ONLY=1 pi/v4-deploy.sh` copies them under the pi-lock and compares every file.
+3. The specs' headers change from DRAFT to FROZEN, in a commit.
+4. Day 1: `STAGES="check pilot day1" pi/v4-queue.sh <start> <latest start> <stop by>`. It needs about 2 h 40 min: 10 for the check, 25 for the pilot, 100 for the day, and room.
+5. Day 2, at least 12 h after day 1's last run: `STAGES="day2" pi/v4-queue.sh ...`, about 2 h 5 min.
+
+`pi/v4-chain.sh` applies the rules on the Pi, first when it is queued and again before it measures:
+
+- No run without a passed output check of exactly the installed binary, and none unless `~/pi-infer/m9v3` still holds campaign v3's checked binary.
+- No day without a complete, clean pilot. After a failed pilot it refuses everything.
+- Day 1 and day 2 never share a chain, and day 2 waits for day 1 to be complete.
+- A day that was cut off can go on only within 12 h of its first run. The evaluation refuses a day that took more than 14 h.
+- If the kernel log is noisy, it looks again every minute and gives up after 15 tries.
+
+## Tested so far
+
+Only on the laptop, with a fake Pi: `pi/v4-check-test.sh` (36 cases) and `pi/v4-chain-test.sh` (33 for the chain, 18 for queue and deploy). Three deliberate breaks (no quiet check, no 12-hour gap, no comparison after copying) were each noticed. None of the scripts has run on the Pi. Its kernel log can be read without root, as M9 did on 28 December; if it ever can't, the chain refuses to start a day.
+
+Copying the results back is still open: `pi/m9-pull.sh pilot-v4p results-v4p-day1 results-v4p-day2` fetches the runs, but not `v4-chain.log` with the kernel-line counts.
 
 ## Decisions for the user
 

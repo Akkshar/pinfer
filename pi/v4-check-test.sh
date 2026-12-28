@@ -76,6 +76,19 @@ try "refs" 0 "qwen3-0.6b-q4_0: 2 files" "refs $T/fake-pinfer $C $R"
 is "refs hold two files for each of four models" "$(grep -c '\.npy$' "$R")" 8
 is "refs pin no CPU on the laptop" "$([[ -e $T/cpus ]] && echo pinned || echo no)" no
 
+# A stand-in unit-test binary: FAIL_ISA fails in one mode, NO_TESTS runs none.
+try "no test binaries is no pass" 3 "no test binaries" tests
+cat >"$T/m9v4/test-pinfer-kernels" <<'X'
+#!/usr/bin/env bash
+[[ "${PINFER_ISA:-neon}" == "${FAIL_ISA:-}" ]] && { echo "test result: FAILED. 3 passed; 1 failed"; exit 101; }
+echo "test result: ok. ${NO_TESTS:-4} passed; 0 failed"
+X
+chmod +x "$T/m9v4/test-pinfer-kernels"
+try "unit tests run in both modes" 0 "2 test runs passed" tests
+try "a failure in scalar mode fails" 3 "scalar failed" tests FAIL_ISA=scalar
+try "a failure in NEON mode fails" 3 "NEON failed" tests FAIL_ISA=neon
+try "a binary without tests fails" 3 "ran no tests" tests NO_TESTS=0
+
 want=$(sha256sum <"$T/m9v4/pinfer-musl" | cut -c1-64)
 try "the same output passes" 0 "16 of 16 identical" same
 is "SAME holds the binary's sha256" "$(cat "$T/m9v4/SAME")" "$want"

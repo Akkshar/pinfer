@@ -23,6 +23,7 @@ TEST, THREADS, N, MODEL_COUNT = "pp512", (3, 4), 5, 4
 GATE_C, INVALID_LIMIT, SEED = 75.0, 0.10, 20270330
 DAY_SHIFT = 0.03  # the two days' ratios may differ by this much
 MIN_GAP_H = 12
+MAX_DAY_H = 14  # a day resumed later than that is no longer one day (pi/v4-chain.sh allows 12 h to the last start)
 DIFFER = "differs between the days"
 
 
@@ -60,6 +61,7 @@ def pair_problems(mans: list[dict], runs: list[list[dict]]) -> list[str]:
     """Both days must have used the same files and lie far enough apart to be two days."""
     out = [] if len(_files(mans[0]) | _files(mans[1])) == 1 else ["the engine files differ between the days"]
     a, b = _start_h(runs[0]), _start_h(runs[1])
+    out += [f"day {i} took {max(h) - min(h):.1f} h, {MAX_DAY_H} allowed" for i, h in ((1, a), (2, b)) if max(h) - min(h) > MAX_DAY_H]
     gap = max(min(b) - max(a), min(a) - max(b))
     return out if gap >= MIN_GAP_H else [*out, f"only {gap:.1f} h between the days, {MIN_GAP_H} needed"]
 

@@ -84,6 +84,15 @@ def test_a_bad_day_publishes_nothing(tmp_path, kw, why):
     assert "No number of this campaign may be published" in V.table(x)[0]
 
 
+def test_a_day_resumed_much_later_is_not_one_day(tmp_path):
+    def late(runs):
+        for r in runs[-20:]:
+            r["start"]["laptop_utc_ms_est"] += 15 * 3_600_000
+
+    x = V.read(day(tmp_path, 1, edit=late), day(tmp_path, 3))
+    assert x["cells"] == {} and any("day 1 took 15" in p for p in x["problems"])
+
+
 def test_a_missing_day_publishes_nothing(tmp_path):
     assert V.read(day(tmp_path, 1), tmp_path / "day2")["problems"] == ["day2: it did not run"]
 

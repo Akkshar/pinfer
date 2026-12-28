@@ -3,6 +3,7 @@
 #
 #   refs <pinfer> <commit> <out>  on the laptop: checksums of the logits, layer outputs and greedy
 #                      tokens of this build for all four models. Written only if 1 and 4 threads agree.
+#   tests              on the Pi: the unit-test binaries on the A76, NEON and forced scalar.
 #   same               on the Pi, under the pi-lock: the installed binary on 1-4 threads against
 #                      those checksums (REFS). Only 16 of 16 write SAME with the binary's sha256.
 #   quiet              on the Pi: exit 0 only if the kernel logged fewer than 30 lines in the last five
@@ -70,6 +71,20 @@ refs)
   done
   cp "$w/refs" "$4"
   ;;
+tests)
+  n=0
+  for t in ./test-*; do
+    [[ -x $t ]] || { echo "no test binaries"; exit 3; }
+    for isa in "" scalar; do
+      echo "-- $t ${isa:-NEON}"
+      out=$(env ${isa:+PINFER_ISA=$isa} "$t" --quiet 2>&1) || { tail -n 20 <<<"$out"; echo "$t ${isa:-NEON} failed"; exit 3; }
+      # A binary without tests would pass too.
+      grep -E '^test result: ok\. [1-9]' <<<"$out" || { echo "$t ran no tests"; exit 3; }
+      n=$((n + 1))
+    done
+  done
+  echo "$n test runs passed"
+  ;;
 same)
   REFS=${REFS:-v4-refs.txt}
   : >SAME
@@ -102,7 +117,7 @@ same)
   echo "16 of 16 identical"
   ;;
 *)
-  sed -n '2,11p' "$0" >&2
+  sed -n '2,12p' "$0" >&2
   exit 2
   ;;
 esac
