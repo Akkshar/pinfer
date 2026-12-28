@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The two checks campaign v4p needs before it starts (docs/campaign-v4-draft.md).
+# The two checks campaign v4p needs before it starts (docs/campaign-v4p.md).
 #
 #   refs <pinfer> <commit> <out>  on the laptop: checksums of the logits, layer outputs and greedy
 #                      tokens of this build for all four models. Written only if 1 and 4 threads agree.

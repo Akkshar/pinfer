@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # On the Pi, started by pi/v4-queue.sh: wait for the booked slot, then run campaign v4p's stages, each
-# under the pi-lock (docs/campaign-v4-draft.md). The clock, lock and pre-flight parts are m9-chain.sh's.
+# under the pi-lock (docs/campaign-v4p.md). The clock, lock and pre-flight parts are m9-chain.sh's.
 #
 #   v4-chain.sh <start_s> <latest_s> <stop_by_s> <laptop_ms_at_launch> <pi_uptime_ms_at_launch> <spec:git:blob>...
 #

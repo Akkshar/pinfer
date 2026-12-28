@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# Build campaign v4p's Pi binaries and copy them to ~/pi-infer/m9v4 (docs/campaign-v4-draft.md).
-# Run from Git Bash on the laptop, in the repository, on the commit the campaign will cite: one that is
-# on main and contains fused multiply-add. Copying only; it starts nothing.
+# Build campaign v4p's Pi binaries and copy them to ~/pi-infer/m9v4 (docs/campaign-v4p.md).
+# Run from Git Bash on the laptop, in the repository. The engine is built from SRC, a checkout of the commit
+# the campaign will cite: one that is on main and contains fused multiply-add. The chain's scripts come from
+# this repository, which may be ahead of main. Copying only; it starts nothing.
 #
-#   STAGE_ONLY=1 pi/v4-deploy.sh   build and stage, don't touch the Pi
-#   PUSH_ONLY=1  pi/v4-deploy.sh   copy a staged build, inside the booked window
+#   SRC=<checkout> STAGE_ONLY=1 pi/v4-deploy.sh   build and stage, don't touch the Pi
+#   PUSH_ONLY=1 pi/v4-deploy.sh                   copy a staged build, inside the booked window
 #
 # The laptop's checksums (REFS, made by `pi/v4-check.sh refs` from the same commit) go along; without them
 # nothing is copied, because the chain couldn't check the engine.
@@ -17,26 +18,32 @@ T=aarch64-unknown-linux-musl
 FUSED=${FUSED:-cc5efbd}
 REFS=${REFS:-target/v4-refs.txt}
 stage=target/pi/m9v4
+SRC=${SRC:-.}
 
 if [[ ${PUSH_ONLY:-} != 1 ]]; then
-  git diff --quiet HEAD || { echo "working tree is not clean; the binaries must match a commit" >&2; exit 1; }
-  git merge-base --is-ancestor HEAD origin/main || { echo "$(git rev-parse --short HEAD) is not on origin/main; the campaign measures main" >&2; exit 1; }
-  git merge-base --is-ancestor "$FUSED" HEAD || { echo "this commit doesn't contain fused multiply-add ($FUSED)" >&2; exit 1; }
-  echo "building $(git rev-parse HEAD)"
+  for d in . "$SRC"; do
+    git -C "$d" diff --quiet HEAD || { echo "working tree $d is not clean; the binaries and scripts must match a commit" >&2; exit 1; }
+  done
+  commit=$(git -C "$SRC" rev-parse HEAD)
+  git merge-base --is-ancestor "$commit" origin/main || { echo "${commit:0:7} is not on origin/main; the campaign measures main" >&2; exit 1; }
+  git merge-base --is-ancestor "$FUSED" "$commit" || { echo "this commit doesn't contain fused multiply-add ($FUSED)" >&2; exit 1; }
+  echo "building $commit"
   # COMMIT goes last: a build that fails halfway leaves none, and isn't copied.
   rm -rf "$stage"
   mkdir -p "$stage"
-  cargo build --release --locked --target "$T" -p pinfer-cli -p pinfer-lab
-  cp "target/$T/release/pinfer" "$stage/pinfer-musl"
-  cp pi/pinfer-bench.sh "$stage/pinfer-musl-bench"
-  cp "target/$T/release/pinfer-lab" pi/v4-chain.sh pi/v4-check.sh "$stage/"
+  (cd "$SRC" && cargo build --release --locked --target "$T" -p pinfer-cli -p pinfer-lab)
+  cp "$SRC/target/$T/release/pinfer" "$stage/pinfer-musl"
+  cp "$SRC/pi/pinfer-bench.sh" "$stage/pinfer-musl-bench"
+  cp "$SRC/target/$T/release/pinfer-lab" pi/v4-chain.sh pi/v4-check.sh "$stage/"
   # Unit-test binaries, to check NEON == scalar on the A76 itself.
   for crate in pinfer-kernels pinfer-pool pinfer-model; do
-    exe=$(cargo test --release --locked --target "$T" -p "$crate" --lib --no-run --message-format=json 2>/dev/null |
+    exe=$(cd "$SRC" && cargo test --release --locked --target "$T" -p "$crate" --lib --no-run --message-format=json 2>/dev/null |
       grep -o '"executable":"[^"]*"' | cut -d'"' -f4 | sed 's#\\\\#/#g')
+    # cargo names it with its full path; a relative one is relative to SRC.
+    [[ $exe == /* || $exe == ?:/* ]] || exe=$SRC/$exe
     cp "$exe" "$stage/test-$crate"
   done
-  git rev-parse HEAD >"$stage/COMMIT"
+  echo "$commit" >"$stage/COMMIT"
 fi
 [[ -s $stage/COMMIT ]] || { echo "nothing is staged in $stage" >&2; exit 1; }
 [[ ${STAGE_ONLY:-} == 1 ]] && { echo "staged in $stage (commit $(cat "$stage/COMMIT")); nothing copied"; exit 0; }

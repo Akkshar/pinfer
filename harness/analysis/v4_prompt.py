@@ -1,4 +1,4 @@
-"""Campaign v4p: what fused multiply-add gains when pinfer reads a prompt (docs/campaign-v4-draft.md).
+"""Campaign v4p: what fused multiply-add gains when pinfer reads a prompt (docs/campaign-v4p.md).
 
 Written before any run, so that the data cannot shape how it is read. The campaign runs on two days, because campaign v3
 and its later extra tests differed by up to 3 % between days, more than the intervals inside one day show. So a ratio is

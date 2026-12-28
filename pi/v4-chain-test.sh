@@ -204,6 +204,12 @@ echo "# x" >>"$R/pi/v4-check.sh"
 is "deploy refuses a changed tree" 1 "not clean" env STAGE_ONLY=1 bash pi/v4-deploy.sh
 g commit -qam two
 is "deploy refuses a commit that isn't on main" 1 "not on origin/main" env STAGE_ONLY=1 bash pi/v4-deploy.sh
+# The engine from a checkout of main, the scripts from a branch ahead of it.
+g worktree add -q --detach "$R/target/src" "$one"
+is "deploy builds main from a second checkout" 0 "(commit $one)" env SRC=target/src STAGE_ONLY=1 bash pi/v4-deploy.sh
+is "with the scripts of this branch" 0 "" cmp "$R/pi/v4-check.sh" "$R/target/pi/m9v4/v4-check.sh"
+echo "# y" >>"$R/target/src/pi/v4-check.sh"
+is "deploy refuses a changed second checkout" 1 "target/src is not clean" env SRC=target/src STAGE_ONLY=1 bash pi/v4-deploy.sh
 g update-ref refs/remotes/origin/main HEAD
 two=$(g rev-parse HEAD)
 g checkout -q "$one"
