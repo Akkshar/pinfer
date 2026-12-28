@@ -1,14 +1,13 @@
-# A prefill and decode roofline for LLM inference on the Raspberry Pi 5, and what a from-scratch engine learns from it
+# How close can a Raspberry Pi 5 get to its limits when it runs a language model?
 
-> **Draft of 2026-12-27. Not published.** The numbers come from results campaign v3 (`results-v3a`, `results-v3b`, and for section 9 also `results-v3c-d2048`, `results-v3d-d2048`, `results-v3e-fa-d2048`, `results-v3f-fa-tg128` and `results-v3g-fa-pp512`), with these exceptions: the fusion test and its profile in section 6 and the accuracy tests in section 7 were run on earlier builds, and the stories in section 8 and the repeat in section 11 have runs of their own. Outline: [writeup-1-outline.md](writeup-1-outline.md).
-
-This post is about an LLM inference engine written from scratch in Rust for one machine, the Raspberry Pi 5. AI sessions (Claude) wrote the code under my direction. The engine is measured against llama.cpp on the same board, with the same model files and the same kernel. The question is what limits each of them.
+This post is about an engine that runs language models, written from scratch in Rust for one machine, the Raspberry Pi 5. AI sessions (Claude) wrote the code under my direction. The engine is measured against llama.cpp, a widely used engine, on the same board, with the same model files and the same Linux kernel. The question is what limits each of them.
 
 The short version:
 
 1. Generating text is limited by memory bandwidth. Reading the prompt is limited by arithmetic. They need different optimisations and different thread counts.
 2. At their best thread counts, my engine generates text with the 1.7B model at 0.90 times llama.cpp's speed in 4-bit form and at 1.03 times in 8-bit form, which a later repeat put at 1.00. It reads prompts at 1.47 times llama.cpp's speed in 8-bit, but only at 0.90 times in 4-bit.
-3. On the 1.7B model its answers are as good as llama.cpp's, by a rule that I fixed before seeing the result.
+3. On the 1.7B model it predicts a test text as well as llama.cpp does, within half a percent, by a rule that I fixed before seeing the result.
+4. After a prompt of 2,048 tokens it generates text 1.03 to 1.26 times as fast as llama.cpp with its better setting, both on three threads. I left out four threads, and that favours my engine.
 
 ## 1. The question
 
@@ -16,14 +15,18 @@ A Raspberry Pi 5 has four Cortex-A76 cores and one memory bus. How close can lan
 
 "Tokens per second" alone can't answer that. Twelve tokens per second might be excellent or poor, depending on the model's size and the machine. So I measured the machine's limits first and then expressed each speed as a share of the limit.
 
-The engine is called pinfer. It loads GGUF files, tokenizes, keeps a KV cache, samples, and does its matrix products in NEON code written with intrinsics. The models are Qwen3 0.6B and 1.7B, each in 8-bit (Q8_0) and 4-bit (Q4_0) form. The comparison is llama.cpp b13385, built twice: with OpenMP and with its own thread pool. In every speed comparison pinfer has to face the faster of the two. The accuracy tests use the OpenMP build.
+The engine is called pinfer. It loads model files in llama.cpp's GGUF format, turns text into tokens, remembers earlier tokens in a cache (the KV cache), and does its matrix products with the processor's vector instructions (NEON). The models are Qwen3 0.6B and 1.7B, each in 8-bit (Q8_0) and 4-bit (Q4_0) form.
+
+The comparison is llama.cpp b13385, built twice: with OpenMP, a common library for running threads, and with its own thread pool. In the main comparisons pinfer has to face the faster of the two. The extra tests use only the build with its own thread pool. At those settings the two builds had differed by at most 1.4 %. The accuracy tests use the OpenMP build.
+
+Unless I say otherwise, the prompt has 512 tokens, 128 tokens are generated, and each speed is the median of ten runs, with the engines taking turns. The clock was held at 2.4 GHz, the fan ran at full speed, the threads were kept on fixed cores, and every run started at 55 °C or less. The board has 8 GB of memory and runs Ubuntu 24.04 with a kernel that I built myself (6.12.105, 16K memory pages). Its memory is spread over eight emulated NUMA nodes, which can affect the bandwidth. llama.cpp was compiled on the Pi for the Pi's own processor, with its 16-bit cache and without the optional KleidiAI code, which I didn't test.
 
 ## 2. Measuring the ceilings
 
 Two limits matter:
 
 - **Read bandwidth:** how many bytes per second the cores can pull from memory.
-- **SDOT peak:** how many 8-bit multiply-adds per second the cores can do when all the data is already in registers.
+- **SDOT peak:** how many 8-bit operations per second the cores can do when all the data is already in registers. SDOT is the processor's instruction for this. A multiplication and an addition count as two operations.
 
 Both are measured on the board at the start and end of every measurement session, not taken from a datasheet.
 
@@ -36,46 +39,50 @@ Both are measured on the board at the start and end of every measurement session
 
 The two columns behave differently. The SDOT peak grows with every core. The read bandwidth doesn't grow at all: one core can already use up the bus that all four share. Most of what follows comes from that difference.
 
+The usual names are prefill for reading the prompt, decode for generating text, and roofline for a plot of speeds against these two limits:
+
 ![Both engines against the measured limits](fig-roofline.svg)
 
 ## 3. Generating text hits the memory wall
 
 To produce one token, the engine reads every weight once. For the 1.7B model in 4-bit form that is about a gigabyte per token. It does very little arithmetic with each byte, so the cores mostly wait for memory.
 
-That makes the ceiling easy to calculate: read bandwidth divided by bytes per token. pinfer reaches 84 % of it for the 1.7B model in 4-bit form, and llama.cpp reaches 94 %.
+That makes the ceiling easy to calculate: read bandwidth divided by bytes per token. pinfer reaches 84 % of it for the 1.7B model in 4-bit form, and llama.cpp reaches 94 %, both on two threads.
 
-It also means that more cores stop helping early. The 1.7B model in 4-bit form is fastest on two threads in both engines, and adding a third and fourth makes both slower. In 8-bit form one thread is already enough for both, and more threads only make them slower.
+It also means that more cores stop helping early. The 1.7B model in 4-bit form is fastest on two threads in both engines, and adding a third and fourth makes both slower. One thread isn't quite enough there, probably because each byte holds two weights and so needs twice as much arithmetic. In 8-bit form pinfer is fastest on one thread, and llama.cpp is about equally fast on one and two. Three or four threads make both slower.
 
 ![Tokens per second against threads, for the prompt and for generation](fig-threads.svg)
 
-In 8-bit form the two engines are nearly equal at their best: pinfer's median is 1.03 times llama.cpp's, just over the 3 % below which I count no difference. A repeat inside an extra test, with five runs and one llama.cpp build, gave 1.00. So I treat the two as equal here. In 4-bit form llama.cpp is ahead. In both forms the engines are close on one core, and llama.cpp pulls ahead as threads are added. That fits an explanation in which the cores share the bus less efficiently in my engine. The profile is consistent with it but doesn't prove it.
+In 8-bit form the two engines are nearly equal at their best: pinfer's median is 1.03 times llama.cpp's, just over the 3 % below which I count no difference. A repeat inside an extra test, with five runs and one llama.cpp build, gave 1.00. So I treat the two as equal here. In 4-bit form llama.cpp is ahead. In both forms the engines are close on one core, and llama.cpp pulls ahead as threads are added. That fits an explanation in which the cores share the bus less efficiently in my engine. Timers inside pinfer fit this too, but they don't prove it.
 
 ## 4. Reading the prompt is an arithmetic problem
 
 A prompt arrives all at once, so its tokens can be processed in blocks. pinfer reads a piece of the weights into the cache and uses it for 128 tokens before it moves on. Each byte from memory now feeds far more arithmetic, and the limit moves from the bus to the cores.
 
-Here a third and fourth core do help, and the right ceiling is the SDOT peak. pinfer reaches 39 % of it for the 1.7B model in 8-bit form. Part of the gap can't be closed: attention and the other steps that aren't weight matrices take time without counting as work in this figure. The larger part is pinfer's own kernel. Even inside the matrix products it reaches only about half of the peak.
+Here a third and fourth core do help, and the right ceiling is the SDOT peak. pinfer reaches 39 % of it for the 1.7B model in 8-bit form. Part of the gap comes from the way I count: attention and the other steps that aren't weight matrices take time, but don't count as work here. The larger part is pinfer's own matrix code. Even inside the matrix products it reaches only about half of the peak.
 
-The comparison with llama.cpp depends on the format, and both halves belong in the result. In this version of llama.cpp the 4-bit prompt kernel is hand-scheduled assembly and the 8-bit one is a plain loop. That probably explains much of the difference, but I haven't profiled llama.cpp's prompt code.
+The comparison with llama.cpp depends on the format, and both halves belong in the result. In this version of llama.cpp the 4-bit prompt code is hand-written assembly that handles 16 tokens at a time, and the 8-bit code is a simpler vector loop that handles 4. That probably explains much of the difference, but I haven't profiled llama.cpp's prompt code.
 
 - **8-bit, 1.7B:** 1.47 times llama.cpp's speed, each at its best thread count.
 - **4-bit, 1.7B:** 0.90 times. llama.cpp is faster.
 - **0.6B:** 1.00 times in 8-bit, so no difference, and 0.86 times in 4-bit, where llama.cpp is faster.
 
+With the same number of threads on both sides, one to three, the 8-bit lead on the 1.7B model is only 1.09 to 1.15 times. The rest comes from the fourth thread, which helps pinfer but not llama.cpp.
+
 There is a flattering number that I don't use as a headline. At four threads in 8-bit form, pinfer is 2.14 times as fast as llama.cpp on the 1.7B model. But llama.cpp gets *slower* there when it goes from three threads to four, and I don't know why. The fair comparison lets each engine use its best thread count.
 
 ## 5. One thread count is wrong for both
 
-If prompts want four threads and generation wants one or two, a single `--threads` setting is always wrong for one of them. The table shows pinfer. llama.cpp behaves in the same way, except that its 8-bit prompts with the 1.7B model are fastest on three threads. With the 0.6B model they are fastest on four.
+If prompts want four threads and generation wants one or two, a single `--threads` setting is always wrong for one of them. The table shows pinfer. llama.cpp behaves in much the same way. The differences are in 8-bit form with the 1.7B model: there its prompts are fastest on three threads, and it generates about equally fast on one and two. With the 0.6B model its 8-bit prompts are fastest on four.
 
 | pinfer, 1.7B model | Best threads, prompt | Best threads, generation | Lost if both use 4 |
 |---|---|---|---|
 | Q8_0 | 4 | 1 | generation 23 % slower |
 | Q4_0 | 4 | 2 | generation 15 % slower |
 
-Both engines accept a separate thread count for each phase: `-t` and `-tb` in llama.cpp, `-t` and `--threads-decode` in pinfer. The table comes from runs with one count for both phases. I haven't measured the split setting, because in the build tested here some matrix products ignore `--threads-decode` and stay on the prompt's thread count. The output is the same either way. A fix exists, but it isn't part of the measured build.
+Both engines accept a separate thread count for each phase. In llama.cpp `-t` sets the threads for generating and `-tb` those for the prompt. In pinfer `-t` sets those for the prompt and `--threads-decode` those for generating. The table comes from runs with one count for both phases. I haven't measured the split setting, because in the build tested here some matrix products ignore `--threads-decode` and stay on the prompt's thread count. The output is the same either way. The repository has a fix now, but the measured build doesn't.
 
-I expect the same on other boards where all cores share one memory bus, but I have only tested this one. Finding out needs no new kernel, only a measurement on your own board.
+I expect the same on other boards where all cores share one memory bus, but I have only tested this one. Finding out needs no new code, only a measurement on your own board.
 
 ## 6. What the profile led to
 
@@ -100,9 +107,11 @@ The prompt looks different. There attention takes about 14 % of the time on the 
 
 ## 7. Is it still the same model?
 
-A fast engine that computes something slightly different is not an achievement. I compared the answers in two ways, on the 1.7B model. These tests ran on an earlier build. The later builds only claim to be faster: on the Pi their output for two short prompts was byte-identical to the earlier one's.
+A fast engine that computes something slightly different is not an achievement. I compared the two engines' predictions in two ways, on the 1.7B model. These tests ran on an earlier build. The engine measured in this post is a later one, and on the Pi its output for two short prompts was byte-identical to the earlier one's.
 
-**Perplexity** on the whole wikitext-2 test set, 148,920 scored tokens. My rule was that the entire 95 % confidence interval of the ratio must lie between 0.995 and 1.005.
+The engine in the repository has changed since. It now uses fused multiply-add, which changes the last digits of its output. It passed the perplexity test below in both formats, but it failed one of the smaller accuracy checks on the 8-bit model, because of a single token. The details are in [fast-math.md](fast-math.md).
+
+**Perplexity** says how well a model predicts the next token of a real text. Lower is better. I measured it on the whole wikitext-2 test set, 148,920 scored tokens. My rule was that the entire 95 % confidence interval of the ratio must lie between 0.995 and 1.005.
 
 | Format | llama.cpp | pinfer | Ratio | 95 % interval |
 |---|---|---|---|---|
@@ -111,11 +120,13 @@ A fast engine that computes something slightly different is not an achievement. 
 
 Both pass. This shows equivalence within half a percent on this text. It doesn't show that the numbers are identical, and they aren't. In 4-bit form the interval contains 1 only because of one of the 584 chunks, on which pinfer did better. Without that chunk the interval is 1.00000 to 1.00204, which still passes.
 
+The 4-bit file predicts this text clearly worse than the 8-bit file, and by about the same amount in both engines. That is the price of the smaller format, not of the engine.
+
 ![Perplexity ratio with its interval inside the allowed range](fig-perplexity.svg)
 
-**The distance between the two engines' predictions** (KL divergence), on the first 40 chunks. Any two correct programs differ a little through rounding, so I needed a yardstick. I used llama.cpp against itself, with its flash attention switched off and on. pinfer differs from llama.cpp by 0.995 times that distance in 8-bit form and 1.121 times in 4-bit form. My limit was 1.5.
+**The distance between the two engines' predictions** (KL divergence), on the first 40 chunks. Any two correct programs differ a little through rounding, so I needed a yardstick: llama.cpp against itself. It can compute attention, the step in which a token looks back at the earlier ones, as separate operations or in one combined function. The combined one is called flash attention and is its default. I measured the distance between the two. pinfer differs from llama.cpp by 0.995 times that distance in 8-bit form and 1.121 times in 4-bit form. My limit was 1.5.
 
-One thing is unexplained: on a few chunks of 4-bit text the engines differ by much more than on the rest, in both directions.
+On a few chunks of 4-bit text the engines differ by much more than on the rest, in both directions. llama.cpp's own score for a chunk can move by as much when I change its attention setting or run it on a PC, so differences of that size aren't special to pinfer. One chunk stays unexplained: the one that I left out above, on which pinfer did better.
 
 ## 8. What went wrong
 
@@ -129,11 +140,11 @@ This is the part that most benchmark posts leave out.
 
 **Heat.** Within eight minutes of starting my accuracy runs, the Pi was at 84 °C with its fan at full speed, and the firmware had begun to lower the clock. Heat changes how long a calculation takes and not its result, so for these runs it was enough to pause the engine whenever it got too hot. For speed runs it matters a lot. There, any run that passes 75 °C is thrown out.
 
-That rule cost me part of my own test plan. While reading a 2048-token prompt on four threads, pinfer broke the limit in all six pilot runs of the 1.7B model, with a peak of 78.2 °C. (Generating the text afterwards stayed below 70 °C.) llama.cpp's runs with the same settings stayed below it. I could have raised the limit. Instead I dropped four threads from the long-prompt test, for both engines. **This favours pinfer:** in the pilot, llama.cpp was faster on four threads than on three, in 4-bit and in 8-bit form (one run each).
+That rule cost me part of my own test plan. While reading a 2048-token prompt on four threads, pinfer broke the limit in all six pilot runs of the 1.7B model, with a peak of 78.2 °C. llama.cpp's runs with the same settings stayed below it. I could have raised the limit. Instead I dropped four threads from the long-prompt test (section 9), for both engines and both models, although the pilot had only run the larger one. **This favours pinfer:** in the pilot, llama.cpp was faster on four threads than on three, in 4-bit and in 8-bit form (one run each).
 
 **A bug that every correctness test missed.** The same pilot showed that pinfer generated text far too slowly after a long prompt. The cause was one line: the attention step gave its thread pool a single piece of work, so one core did everything while the others waited. The output was correct on every thread count, so every correctness test passed. After a short prompt attention takes so little time that I didn't notice it in the short benchmarks.
 
-After the fix I repeated the whole campaign on the new build, instead of mixing old and new numbers. After two more changes, a faster prompt kernel and a new cache layout, I repeated it once more. The numbers in this post come from that last round. There is now a test that checks how many threads the attention step uses.
+After the fix I repeated the short-prompt half of the campaign on the new build, instead of mixing old and new numbers. After two more changes, faster prompt code and a new cache layout, I ran it once more, this time with the long prompts. The speeds in sections 2 to 5 and 9 come from that last round and its extra tests. There is now a test that checks how many threads the attention step uses.
 
 **And a check that checked nothing.** To prove that the fix didn't change the output, I compared the two builds on the Pi and got identical results. But the comparison tool used one thread unless told otherwise, and the fix was about using several. The repeated check, on one to four threads, also came out identical. This time it meant something.
 
@@ -148,7 +159,7 @@ Everything so far started from an empty conversation. In this test, the engine f
 | 1.7B | 8-bit | 4.99 | 3.27 | 1.53 (1.52 to 1.53) |
 | 1.7B | 4-bit | 7.80 | 4.24 | 1.84 (1.83 to 1.85) |
 
-**This table flatters pinfer.** llama.cpp ran with its default settings, and one of them, flash attention, turned out to be the slower choice here. In a separate test on three threads, with five runs per case, I turned it off:
+**This table flatters pinfer.** llama.cpp ran with its default settings, and one of them, flash attention, turned out to be the slower choice here. In a separate test on three threads, with five runs per case and one llama.cpp build, I turned it off:
 
 | Model | Format | llama.cpp, default | llama.cpp, flash attention off | pinfer | pinfer against "off" (95 % interval) |
 |---|---|---|---|---|---|
@@ -159,21 +170,21 @@ Everything so far started from an empty conversation. In this test, the engine f
 
 With flash attention off, llama.cpp generates text 1.48 to 2.14 times as fast as with it on. pinfer still leads in all four cases, but only by 3 to 26 %. That is the fairer comparison, and the one to quote. Without a long prompt it's the other way round, and the default is llama.cpp's better setting. Turning flash attention off lowered its speed to between 0.46 and 0.70 times the default when it read a 512-token prompt, and to between 0.82 and 0.96 times when it generated text without a long prompt. So the other sections compare pinfer with llama.cpp's defaults.
 
-Where does the difference come from? Not from the weights. On three threads and with llama.cpp's defaults, the long prompt made each new token take 28 to 34 ms longer in pinfer and 147 to 152 ms longer in llama.cpp. On one thread, where no core waits for another, it was 83 to 85 ms in pinfer and 342 to 348 ms in llama.cpp. Those ranges cover both models and both formats. They are narrow, although the four files differ in size by a factor of five, so the extra time hardly depends on the weights.
+Where does the difference come from? From attention, not from the weights. On three threads and with llama.cpp's defaults, the long prompt made each new token take 28 to 34 ms longer in pinfer and 147 to 152 ms longer in llama.cpp. Those ranges cover both models and both formats. They are narrow, although the four files differ in size by a factor of five, so the extra time hardly depends on the weights.
 
 The part that grows with the prompt is attention, where every new token is compared with everything before it. What the engine stores for that is equally large in all four cases. Reading it takes only about 19 ms per token at the memory speed from section 2, so memory traffic alone can't explain llama.cpp's extra time. All of this points to the computing in attention, and a profile of llama.cpp confirms it. (It was one run per case, so it shows where the time goes, but gives no speeds to quote.) Of the time that the long prompt adds, 86 to 89 % is spent in llama.cpp's flash attention function and the dot products it uses. Another 10 to 11 % is threads waiting for each other, and at most about 2 % goes into the weights. The second test fits this: turning flash attention off changes only the attention step, and it saves 98 to 100 ms per token in all four cases. The times with and without the long prompt come from separate blocks of the campaign, which for the 1.7B model ran on different days.
 
 The same extra time also explains why the ratio is larger for the smaller model and for the 4-bit form: with fewer weights to read, attention is a larger part of each token.
 
-The table leaves out four threads, and that favours pinfer. In a first trial, with the 1.7B model and an earlier pinfer build, pinfer went over the 75 °C limit on four threads while reading the prompt, so I dropped that setting for both engines and both models. llama.cpp had stayed below the limit in that trial and was faster on four threads than on three, in one run each. That trial didn't include the 0.6B model. With flash attention off, pinfer's lead with the 1.7B model is so small that a fourth thread could turn it around. I haven't measured that.
+The table leaves out four threads, and that favours pinfer (section 8 says why). With flash attention off, pinfer's lead with the 1.7B model is so small that a fourth thread could turn it around. I haven't measured that.
 
 ## 10. Limits
 
 - One board, one cooler, one room.
-- One model family in two sizes, and two number formats.
+- One model family in two sizes, and two number formats. I didn't test the widely used Q4_K_M format.
 - One fixed llama.cpp version. A newer one may be faster.
 - Except in the extra tests of section 9, llama.cpp ran with its default, flash attention on. Without a long prompt I tested the other setting with only one of the two llama.cpp builds and only at the thread counts where each engine had been fastest: one and two for generating, three and four for reading.
-- The intervals cover the spread within one campaign, not between two. The extra tests also repeated eight comparisons with llama.cpp's default, and the ratios moved by up to 0.05.
+- The intervals cover the spread within one campaign, not between two. The extra tests also repeated all eight comparisons without a long prompt, with five runs and one llama.cpp build. The ratios moved by up to 0.05, and seven of the eight landed outside the interval of the main campaign. So read a lead of 3 % as "about equal".
 - Accuracy was tested in full on one text and on the 1.7B model only.
 - The best thread count is picked from the same runs that are reported, and the confidence intervals don't include that choice.
 - Without a long prompt, pinfer uses more memory: 1.06 to 1.09 times llama.cpp's peak. After a 2,048-token prompt it is 0.75 to 1.02 times.
@@ -181,6 +192,8 @@ The table leaves out four threads, and that favours pinfer. In a first trial, wi
 
 ## 11. Reproduce it
 
-Every number above can be recomputed from the raw logs in the repository. A script generates the tables, and a check fails if a number in the README no longer matches the data. The measurement rules, including the limits a run must respect, were written down before the runs: [METHOD.md](METHOD.md). All results: [RESULTS.md](RESULTS.md).
+The speeds in sections 2 to 5 and 9 can be recomputed from the raw logs in the repository. A script generates the tables, and a check fails if one of those numbers, here or in the README, no longer matches the data. The logs behind sections 6 to 8 are there too, but no check covers those sections completely. The measurement rules, including the limits a run must respect, were written down before the runs: [METHOD.md](METHOD.md). All results: [RESULTS.md](RESULTS.md).
 
-To repeat one of the ratios on your own Pi 5, run [harness/repro.sh](../harness/repro.sh) in a clone of the repository. It builds both engines, takes turns between them and prints your ratio beside mine. On my own board, from a clean clone and with the build of the previous campaign (v2), it gave 0.910 (95 % interval 0.902 to 0.915) for 4-bit generation with the 1.7B model. That campaign's own ratio was 0.908. That run used engines that were already built, so the script's build step has been tested on a PC but not on a Pi. The log is in `data/raw/repro-pi-20261225/`.
+The speeds come from results campaign v3 (`results-v3a`, `results-v3b`, and for section 9 also `results-v3c-d2048`, `results-v3d-d2048`, `results-v3e-fa-d2048`, `results-v3f-fa-tg128` and `results-v3g-fa-pp512`). The fusion test and its profile in section 6 and the accuracy tests in section 7 were run on earlier builds. The stories in section 8 and the repeat below have runs of their own.
+
+To repeat one of the ratios on your own Pi 5, check out commit `2f47adc` in a clone of the repository and run [harness/repro.sh](../harness/repro.sh). That commit holds the engine measured here. The newest version has a changed engine with other speeds, so its prompt ratios won't match mine. The script builds both engines, takes turns between them and prints your ratio beside mine. On my own board, from a clean clone and with the build of the previous campaign (v2), it gave 0.910 (95 % interval 0.902 to 0.915) for 4-bit generation with the 1.7B model. That campaign's own ratio was 0.908. That run used engines that were already built, so the script's build step has been tested on a PC but not on a Pi. The log is in `data/raw/repro-pi-20261225/`.

@@ -1,7 +1,8 @@
 //! llama-perplexity's KL-divergence file format and statistics, ported from
 //! llama.cpp b13385 (`tools/perplexity/perplexity.cpp`) with the same
 //! floating-point steps, so pinfer and llama.cpp are scored on the same
-//! tokens by the same arithmetic.
+//! tokens by the same arithmetic. llama.cpp is MIT-licensed, Copyright (c)
+//! 2023-2026 The ggml authors; its licence is in `THIRD-PARTY-NOTICES.md`.
 //!
 //! File: `"_logits_"`, `u32 n_ctx`, `i32 n_vocab`, `i32 n_chunk`, the
 //! evaluation tokens `i32[n_chunk * n_ctx]`, then for every chunk one record

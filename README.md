@@ -1,16 +1,36 @@
 # pi-infer
 
-From-scratch transformer LLM inference in Rust for the Raspberry Pi 5 CPU (4× Cortex-A76, NEON + dotprod). It has a GGUF loader, BPE tokenizer, KV cache, sampling and its own NEON SDOT int8/int4 kernels.
+An engine that runs language models on the Raspberry Pi 5's processor (4× Cortex-A76), written from scratch in Rust. It has its own GGUF loader, tokenizer, KV cache, sampling and matrix code for 8-bit and 4-bit weights, using the processor's vector instructions (NEON, SDOT). AI sessions (Claude) wrote the code under my direction.
 
-It is benchmarked against llama.cpp on the same board, the same GGUF files and the same kernel. The benchmark covers:
+It is measured against llama.cpp on the same board, with the same model files and the same Linux kernel. The article [How close can a Raspberry Pi 5 get to its limits when it runs a language model?](docs/writeup-1.md) explains what I found. The benchmark covers:
 - prompt and generation speed
 - memory use
-- accuracy against HF transformers and llama.cpp (logits, KLD, perplexity)
-- a roofline built from measured memory-bandwidth and SDOT ceilings
+- accuracy against Hugging Face transformers and llama.cpp
+- how close each speed comes to the board's measured limits for memory and arithmetic (a roofline)
 
-**Status:** the engine runs Qwen3 GGUF files (Q8_0 and Q4_0) and is measured against llama.cpp at each milestone. The results campaign is complete. See [PLAN.md](PLAN.md) for the goal, method, schedule and risks.
+**Status:** the engine runs Qwen3 GGUF files in Q8_0 and Q4_0 form, and the results campaign is complete. [PLAN.md](PLAN.md) is the original plan with its goals and risks.
+
+## Build and run
+
+Rust installs the pinned toolchain by itself. This builds a static program for the Pi, on the Pi or on a PC:
+
+```sh
+cargo build --release --target aarch64-unknown-linux-musl -p pinfer-cli
+```
+
+The model files aren't in this repository. [models/make_models.sh](models/make_models.sh) downloads the original models and converts them on a Linux PC. Then, on the Pi:
+
+```sh
+./pinfer run qwen3-1.7b-q4_0.gguf --chat -p "Why is the sky blue?" -n 128
+```
+
+[harness/repro.sh](harness/repro.sh) repeats one of the ratios below on your own Pi 5. Use it at commit `2f47adc`, which holds the engine measured here.
 
 ## Results
+
+Prefill is reading the prompt, and decode is generating text. The tests are called `pp512` and `tg128`; the number is how many tokens are read or generated. Q8_0 and Q4_0 are 8-bit and 4-bit weights, and T is the number of threads. A ratio above one means that pinfer is ahead.
+
+### Speed
 
 Prefill of the 1.7B model, each engine at its best thread count, runs at 1.47× llama.cpp for Q8_0 and 0.90× for Q4_0. The Q8_0 ratio is 2.14× at four threads, but much of that is llama.cpp slowing down there; its best is at three threads. With one to three threads each, pinfer is ahead, at 1.09× to 1.15×.
 
@@ -20,11 +40,24 @@ With each engine at its best thread count, the other results are:
 - Decode in Q4_0: 0.96× for the 0.6B model and 0.90× for the 1.7B model.
 - Decode in Q8_0: 1.05× for the 0.6B model. It is 1.03× for the 1.7B model, just over the three percent that [METHOD.md](docs/METHOD.md) requires for a gain. An extra test repeated that with five runs and one llama.cpp build and gave 1.00×, so treat the two as level there. pinfer's best Q8_0 decode is at one thread; with two or more threads each, llama.cpp's median is higher.
 
-After a long prompt (`tg128@d2048`), the size of the lead depends on one llama.cpp setting, flash attention. With it off, which is llama.cpp's better setting there, pinfer decodes faster than llama.cpp: 1.20× in Q8_0 and 1.26× in Q4_0 for the 0.6B model, 1.03× and 1.07× for the 1.7B model (the extra test in [RESULTS.md](docs/RESULTS.md), on three threads). Against llama.cpp's default, which the table shows, it is 2.20× in Q8_0 and 2.64× in Q4_0 for the 0.6B model, 1.53× and 1.84× for the 1.7B model. Four threads were left out for both engines, which favours pinfer (the note above the table says why). Without a long prompt the default is llama.cpp's better setting: with flash attention off it runs at 0.46× to 0.70× its default speed in `pp512` and at 0.82× to 0.96× in `tg128`, measured with one build and two thread counts per test. So every other row compares with the default.
+### After a long prompt
+
+Here the engine first reads a long prompt (`tg128@d2048`, with the prompt's length in tokens after the d). The size of the lead depends on one llama.cpp setting, flash attention.
+
+- **With it off**, which is llama.cpp's better setting there, pinfer decodes faster than llama.cpp: 1.20× in Q8_0 and 1.26× in Q4_0 for the 0.6B model, 1.03× and 1.07× for the 1.7B model (the extra test in [RESULTS.md](docs/RESULTS.md), on three threads).
+- **Against llama.cpp's default**, which the table shows, it is 2.20× in Q8_0 and 2.64× in Q4_0 for the 0.6B model, 1.53× and 1.84× for the 1.7B model.
+
+Four threads were left out for both engines, which favours pinfer (the note above the table says why).
+
+Without a long prompt the default is llama.cpp's better setting: with flash attention off it runs at 0.46× to 0.70× its default speed in `pp512` and at 0.82× to 0.96× in `tg128`, measured with one build and two thread counts per test. So every other row compares with the default.
+
+### Memory and accuracy
 
 Without a long prompt, pinfer's peak memory is higher in all four models, at 1.06× to 1.09× llama.cpp's. After the long prompt it is between 0.75× and 1.02×.
 
-All speeds here belong to engine commit 891e21e. Since then the engine uses fused multiply-add, which changes the last digits of its output. The speed of that version hasn't been measured in a campaign yet. Its accuracy, including one failed check, is in [docs/fast-math.md](docs/fast-math.md).
+On the 1.7B model and the whole wikitext-2 test set, the perplexity of both formats stays within half a percent of llama.cpp's, by a rule fixed before the test ([METHOD.md](docs/METHOD.md)).
+
+All speeds here belong to engine commit 891e21e. Since then the engine uses fused multiply-add, which changes the last digits of its output. The speed of that version hasn't been measured in a campaign yet. It passes the same perplexity test, but failed one smaller check because of a single token: [docs/fast-math.md](docs/fast-math.md).
 
 The table is generated from raw data by `harness/report.py`, and the `claims` CI job recomputes the table and every ratio in this section.
 
@@ -53,4 +86,4 @@ Medians. The ratio is pinfer / the faster llama.cpp b13385 build (OpenMP `defaul
 
 ## Licence
 
-MIT. No model weights or datasets are stored in this repository. Scripts download them at pinned revisions under their own licences.
+MIT, see [LICENSE](LICENSE). Parts that follow llama.cpp are credited in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). No model weights or datasets are stored in this repository. Scripts download them at pinned revisions under their own licences.
