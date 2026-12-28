@@ -1,6 +1,6 @@
 # pi-infer
 
-From-scratch transformer LLM inference in Rust for the Raspberry Pi 5 CPU (4× Cortex-A76, NEON + dotprod). It has a GGUF loader, BPE tokenizer, KV cache, sampling and hand-written NEON SDOT int8/int4 kernels.
+From-scratch transformer LLM inference in Rust for the Raspberry Pi 5 CPU (4× Cortex-A76, NEON + dotprod). It has a GGUF loader, BPE tokenizer, KV cache, sampling and its own NEON SDOT int8/int4 kernels.
 
 It is benchmarked against llama.cpp on the same board, the same GGUF files and the same kernel. The benchmark covers:
 - prompt and generation speed
