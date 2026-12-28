@@ -16,7 +16,7 @@ set -euo pipefail
 export LC_ALL=C
 cd "${CHECK_DIR:-$HOME/pi-infer/m9v4}"
 MODELS=${MODELS_DIR:-$HOME/pi-infer/models}
-PROMPTS=${PROMPTS:-../ab-prefill/prompts.json}
+PROMPTS=${PROMPTS:-prompts.json}  # campaigns/prompts-v4p.json, copied by pi/v4-deploy.sh
 TEMP=${TEMP_FILE:-/sys/class/thermal/thermal_zone0/temp}
 NAMES=(qwen3-1.7b-q8_0 qwen3-1.7b-q4_0 qwen3-0.6b-q8_0 qwen3-0.6b-q4_0)
 LIMIT=30 WINDOW_S=300

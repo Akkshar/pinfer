@@ -51,6 +51,9 @@ fi
 [[ $(sed -n 1p "$REFS" 2>/dev/null) == "commit $(cat "$stage/COMMIT")" ]] ||
   { echo "$REFS doesn't hold the laptop's checksums of the staged commit; make them with pi/v4-check.sh refs" >&2; exit 1; }
 cp "$REFS" "$stage/v4-refs.txt"
+cp campaigns/prompts-v4p.json "$stage/prompts.json"
+[[ "prompts $(tr -d '\r' <"$stage/prompts.json" | sha256sum | cut -c1-64)" == "$(sed -n 2p "$REFS")" ]] ||
+  { echo "$REFS was made with other prompts than campaigns/prompts-v4p.json" >&2; exit 1; }
 # Copying disturbs whoever measures, so it takes the pi-lock. And bash reads a script as it runs: a chain
 # waiting for its start would go on in the middle of the new file, so there must be none.
 "${SSH[@]}" 'set -e; mkdir -p ~/pi-infer/m9v4; ~/pi-infer/bin/pi-lock acquire pi-infer "copying campaign v4p"

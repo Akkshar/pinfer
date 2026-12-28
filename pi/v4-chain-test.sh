@@ -146,6 +146,7 @@ cat "$T"/out/* 2>/dev/null || true
 R=$T/repo F=$T/fake
 mkdir -p "$R/pi" "$R/campaigns" "$F" "$T/pi-home/pi-infer/"{bin,m9v4}
 cp "$here"/v4-*.sh "$here/pinfer-bench.sh" "$R/pi/"
+echo '{"prompts": []}' >"$R/campaigns/prompts-v4p.json"
 for s in pilot-v4p $D1; do printf '# FROZEN\nname = "%s"\n' $s >"$R/campaigns/$s.toml"; done
 printf '# DRAFT\n' >"$R/campaigns/$D2.toml"
 echo target >"$R/.gitignore"
@@ -191,6 +192,8 @@ is "deploy wants the laptop's checksums" 1 "checksums of the staged commit" env 
 echo "commit 0000" >"$R/target/v4-refs.txt"
 is "deploy refuses another commit's checksums" 1 "checksums of the staged commit" env PUSH_ONLY=1 bash pi/v4-deploy.sh
 echo "commit $one" >"$R/target/v4-refs.txt"
+is "deploy refuses checksums of other prompts" 1 "made with other prompts" env PUSH_ONLY=1 bash pi/v4-deploy.sh
+echo "prompts $(sha256sum <"$R/campaigns/prompts-v4p.json" | cut -c1-64)" >>"$R/target/v4-refs.txt"
 is "deploy copies nothing while a chain waits" 1 "nothing was copied" env PUSH_ONLY=1 CHAIN_WAITS=1 bash pi/v4-deploy.sh
 is "and has freed the lock" 1 "" test -e "$T/pi-home/pi-lock"
 echo "project-b now test" >"$T/pi-home/pi-lock"
@@ -198,7 +201,7 @@ is "deploy copies nothing under another project's lock" 1 "nothing was copied" e
 is "and leaves that lock alone" 0 "project-b now test" cat "$T/pi-home/pi-lock"
 rm -f "$T/pi-home/pi-lock"
 is "deploy notices a damaged copy" 1 "differs from the staged file" env PUSH_ONLY=1 DAMAGE=1 bash pi/v4-deploy.sh
-is "deploy copies and compares, without building" 0 "copied and compared 10 files" env PUSH_ONLY=1 NO_CARGO=1 bash pi/v4-deploy.sh
+is "deploy copies and compares, without building" 0 "copied and compared 11 files" env PUSH_ONLY=1 NO_CARGO=1 bash pi/v4-deploy.sh
 is "the lock is free again" 1 "" test -e "$T/pi-home/pi-lock"
 echo "# x" >>"$R/pi/v4-check.sh"
 is "deploy refuses a changed tree" 1 "not clean" env STAGE_ONLY=1 bash pi/v4-deploy.sh

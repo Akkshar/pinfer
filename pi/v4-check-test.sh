@@ -7,7 +7,7 @@ T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT
 C=0123456789012345678901234567890123456789
 mkdir -p "$T/bin" "$T/m9v4" "$T/ab-prefill" "$T/models"
-echo '{"prompts": []}' >"$T/ab-prefill/prompts.json"
+echo '{"prompts": []}' >"$T/m9v4/prompts.json"
 echo 45000 >"$T/temp"
 printf '#!/bin/sh\necho "$*" >>"$FAKE/sudo.log"\n' >"$T/bin/sudo"
 printf '#!/bin/sh\n[ "$1" = -c ] || exit 9\necho "$2" >>"$FAKE/cpus"\nshift 2\nexec "$@"\n' >"$T/bin/taskset"
@@ -102,9 +102,9 @@ try "no output fails" 3 "no output" same SILENT=1
 sed -i "s/^commit .*/commit ${C/0/f}/" "$R"
 try "checksums of another commit fail" 3 "the checksums are for commit f" same
 sed -i "s/^commit .*/commit $C/" "$R"
-echo '{"prompts": [1]}' >"$T/ab-prefill/prompts.json"
+echo '{"prompts": [1]}' >"$T/m9v4/prompts.json"
 try "other prompts fail" 3 "other prompts" same
-echo '{"prompts": []}' >"$T/ab-prefill/prompts.json"
+echo '{"prompts": []}' >"$T/m9v4/prompts.json"
 grep -v qwen3-0.6b-q4_0 "$R" >"$T/r" && cp "$T/r" "$R"
 try "a model without checksums fails" 3 "no checksums for qwen3-0.6b-q4_0" same
 is "nothing is left behind" "$(find "$T/m9v4" -maxdepth 1 -name 'v4-check.*' | wc -l | tr -d ' ')" 0
