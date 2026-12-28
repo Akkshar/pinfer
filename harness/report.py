@@ -15,7 +15,7 @@ computed from `data/raw/`, with the one exception named below. Written:
 
 Optional keys of [report]: `version` (the campaign's name in the text, v1 if
 absent); `threads`, the planned thread counts of a test that was not planned at
-all four, and `not_planned`, why; `before`, the campaigns of an older pinfer
+all four, and `not_planned`, why; `sources`, hand-written files that must name the campaigns; `before`, the campaigns of an older pinfer
 build, whose speeds docs/RESULTS.md shows beside the new ones, without a ratio
 (METHOD.md §10).
 
@@ -38,6 +38,8 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).parent / "analysis"))
+import fa_test  # noqa: E402
+import llama_profile  # noqa: E402
 from baseline_table import (  # noqa: E402
     BOOTSTRAP,
     boot_ratio,
@@ -75,6 +77,13 @@ def head_weights(model: str) -> int:
     return 151_936 * (1024 if "0.6b" in model else 2048)
 
 
+def read_bytes(model: str, test: str) -> float:
+    """Bytes a generated token reads: the weights and, after a filled cache, the KV cache in f16 at the mean depth of
+    the 128 tokens (METHOD.md §11). Without a filled cache the KV part is about 2 % at most and is left out, as §9 says."""
+    depth = int(test.partition("@d")[2] or 0)
+    return STREAMED[model] + (28 * 2 * 8 * 128 * 2 * (depth + 64) if depth else 0)
+
+
 @dataclass
 class Ceilings:
     """One campaign's ceilings: medians over its session starts and ends."""
@@ -100,6 +109,9 @@ class Data:
     profs: list[tuple[str, dict]] = field(default_factory=list)
     loads: list[dict] = field(default_factory=list)
     before: Data | None = None  # an older build's campaigns
+    fa: dict | None = None  # extra test E, which no other table reads
+    fa_short: list[dict] = field(default_factory=list)  # extra tests F and G, likewise
+    llama_prof: dict = field(default_factory=dict)  # llama_profile.py's facts, for the write-up's section 9
 
 
 def read_prof_log(path: Path) -> list[tuple[str, dict]]:
@@ -137,9 +149,18 @@ def gather(root: Path = ROOT) -> Data:
             raise ValueError(f"[report].threads: {test} = {threads}")
         if set(threads) != set(THREADS) and not cfg.get("not_planned"):
             raise ValueError("[report].threads leaves cells out; not_planned must say why")
+    if v := cfg.get("version"):  # an old build's profile must not explain a new build's speeds
+        extras = "data/raw/m9-extras/" if v == "v1" else f"data/raw/m9{v}-extras/"
+        if bad := [p for p in cfg.get("prof_logs", []) + cfg.get("load_logs", []) if not p.startswith(extras)]:
+            raise ValueError(f"[report]: {bad[0]} is not from campaign {v} ({extras})")
     d = campaigns(root, cfg, cfg["campaigns"])
     if cfg.get("before"):
         d.before = campaigns(root, cfg, cfg["before"])
+    if cfg.get("fa_test"):
+        d.fa = fa_test.read(root, cfg["fa_test"])
+    if cfg.get("llama_profile"):
+        d.llama_prof = llama_profile.facts(root / cfg["llama_profile"])
+    d.fa_short = [fa_test.short_read(root, n, test) for test, n in cfg.get("fa_short", {}).items()]
     for p in cfg.get("prof_logs", []):
         d.profs += read_prof_log(root / p)
     for p in cfg.get("load_logs", []):
@@ -165,6 +186,20 @@ def campaigns(root: Path, cfg: dict, names: list[str]) -> Data:
         source |= dict.fromkeys(cs, name)
         drift += [f"{name} {d}" for d in ceiling_drift(ce)]
     return Data(cfg, manifests, runs, allcells, source, ceil, drift)
+
+
+def nc(d: Data) -> int:
+    """How many prompt tokens pinfer's GEMM serves with one read of the weights: the third number of its blocking."""
+    got = {int(b.split(",")[2]) for r in d.runs if r["engine"] == PINFER for x in r.get("results") or []
+           if (b := (x.get("raw") or {}).get("gemm_blocking"))}
+    if len(got) > 1:
+        raise ValueError(f"pinfer ran with different prompt blockings: {sorted(got)}")
+    return got.pop() if got else 64
+
+
+def deep(d: Data) -> bool:
+    """Is there a cell that starts from a filled KV cache?"""
+    return any("@d" in k[2] for k in d.cells)
 
 
 def planned(d: Data, test: str) -> tuple[int, ...]:
@@ -196,14 +231,14 @@ def ratio(d: Data, a: tuple[str, int], b: tuple[str, int], model: str, test: str
 
 
 def ceiling_pct(d: Data, engine: str, model: str, test: str, t: int) -> float | None:
-    """Decode: streamed weight bytes against membw read at T. Prefill: matrix ops against the SDOT peak at T.
+    """Decode: the bytes read against membw read at T. Prefill: matrix ops against the SDOT peak at T.
     Both ceilings are those of the cell's own campaign."""
     v = ts(d, engine, model, test, t)
     if not v:
         return None
     c = d.ceil[d.source[(engine, model, test, t)]]
     if test.startswith("tg"):
-        return 100 * med(v) * STREAMED[model] / 1e9 / c.membw[t] if t in c.membw else None
+        return 100 * med(v) * read_bytes(model, test) / 1e9 / c.membw[t] if t in c.membw else None
     return 100 * med(v) * 2 * layer_weights(model) / 1e9 / c.sdot[t] if t in c.sdot else None
 
 
@@ -222,6 +257,11 @@ def comparisons(d: Data):
                     c[t] = ratio(d, a, b, m, test)
             out[(m, test)] = c
     return out
+
+
+def attention_pct(rec: dict) -> float:
+    """Attention's share of a profiled run's time, in %."""
+    return 100 * sum(o["ticks"] for o in rec["ops"] if o["name"] == "attention") / rec["wall_ticks"]
 
 
 def ceilings_ok(records) -> bool:
@@ -270,6 +310,11 @@ def facts(d: Data) -> dict[str, float | str]:
             f[f"rss_mib/{k}"] = med(c["rss_kb"]) / 1024
         if (p := ceiling_pct(d, e, m, test, t)) is not None:
             f[f"ceiling_pct/{k}"] = p
+    if d.fa:
+        f |= fa_test.facts(d.fa)
+    for x in d.fa_short:
+        f |= fa_test.short_facts(x)
+    f |= d.llama_prof
     for (m, test), by in comparisons(d).items():
         for at, r in by.items():
             k = f"{m}/{test}/{'best' if at == 'best' else f'T{at}'}"
@@ -277,12 +322,52 @@ def facts(d: Data) -> dict[str, float | str]:
             if at == "best":
                 rss = [med(d.cells[(e, m, test, t)]["rss_kb"] or [math.nan]) for e, t in (r["a"], r["b"])]
                 f[f"rss_ratio/{k}"] = rss[0] / rss[1]
-    # The lowest and highest peak-memory ratio over all best-T comparisons.
-    if rss := [v for k, v in f.items() if k.startswith("rss_ratio/")]:
-        f |= {"rss_ratio/min": min(rss), "rss_ratio/max": max(rss)}
+                for who, (e, t) in (("pinfer", r["a"]), ("llama", r["b"])):  # llama: its faster build
+                    f[f"best_t/{who}/{m}/{test}"] = t
+                    if (p := ceiling_pct(d, e, m, test, t)) is not None:
+                        f[f"ceiling_pct/{who}/{m}/{test}/best"] = p
+        if all(t in by for t in (1, 2, 3)):  # "with one to three threads each"
+            low, *_, high = sorted((by[t] for t in (1, 2, 3)), key=lambda r: r["ratio"])
+            said = {by[t]["words"] for t in (1, 2, 3)}
+            f |= {f"ratio/{m}/{test}/T1-3/low": low["ratio"], f"ratio/{m}/{test}/T1-3/high": high["ratio"]}
+            f |= dict.fromkeys((f"words/{m}/{test}/T1-3/low", f"words/{m}/{test}/T1-3/high"), said.pop() if len(said) == 1 else "mixed")
+        if four := ts(d, PINFER, m, test, 4):  # what pinfer loses at T=4 against its best T, in %
+            f[f"lost_at_4/{m}/{test}"] = 100 * (1 - med(four) / med(ts(d, PINFER, m, test, by["best"]["a"][1])))
+    # The lowest and highest peak-memory ratio over the best-T comparisons. Apart for the long prompt: block D showed that
+    # the two engines' order is the other way round there, so one range over both would hide it.
+    for part, in_part in (("short", lambda k: "@d" not in k), ("long", lambda k: "@d" in k)):
+        if rss := [v for k, v in f.items() if k.startswith("rss_ratio/qwen") and in_part(k)]:
+            for end, v in (("min", min(rss)), ("max", max(rss))):
+                f[f"rss_ratio/{part}/{end}"] = v
+                f[f"rss_words/{part}/{end}"] = "equal" if abs(v - 1) < 0.005 else "more" if v > 1 else "less"
+    # How much longer one generated token takes after the 2048-token prompt than without it, in ms; llama: its faster build.
+    for m in MODELS:
+        for t in THREADS:
+            for who, engines in (("pinfer", [PINFER]), ("llama", LLAMA)):
+                cold, deep_ = (best(d, engines, m, x, [t]) for x in ("tg128", "tg128@d2048"))
+                if cold and deep_:
+                    f[f"extra_ms/{who}/{m}/T{t}"] = 1000 / med(ts(d, deep_[0], m, "tg128@d2048", t)) - 1000 / med(ts(d, cold[0], m, "tg128", t))
+    for who in ("pinfer", "llama"):  # over all four models, once every one has both tests
+        for t in THREADS:
+            if len(x := [f[k] for m in MODELS if (k := f"extra_ms/{who}/{m}/T{t}") in f]) == len(MODELS):
+                f |= {f"extra_ms/{who}/all/T{t}/min": min(x), f"extra_ms/{who}/all/T{t}/max": max(x)}
     for c, x in d.ceil.items():
         f |= {f"membw_read/{c}/T{t}": v for t, v in x.membw.items()} | {f"sdot/{c}/T{t}": v for t, v in x.sdot.items()}
+    # The 1.7B block's ceilings under a name that does not change with the campaign.
+    if (c := d.source.get((PINFER, MODELS[3], "tg128", 1))) in d.ceil:
+        x = d.ceil[c]
+        f |= {f"membw_read/1.7b/T{t}": v for t, v in x.membw.items()} | {f"sdot/1.7b/T{t}": v for t, v in x.sdot.items()}
+        kv = read_bytes(MODELS[3], "tg128@d2048") - read_bytes(MODELS[3], "tg128")  # the same for every model
+        f |= {f"kv_read_ms/T{t}": kv / v / 1e6 for t, v in x.membw.items()}  # ms per token at the write-up's memory speed
+    # Attention's share of the time at pinfer's best T, in %; per model size, the mean of the two formats.
+    for test in TESTS:
+        for size in ("0.6b", "1.7b"):
+            got = [attention_pct(rec) for m, rec in d.profs
+                   if size in m and (test, rec["n_threads"]) == (rec["test"], f.get(f"best_t/pinfer/{m}/{test}"))]
+            if got:
+                f[f"attention_pct/{size}/{test}"] = sum(got) / len(got)
     v = validity(d)
+    f |= {"gemm_nc": nc(d)}
     f |= {"attempts": v["attempts"], "invalid_pct": 100 * v["invalid"], "max_temp_c": v["max_temp"]}
     return f
 
@@ -308,6 +393,15 @@ def n_range(d: Data) -> str:
     return f"{min(n)}" if len(n) == 1 else f"{min(n)}–{max(n)}"
 
 
+def engine(d: Data) -> str:
+    """The commit of pinfer that was measured, only if the frozen spec of every campaign names it."""
+    if not (c := d.cfg.get("engine")):
+        return ""
+    if wrong := [m["campaign"] for m in d.manifests if c not in m.get("spec_text", "")]:
+        raise SystemExit(f"claims.toml names engine commit {c}, but the specs of {', '.join(wrong)} do not")
+    return f" of pinfer's engine commit {c}"
+
+
 def banner(d: Data) -> str:
     v = validity(d)
     names = ", ".join(f"`{m['campaign']}` ({'complete' if m.get('complete') else 'not complete'})" for m in d.manifests)
@@ -318,7 +412,7 @@ def banner(d: Data) -> str:
         gone = f" Still to be measured: {'; '.join(todo)}.{gone}"
     if v["complete"]:
         return (
-            f"Results campaign {d.cfg.get('version', 'v1')}: {names}, N = {n_range(d)} valid runs per cell, "
+            f"Results campaign {d.cfg.get('version', 'v1')}{engine(d)}: {names}, N = {n_range(d)} valid runs per cell, "
             f"at most {v['invalid']:.1%} of a block's attempts invalid.{gone}"
         )
     return (
@@ -347,6 +441,8 @@ def readme_table(d: Data) -> str:
         "",
         "Medians. The ratio is pinfer / the faster llama.cpp b13385 build (OpenMP `default` or `pthread`). The ceiling is "
         "measured memory read bandwidth for tg and the measured SDOT peak for pp, at the same thread count. "
+        + ("tg128@d2048 generates after a 2048-token prompt; its share counts the KV cache that it reads as well. " if deep(d) else "") +
+        (fa_test.note(d.fa, MODELS, name) + fa_test.short_note(d.fa_short, MODELS, name) if d.fa else "") +
         "Every cell: [docs/RESULTS.md](docs/RESULTS.md). Method: [docs/METHOD.md](docs/METHOD.md).",
         "", END,
     ]
@@ -415,7 +511,7 @@ def results_md(d: Data) -> str:
     if d.before:
         names = ", ".join(f"`{m['campaign']}`" for m in d.before.manifests)
         L += ["## Before the last pinfer change", "", f"Median tok/s, {names} (an older pinfer build) → this campaign. The two ran on "
-              "different days, so no ratio is taken between them (METHOD.md §10). llama.cpp's binaries did not change: the "
+              "different days, so no ratio is taken between them (METHOD.md §10 and §11). llama.cpp's binaries did not change: the "
               "difference in its columns is a difference between the days.", "",
               "| Model | Test | T | pinfer | llama.cpp (OpenMP) | llama.cpp (pthread) |", "|" + "---|" * 6]
         for m in MODELS:
@@ -426,6 +522,10 @@ def results_md(d: Data) -> str:
                         L.append(f"| {' '.join(name(m))} | {test} | {t} | "
                                  + " | ".join(f"{med(a):.2f} → {med(b):.2f}" if a and b else "–" for a, b in cols) + " |")
         L.append("")
+    if d.fa:
+        L += fa_test.section(d.fa, MODELS, name)
+    for x in d.fa_short:
+        L += fa_test.short_section(x, MODELS, name)
     if d.loads:
         L += ["## Load time", "", "Process start to the end of a one-token prompt, T=4, no warm-up; median ms (n). Cold: the file's "
               "pages were dropped from the page cache first.", "", "| model | cache | pinfer | llama.cpp (OpenMP) |", "|---|---|---|---|"]
@@ -442,16 +542,17 @@ def results_md(d: Data) -> str:
 
 
 def points(d: Data) -> list[dict]:
-    """Roofline points at each engine's best T. x = matrix ops per weight byte read, y = GOP/s."""
-    out = []
+    """Roofline points at each engine's best T. x = matrix ops per byte read, y = GOP/s."""
+    out, block = [], nc(d)
     for (m, test), by in comparisons(d).items():
         for e, t in (by["best"]["a"], by["best"]["b"]):
             per_byte = 2 * 32 / (34 if m.endswith("q8_0") else 18)
             pp = test.startswith("pp")
-            # Decode reads every weight once per token. Prefill's GEMM (NC = 64 tokens) reads them
-            # about once per 64 tokens in pinfer; llama.cpp's number is not known and is drawn at the same x.
+            # Decode reads every weight once per token, and a filled KV cache. Prefill's GEMM reads the weights
+            # about once per NC tokens in pinfer; llama.cpp's number is not known and is drawn at the same x.
             w = layer_weights(m) + (0 if pp else head_weights(m))
-            out.append({"x": per_byte * (64 if pp else 1), "y": med(ts(d, e, m, test, t)) * 2 * w / 1e9,
+            reuse = block if pp else STREAMED[m] / read_bytes(m, test)
+            out.append({"x": per_byte * reuse, "y": med(ts(d, e, m, test, t)) * 2 * w / 1e9,
                         "engine": e, "t": t, "label": f"{' '.join(name(m))} {test}", "guess": pp and e != PINFER})
     return out
 
@@ -471,7 +572,7 @@ def svg(d: Data) -> str:
                  f'<text x="{x0 - 6}" y="{Y(v) + 4:.1f}" text-anchor="end">{v}</text>'
                  f'<line y1="{y0}" y2="{y1}" x1="{X(v):.1f}" x2="{X(v):.1f}" stroke="#ddd"/>'
                  f'<text x="{X(v):.1f}" y="{y1 + 16}" text-anchor="{"end" if v == 1000 else "middle"}">{v}</text>')
-    S.append(f'<text x="{(x0 + x1) / 2}" y="{y1 + 34}" text-anchor="middle">matrix operations per weight byte read</text>'
+    S.append(f'<text x="{(x0 + x1) / 2}" y="{y1 + 34}" text-anchor="middle">matrix operations per byte read</text>'
              f'<text transform="translate(20 {(y0 + y1) / 2}) rotate(-90)" text-anchor="middle">GOP/s</text>')
     for t, colour in ((1, "#999"), (4, "#333")):
         if t not in ceil.sdot:
@@ -518,11 +619,12 @@ def roofline_md(d: Data) -> str:
          "Solid lines: the measured DRAM read bandwidth and SDOT peak at T=1 (grey) and T=4 (black); dashed lines: read bandwidth "
          "from the caches, where the campaign measured it. Points: each engine at its best T.", "",
          "- **Decode** (tg) reads every weight once per token, so its ceiling is read bandwidth: tok/s × weight bytes per token "
-         "(the file less the embedding table) / `membw` read at the same T.",
+         "(the file less the embedding table) / `membw` read at the same T."
+         + (" After a 2048-token prompt it also reads the KV cache, about 242 MB per token; those bytes are counted too." if deep(d) else ""),
          "- **Prefill** (pp) reuses the weights across tokens, so its ceiling is compute: tok/s × 2 operations per layer weight / "
          "`peakops` SDOT at the same T. Attention and everything else that is not a weight matrix is not counted as work, "
          "so 100 % is out of reach.",
-         "- Prefill's x position is derived from pinfer's blocking (a weight is read about once per 64 tokens), not measured.", "",
+         f"- Prefill's x position is derived from pinfer's blocking (a weight is read about once per {nc(d)} tokens), not measured.", "",
          "## Ceilings", "", "| Campaign | T | read, GB/s | SDOT, GOP/s |", "|---|---|---|---|"]
     L += [f"| {n} | {t} | {c.membw[t]:.2f} | {c.sdot[t]:.1f} |" for n, c in d.ceil.items() for t in THREADS if t in c.membw and t in c.sdot]
     L += ["", "Medians of each campaign's session start and end measurements. The figure's lines are the first campaign's.", "", "## Share of the ceiling", "",
@@ -537,7 +639,7 @@ def roofline_md(d: Data) -> str:
         L += ["", "## Where pinfer's time goes", "",
               "Per-op timers of the `prof` build (source: " + ", ".join(f"`{p}`" for p in d.cfg["prof_logs"]) + "). A pp table "
               "is per call, that is per prompt, and counts each weight's bytes once although the GEMM reads them again for every "
-              "64 tokens, so its GB/s are too low by that factor.", "",
+              f"{nc(d)} tokens, so its GB/s are too low by that factor.", "",
               "\"% peak\" is the share of the SDOT peak and \"bound\" the nearer of the two ceilings. Both are given for the matrix "
               "products only. Attention and the small steps are f32 and f16 work, so SDOT is not their limit. Their data is mostly "
               "in the caches, so \"% membw\", a share of DRAM bandwidth, can pass 100 there and does not mean they wait for DRAM.", ""]

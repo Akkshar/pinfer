@@ -21,16 +21,16 @@ FIGURES = [f"docs/fig-{x}.svg" for x in ("roofline", "threads", "time", "perplex
 def repo(tmp_path):
     """A copy of what the check reads, so a test can break it."""
     cfg = (report.ROOT / "claims.toml").read_text(encoding="utf-8")
-    paths = ["claims.toml", "README.md", "docs/RESULTS.md", "docs/ROOFLINE.md", "docs/roofline.svg", "docs/repro-cells.json", *FIGURES]
+    paths = ["claims.toml", "README.md", "docs/RESULTS.md", "docs/ROOFLINE.md", "docs/roofline.svg", "docs/repro-cells.json", "docs/writeup-1.md", *FIGURES]
     paths += re.findall(r'"(data/(?:raw|derived)/[^"]+)"', cfg)
     rep = report.tomllib.loads(cfg)["report"]
-    for name in rep["campaigns"] + rep.get("before", []):
+    for name in rep["campaigns"] + rep.get("before", []) + [rep["fa_test"]] * ("fa_test" in rep) + list(rep.get("fa_short", {}).values()):
         raw = report.ROOT / "data" / "raw" / name
         paths += [f"data/raw/{name}/{p}" for p in ("manifest.json", "runs.jsonl")]
         paths += [p.relative_to(report.ROOT).as_posix() for p in (raw / "ceilings").glob("*.jsonl")]
     for p in paths:
         (tmp_path / p).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy(report.ROOT / p, tmp_path / p)
+        (shutil.copytree if (report.ROOT / p).is_dir() else shutil.copy)(report.ROOT / p, tmp_path / p)
     return tmp_path
 
 
@@ -38,6 +38,24 @@ def edit(path: Path, a: str, b: str, count: int = 1) -> None:
     text = path.read_text(encoding="utf-8")
     assert a in text, a
     path.write_text(text.replace(a, b, count), encoding="utf-8", newline="\n")
+
+
+def cfg_of(repo) -> dict:
+    return report.tomllib.loads((repo / "claims.toml").read_text(encoding="utf-8"))
+
+
+def claim(repo, cid: str) -> dict:
+    return next(c for c in cfg_of(repo)["claim"] if c["id"] == cid)
+
+
+def edit_claim(repo, cid: str, a: str, b: str) -> None:
+    """edit(), inside one claim of claims.toml."""
+    p = repo / "claims.toml"
+    block = p.read_text(encoding="utf-8").split("[[claim]]")
+    i = next(i for i, x in enumerate(block) if f'id = "{cid}"\n' in x)
+    assert a in block[i], a
+    block[i] = block[i].replace(a, b, 1)
+    p.write_text("[[claim]]".join(block), encoding="utf-8", newline="\n")
 
 
 def test_the_committed_files_hold(repo):
@@ -90,6 +108,173 @@ def test_an_unclaimed_number_and_unearned_words_fail(repo):
     edit(repo / "claims.toml", 'words = "pinfer slower"', 'words = "pinfer faster"')
     errors = claims.check(repo)
     assert any("'3.5×' is not covered" in e for e in errors) and any("does not allow the words" in e for e in errors)
+
+
+def test_a_changed_number_in_the_post_fails(repo):
+    share = claim(repo, "post-q4-decode-share")["value"]
+    edit(repo / "docs" / "writeup-1.md", f"pinfer reaches {share} %", f"pinfer reaches {share + 1} %")
+    assert any("post-q4-decode-share" in e and "text not found" in e for e in claims.check(repo))
+
+
+@pytest.mark.parametrize("cid, tol", [("post-q4-decode-share", "5"), ("q8-prefill-best", "0.04")])
+def test_a_tolerance_wider_than_the_printed_digit_fails(repo, cid, tol):
+    edit_claim(repo, cid, f"tol = {claim(repo, cid)['tol']}\n", f"tol = {tol}\n")
+    assert any("half the last printed digit" in e for e in claims.check(repo))
+
+
+def test_printed_keeps_the_digits_of_the_tolerance():
+    assert [claims.printed(*x) for x in ((0.9, 0.005), (0.908, 0.0005), (19.6, 0.5), (4, 0.5))] == ["0.90", "0.908", "20", "4"]
+
+
+def switch(repo, speed=lambda run, test: 1.0, rss=1.0, logs=True, source=True) -> str:
+    """The reported runs again as the next version's campaigns, with a pinfer `speed` times as fast, and claims.toml pointed at them."""
+    raw, rep = repo / "data" / "raw", cfg_of(repo)["report"]
+    now, names = rep["version"], rep["campaigns"]
+    new = f"v{int(now[1:]) + 1}"
+
+    def renamed(text: str) -> str:
+        for n in names:
+            text = text.replace(n, n.replace(f"-{now}", f"-{new}"))
+        return text
+
+    for n in names:
+        to = raw / renamed(n)
+        shutil.copytree(raw / n, to)
+        man = to / "manifest.json"
+        man.write_text(renamed(man.read_text(encoding="utf-8")), encoding="utf-8")
+        p = to / "runs.jsonl"
+        runs = [json.loads(x) for x in p.read_text(encoding="utf-8").splitlines()]
+        for r in (r for r in runs if r["engine"] == "pinfer"):
+            r["measure"]["maxrss_kb"] *= rss
+            for x in r["results"]:
+                x["avg_ts"] *= speed(r, x["test"])
+        p.write_text("".join(json.dumps(r) + "\n" for r in runs), encoding="utf-8")
+    toml = repo / "claims.toml"
+    s = toml.read_text(encoding="utf-8")
+    if logs:
+        shutil.copytree(raw / f"m9{now}-extras", raw / f"m9{new}-extras")
+        s = s.replace(f"data/raw/m9{now}-extras/", f"data/raw/m9{new}-extras/")
+    s = re.sub(r"(?m)^before = .*$", lambda _: f"before = {json.dumps(names)}", s)
+    s = re.sub(r"(?m)^campaigns = .*$", lambda m: renamed(m[0]), s)
+    toml.write_text(s.replace(f'version = "{now}"', f'version = "{new}"'), encoding="utf-8", newline="\n")
+    if source:
+        post = repo / "docs" / "writeup-1.md"
+        edit(post, f"results campaign {now} ", f"results campaign {new} ")
+        post.write_text(renamed(post.read_text(encoding="utf-8")), encoding="utf-8", newline="\n")
+    return new
+
+
+def updated(repo) -> tuple[list[str], list[str]]:
+    """(what --update asks a person to rewrite, what the check still says) once report.py has run."""
+    assert report.main(["--root", str(repo)]) == 0
+    rewrite = [x for x in claims.update(repo) if x.startswith("REWRITE")]
+    return rewrite, claims.check(repo)
+
+
+def test_update_moves_every_number_to_the_new_data(repo):
+    old = claim(repo, "post-intro-q4-prefill")["value"]
+    new = switch(repo, lambda r, test: 1.03 if test == "pp512" else 1.11 if r["model"] == "qwen3-1.7b-q4_0" else 1)
+    rewrite, left = updated(repo)
+    assert f"results-{new}a" in (repo / "docs" / "RESULTS.md").read_text(encoding="utf-8")
+    # Every number is right now. What is left are the sentences whose wording the new data no longer allows.
+    words = [x for x in left if "does not allow the words" in x]
+    assert words and len(words) == len(rewrite)
+    assert all("no longer true" in x for x in left if x not in words)
+    f = report.facts(report.gather(repo))
+    post = (repo / "docs" / "writeup-1.md").read_text(encoding="utf-8")
+    assert f"only at {f['ratio/qwen3-1.7b-q4_0/pp512/best']:.2f} times in 4-bit" in post and f"only at {old:.2f} times" not in post
+    assert any(x.startswith("REWRITE claim post-intro-q4-decode") and "'pinfer slower' is now" in x for x in rewrite)
+    assert claims.update(repo) == rewrite  # it says so again until a person has rewritten them
+
+
+def test_update_asks_for_the_memory_sentences_when_pinfer_needs_less(repo):
+    switch(repo, rss=0.89)
+    rewrite, left = updated(repo)
+    asked = {x.split()[2].rstrip(':') for x in rewrite}
+    # After a long prompt only the upper end said "more"; the lower end already said "less".
+    assert asked == {f"{p}memory-{e}" for p in ("", "post-") for e in ("min", "max", "long-max")}
+    assert sum("does not allow the words" in x for x in left) == len(asked)
+
+
+def test_a_slower_thread_count_inside_a_range_is_seen(repo):
+    # "With one to three threads each, pinfer is ahead": two threads have no number of their own in the text.
+    switch(repo, lambda r, test: 0.9 if (r["model"], test, r["threads"]) == ("qwen3-1.7b-q8_0", "pp512", 2) else 1)
+    rewrite, left = updated(repo)
+    assert {x.split()[2].rstrip(':') for x in rewrite} >= {"q8-prefill-t1", "q8-prefill-t3"}
+    assert any("does not allow the words" in x for x in left)
+
+
+def test_a_sentence_without_a_number_is_checked(repo):
+    # "fastest on two threads in both engines" has no number, so no claim either.
+    switch(repo, lambda r, test: 1.2 if (r["model"], test, r["threads"]) == ("qwen3-1.7b-q4_0", "tg128", 3) else 1)
+    _, left = updated(repo)
+    assert any("no longer true" in x and "Q4_0" in x for x in left)
+
+
+def test_the_write_up_names_the_campaigns_it_reports(repo):
+    names = cfg_of(repo)["report"]["campaigns"]
+    switch(repo, source=False)
+    _, left = updated(repo)
+    assert len(left) == 1 + 2 * len(names) and all("docs/writeup-1.md" in x for x in left)  # the version, the new names missing, the old ones there
+
+
+def test_an_older_builds_profile_is_refused(repo):
+    new = switch(repo, logs=False)
+    with pytest.raises(ValueError, match=f"not from campaign {new}"):
+        report.gather(repo)
+
+
+def test_a_value_with_more_digits_than_its_text_fails(repo):
+    # The fact with two decimals is within `tol` and rounds to the number in the text; the two must still be the same number.
+    c = claim(repo, "post-q4-decode-share")
+    fact = f"{report.facts(report.gather(repo))[c['fact']]:.2f}"
+    assert float(fact) != c["value"]
+    edit_claim(repo, c["id"], f"value = {c['value']}\n", f"value = {fact}\n")
+    assert any("more digits than its text" in e for e in claims.check(repo))
+
+
+def outdated_share(repo) -> int:
+    """The right number, after the claim (not the write-up) has been set to one less."""
+    n = claim(repo, "post-q4-decode-share")["value"]
+    edit_claim(repo, "post-q4-decode-share", f"value = {n}\n", f"value = {n - 1}\n")
+    edit_claim(repo, "post-q4-decode-share", f"pinfer reaches {n} %", f"pinfer reaches {n - 1} %")
+    return n
+
+
+def test_update_leaves_a_text_it_does_not_find(repo):
+    n = outdated_share(repo)
+    edit(repo / "docs" / "writeup-1.md", f"pinfer reaches {n} %", f"pinfer gets to {n} %")
+    assert any("can't be replaced safely" in x for x in claims.update(repo))
+
+
+def test_update_leaves_a_text_that_stands_twice(repo):
+    post = repo / "docs" / "writeup-1.md"
+    n = outdated_share(repo)
+    text = claim(repo, "post-q4-decode-share")["text"]
+    edit(post, text.replace(str(n - 1), str(n)), f"{text}, yes, {text}")
+    before = post.read_text(encoding="utf-8")
+    assert any("can't be replaced safely" in x for x in claims.update(repo))
+    assert post.read_text(encoding="utf-8") == before
+
+
+def test_update_keeps_overlapping_texts_right(repo):
+    # One sentence, two claims: the second one's text also holds the first one's number.
+    first, mine = claim(repo, "post-q4-decode-share"), claim(repo, "post-q4-decode-share-llama")
+    was = str(first["value"])
+    whole = f"{first['text']}, and {mine['text']}"
+    edit_claim(repo, mine["id"], f'text = "{mine["text"]}"\n', f'text = "{whole}"\n')
+    assert claims.check(repo) == []
+    switch(repo, lambda r, test: 1.03)
+    _, left = updated(repo)
+    assert not [x for x in left if "does not allow the words" not in x and "no longer true" not in x]
+    texts = [c["text"] for c in cfg_of(repo)["claim"]]
+    now = f"{report.facts(report.gather(repo))['ceiling_pct/pinfer/qwen3-1.7b-q4_0/tg128/best']:.0f}"
+    assert now != was and whole not in texts and whole.replace(was, now) in texts
+
+
+def test_a_number_is_found_only_where_it_stands_alone():
+    n = claims.number("4")
+    assert [m.span() for m in n.finditer("| Q4_0 | 4 | T4 4.5 0.4")] == [(9, 10)]
 
 
 # ---- report.py on made-up campaigns ----
@@ -202,6 +387,42 @@ def test_too_many_invalid_attempts_or_a_pilot_is_not_a_result(tmp_path):
     config(tmp_path, "p")
     with pytest.raises(ValueError, match="never reported"):
         report.gather(tmp_path)
+
+
+def test_the_kv_cache_counts_at_depth_only(tmp_path):
+    campaign(tmp_path, "a", full({"tg128": 3.0, "tg128@d2048": 3.0}))
+    config(tmp_path, "a")
+    d = report.gather(tmp_path)
+    for m in report.MODELS:
+        shallow, at_depth = (report.ceiling_pct(d, "pinfer", m, t, 1) for t in ("tg128", "tg128@d2048"))
+        assert at_depth - shallow == pytest.approx(100 * 3.0 * 0.2422 / 13.0, rel=0.001)  # 242.2 MB per token
+        assert shallow == pytest.approx(100 * 3.0 * report.STREAMED[m] / 1e9 / 13.0)
+    # The figure's points and the table say the same: share of the ceiling = y / (x * bandwidth), up to the
+    # tokenizer bytes in STREAMED.
+    for p in report.points(d):
+        m = p["label"].split()[0].lower() + "-" + p["label"].split()[1].lower()
+        assert 100 * p["y"] / p["x"] / 13.0 == pytest.approx(report.ceiling_pct(d, p["engine"], m, p["label"].split()[2], p["t"]), rel=0.04)
+    assert "KV cache" in report.roofline_md(d) and "KV cache" in report.readme_table(d)
+
+
+def test_the_prompt_block_comes_from_the_runs(tmp_path):
+    campaign(tmp_path, "a", full({"pp512": 20.0}))
+    config(tmp_path, "a")
+    p = tmp_path / "data" / "raw" / "a" / "runs.jsonl"
+
+    def blocking(*by_run):
+        rows = [json.loads(x) for x in p.read_text().splitlines()]
+        for i, r in enumerate(r for r in rows if r["engine"] == "pinfer"):
+            r["results"][0]["raw"] = {"gemm_blocking": by_run[i % len(by_run)]}
+        p.write_text("".join(json.dumps(r) + "\n" for r in rows))
+        return report.gather(tmp_path)
+
+    d = blocking("1,2,128,96")
+    assert report.nc(d) == 128
+    assert {round(p["x"], 6) for p in report.points(d) if "Q8_0" in p["label"]} == {round(64 / 34 * 128, 6)}
+    assert "once per 128 tokens" in report.roofline_md(d) and "KV cache" not in report.roofline_md(d)
+    with pytest.raises(ValueError, match="different prompt blockings"):
+        report.nc(blocking("1,2,128,96", "1,2,64,64"))
 
 
 def test_blocks_keep_their_own_ceilings_and_invalid_share(tmp_path):

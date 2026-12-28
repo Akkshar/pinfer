@@ -1,6 +1,6 @@
 # Faster 4-bit prompts: why pinfer is behind, and a plan (2026-12-24)
 
-Written as a plan before any code; what was built since is in the last section. Measured inputs: `data/derived/m7-window1/window1.md` (kernel sweep, older build) and the per-operation profile in [ROOFLINE.md](ROOFLINE.md) (the build of results campaign v2). Projections are arithmetic, not results. None of this goes into M9.
+Written as a plan before any code; what was built since is in the last section. Measured inputs: `data/derived/m7-window1/window1.md` (kernel sweep, older build) and the per-operation profile in [ROOFLINE.md](ROOFLINE.md) (the build of results campaign v2). Projections are arithmetic, not results. The plan was not to put any of this into M9. It was then built and measured in time, and is part of results campaign v3's build ([METHOD.md](METHOD.md), section 11).
 
 ## Finding
 
@@ -99,4 +99,4 @@ All 54 runs count; the hottest reached 73.3 °C. pp512 at T = 4, as a ratio to c
 - **The larger blocks were not covered by the first series' output check.** The script's comment said they were, but `dump` has no blocking option, so only the old default had been compared. They became the default in a build of their own (2284d13), whose tests pass on the board and whose dumps are byte-identical to the campaign's build for all four models at T = 1 and 4 (8 of 8, `q4-ab-20261225T0301Z.log`). `q4_ab.py` now asks for a binary's own dumps before it says KEEP.
 - **Verdict:** both pass the 2 % rule with identical output. The branch's default is now `1,2,128,128`.
 - **Against the forecast:** the gain is about 0.3 s of the 6.3 s prompt, where the table above hoped for 0.8 s. For Q4_0 the kernel reaches 50 to 53 % of the SDOT peak at T = 4, not 58 %. The conversion is gone from the loop, so the rest of the gap has another cause, which isn't known yet.
-- **Not a published speed.** These are six rounds of one cell. README and RESULTS keep campaign v2's numbers until a new campaign measures this build.
+- **Not a published speed.** These are six rounds of one cell. A campaign of this build has run since (v3, 2026-12-26): its numbers are in README and RESULTS.

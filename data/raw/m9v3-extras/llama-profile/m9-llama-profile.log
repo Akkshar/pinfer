@@ -1,0 +1,245 @@
+pi-lock: acquired: pi-infer 2026-12-27T13:17:20+00:00 M9 llama.cpp profile
+on: governor=performance, fan=max, active trips lowered (saved to /run/pinfer-benchmode.state)
+policy0 cpus=[0 1 2 3] governor=performance cur_khz=2400000
+thermal policy=step_wise temp_mC=55650 active_trips=[1:20000 2:20500 3:21000 4:21500]
+fan cur_state=4/4 rpm=2377
+benchmode: ON (saved state in /run/pinfer-benchmode.state)
+6.12.105-lab+
+2026-12-27T13:17:20+00:00
+5f4082c09e6a37b9df9e808e791d8296ffebbf1d64701a08567dd519b62a05d0  /home/akksh/pi-infer/llama.cpp/build-pthread/bin/llama-bench
+cfb2184876b4ed102e5d0ffee963a29f3db0ed26cf4eb81d25e5538fd0f9160a  ./gen-profile.py
+== qwen3-0.6b-q8_0-d0, 54550 mC, 55 s
+llama-bench: benchmark 1/1: starting
+llama-bench: benchmark 1/1: warmup generation run
+llama-bench: benchmark 1/1: generation run 1/1
+10840 samples of 3 threads in 7.4 s, 0 lost
+ 90.77 %  ggml_gemv_q8_0_4x4_q8_0
+  3.17 %  ggml_barrier
+  1.57 %  ggml_vec_dot_f16_f32
+  1.51 %  ggml_compute_forward_flash_attn_ext_f16_one_chunk(ggml_compute_params const*, ggml_tensor*, int, int, long, lo
+  0.38 %  ggml_vec_dot_f32
+  0.32 %  ggml::cpu::repack::tensor_traits<block_q8_0, 4l, 4l, (ggml_type)8>::compute_forward(ggml_compute_params*, ggml
+  0.32 %  ggml_graph_compute_secondary_thread
+  0.25 %  ggml_graph_compute_thread.isra.0
+  0.21 %  ggml_threadpool_chunk_add
+  0.18 %  quantize_row_q8_0
+  0.17 %  void ggml_compute_forward_rope_flt<float>(ggml_compute_params const*, ggml_tensor*, bool)
+  0.16 %  __xpg_strerror_r@@GLIBC_2.17
+  0.15 %  timer_settime@GLIBC_2.17
+  0.12 %  expf@@GLIBC_2.27
+rc=0 peak=63900 mC throttled=0x0
+== qwen3-0.6b-q8_0-d2048, 54550 mC, 80 s
+llama-bench: benchmark 1/1: starting
+llama-bench: benchmark 1/1: warmup generation run
+llama-bench: benchmark 1/1: depth run 1/1
+llama-bench: benchmark 1/1: generation run 1/1
+40273 samples of 3 threads in 27.0 s, 0 lost
+ 31.99 %  ggml_compute_forward_flash_attn_ext_f16_one_chunk(ggml_compute_params const*, ggml_tensor*, int, int, long, lo
+ 28.60 %  ggml_vec_dot_f16_f32
+ 24.97 %  ggml_gemv_q8_0_4x4_q8_0
+  8.68 %  ggml_barrier
+  3.60 %  ggml_vec_dot_f32
+  1.11 %  expf@@GLIBC_2.27
+  0.17 %  _init
+  0.13 %  ggml_graph_compute_secondary_thread
+  0.12 %  ggml::cpu::repack::tensor_traits<block_q8_0, 4l, 4l, (ggml_type)8>::compute_forward(ggml_compute_params*, ggml
+  0.11 %  __xpg_strerror_r@@GLIBC_2.17
+  0.06 %  ggml_compute_forward_rms_norm_mul_fused
+  0.06 %  ggml_threadpool_chunk_add
+  0.05 %  ggml_graph_compute_thread.isra.0
+  0.05 %  quantize_row_q8_0
+rc=0 peak=69950 mC throttled=0x0
+== qwen3-0.6b-q4_0-d0, 54550 mC, 174 s
+llama-bench: benchmark 1/1: starting
+llama-bench: benchmark 1/1: warmup generation run
+llama-bench: benchmark 1/1: generation run 1/1
+6009 samples of 3 threads in 4.1 s, 0 lost
+ 83.54 %  ggml_gemv_q4_0_4x4_q8_0
+  5.36 %  ggml_barrier
+  2.91 %  ggml_vec_dot_f16_f32
+  2.76 %  ggml_compute_forward_flash_attn_ext_f16_one_chunk(ggml_compute_params const*, ggml_tensor*, int, int, long, lo
+  0.80 %  ggml_vec_dot_f32
+  0.53 %  ggml_graph_compute_secondary_thread
+  0.47 %  ggml::cpu::repack::tensor_traits<block_q4_0, 4l, 4l, (ggml_type)8>::compute_forward(ggml_compute_params*, ggml
+  0.35 %  quantize_row_q8_0
+  0.33 %  ggml_graph_compute_thread.isra.0
+  0.32 %  ggml_vec_swiglu_f32
+  0.32 %  ggml_compute_forward_rms_norm_mul_fused
+  0.27 %  expf@@GLIBC_2.27
+  0.27 %  timer_settime@GLIBC_2.17
+  0.25 %  void ggml_compute_forward_rope_flt<float>(ggml_compute_params const*, ggml_tensor*, bool)
+rc=0 peak=63350 mC throttled=0x0
+== qwen3-0.6b-q4_0-d2048, 53450 mC, 204 s
+llama-bench: benchmark 1/1: starting
+llama-bench: benchmark 1/1: warmup generation run
+llama-bench: benchmark 1/1: depth run 1/1
+llama-bench: benchmark 1/1: generation run 1/1
+35106 samples of 3 threads in 23.7 s, 0 lost
+ 36.30 %  ggml_compute_forward_flash_attn_ext_f16_one_chunk(ggml_compute_params const*, ggml_tensor*, int, int, long, lo
+ 33.25 %  ggml_vec_dot_f16_f32
+ 14.84 %  ggml_gemv_q4_0_4x4_q8_0
+  9.24 %  ggml_barrier
+  3.84 %  ggml_vec_dot_f32
+  1.28 %  expf@@GLIBC_2.27
+  0.25 %  _init
+  0.12 %  __xpg_strerror_r@@GLIBC_2.17
+  0.10 %  ggml::cpu::repack::tensor_traits<block_q4_0, 4l, 4l, (ggml_type)8>::compute_forward(ggml_compute_params*, ggml
+  0.10 %  ggml_graph_compute_secondary_thread
+  0.09 %  quantize_row_q8_0
+  0.08 %  ggml_compute_forward_rms_norm_mul_fused
+  0.07 %  ggml_threadpool_chunk_add
+  0.07 %  ggml_graph_compute_thread.isra.0
+rc=0 peak=68300 mC throttled=0x0
+== qwen3-1.7b-q8_0-d0, 54550 mC, 278 s
+llama-bench: benchmark 1/1: starting
+llama-bench: benchmark 1/1: warmup generation run
+llama-bench: benchmark 1/1: generation run 1/1
+28933 samples of 3 threads in 19.5 s, 0 lost
+ 94.27 %  ggml_gemv_q8_0_4x4_q8_0
+  3.01 %  ggml_barrier
+  0.63 %  ggml_compute_forward_flash_attn_ext_f16_one_chunk(ggml_compute_params const*, ggml_tensor*, int, int, long, lo
+  0.58 %  ggml_vec_dot_f16_f32
+  0.24 %  ggml::cpu::repack::tensor_traits<block_q8_0, 4l, 4l, (ggml_type)8>::compute_forward(ggml_compute_params*, ggml
+  0.16 %  ggml_graph_compute_secondary_thread
+  0.15 %  quantize_row_q8_0
+  0.14 %  ggml_vec_dot_f32
+  0.09 %  ggml_threadpool_chunk_add
+  0.08 %  ggml_compute_forward_rms_norm_mul_fused
+  0.07 %  ggml_graph_compute_thread.isra.0
+  0.07 %  void ggml_compute_forward_rope_flt<float>(ggml_compute_params const*, ggml_tensor*, bool)
+  0.07 %  expf@@GLIBC_2.27
+  0.06 %  ggml_vec_swiglu_f32
+rc=0 peak=65550 mC throttled=0x0
+== qwen3-1.7b-q8_0-d2048, 54550 mC, 317 s
+llama-bench: benchmark 1/1: starting
+llama-bench: benchmark 1/1: warmup generation run
+llama-bench: benchmark 1/1: depth run 1/1
+llama-bench: benchmark 1/1: generation run 1/1
+59013 samples of 3 threads in 39.7 s, 0 lost
+ 47.30 %  ggml_gemv_q8_0_4x4_q8_0
+ 21.76 %  ggml_compute_forward_flash_attn_ext_f16_one_chunk(ggml_compute_params const*, ggml_tensor*, int, int, long, lo
+ 20.11 %  ggml_vec_dot_f16_f32
+  6.72 %  ggml_barrier
+  2.38 %  ggml_vec_dot_f32
+  0.82 %  expf@@GLIBC_2.27
+  0.15 %  _init
+  0.15 %  ggml::cpu::repack::tensor_traits<block_q8_0, 4l, 4l, (ggml_type)8>::compute_forward(ggml_compute_params*, ggml
+  0.08 %  ggml_graph_compute_secondary_thread
+  0.07 %  ggml_compute_forward_rms_norm_mul_fused
+  0.06 %  quantize_row_q8_0
+  0.06 %  ggml_vec_swiglu_f32
+  0.05 %  __xpg_strerror_r@@GLIBC_2.17
+  0.05 %  ggml_graph_compute_thread.isra.0
+rc=0 peak=73800 mC throttled=0x0
+== qwen3-1.7b-q4_0-d0, 54550 mC, 474 s
+llama-bench: benchmark 1/1: starting
+llama-bench: benchmark 1/1: warmup generation run
+llama-bench: benchmark 1/1: generation run 1/1
+15610 samples of 3 threads in 10.7 s, 0 lost
+ 91.22 %  ggml_gemv_q4_0_4x4_q8_0
+  3.82 %  ggml_barrier
+  1.20 %  ggml_vec_dot_f16_f32
+  1.10 %  ggml_compute_forward_flash_attn_ext_f16_one_chunk(ggml_compute_params const*, ggml_tensor*, int, int, long, lo
+  0.37 %  ggml::cpu::repack::tensor_traits<block_q4_0, 4l, 4l, (ggml_type)8>::compute_forward(ggml_compute_params*, ggml
+  0.28 %  quantize_row_q8_0
+  0.20 %  ggml_vec_dot_f32
+  0.20 %  ggml_graph_compute_thread.isra.0
+  0.19 %  ggml_graph_compute_secondary_thread
+  0.17 %  ggml_vec_swiglu_f32
+  0.15 %  ggml_compute_forward_rms_norm_mul_fused
+  0.15 %  ggml_threadpool_chunk_add
+  0.12 %  expf@@GLIBC_2.27
+  0.10 %  timer_settime@GLIBC_2.17
+rc=0 peak=66100 mC throttled=0x0
+== qwen3-1.7b-q4_0-d2048, 54000 mC, 511 s
+llama-bench: benchmark 1/1: starting
+llama-bench: benchmark 1/1: warmup generation run
+llama-bench: benchmark 1/1: depth run 1/1
+llama-bench: benchmark 1/1: generation run 1/1
+45076 samples of 3 threads in 30.3 s, 0 lost
+ 32.80 %  ggml_gemv_q4_0_4x4_q8_0
+ 27.71 %  ggml_compute_forward_flash_attn_ext_f16_one_chunk(ggml_compute_params const*, ggml_tensor*, int, int, long, lo
+ 25.58 %  ggml_vec_dot_f16_f32
+  8.81 %  ggml_barrier
+  2.98 %  ggml_vec_dot_f32
+  1.02 %  expf@@GLIBC_2.27
+  0.14 %  _init
+  0.13 %  ggml::cpu::repack::tensor_traits<block_q4_0, 4l, 4l, (ggml_type)8>::compute_forward(ggml_compute_params*, ggml
+  0.11 %  quantize_row_q8_0
+  0.09 %  ggml_graph_compute_secondary_thread
+  0.09 %  __xpg_strerror_r@@GLIBC_2.17
+  0.08 %  ggml_compute_forward_rms_norm_mul_fused
+  0.07 %  ggml_threadpool_chunk_add
+  0.06 %  ggml_vec_swiglu_f32
+rc=0 peak=71050 mC throttled=0x0
+== qwen3-0.6b-q8_0-d2048-fa-off, 56200 mC, 623 s
+llama-bench: benchmark 1/1: starting
+llama-bench: benchmark 1/1: warmup generation run
+llama-bench: benchmark 1/1: depth run 1/1
+llama-bench: benchmark 1/1: generation run 1/1
+21266 samples of 3 threads in 14.5 s, 0 lost
+ 47.03 %  ggml_gemv_q8_0_4x4_q8_0
+ 29.11 %  ggml_vec_dot_f16_f32
+ 14.37 %  ggml_vec_dot_f32
+  4.82 %  ggml_barrier
+  0.78 %  ggml_compute_forward_soft_max
+  0.75 %  ggml_compute_forward_mul_mat
+  0.63 %  ggml_vec_soft_max_f32
+  0.45 %  ggml_cpu_fp32_to_fp16
+  0.36 %  _init
+  0.24 %  ggml::cpu::repack::tensor_traits<block_q8_0, 4l, 4l, (ggml_type)8>::compute_forward(ggml_compute_params*, ggml
+  0.17 %  ggml_graph_compute_thread.isra.0
+  0.17 %  ggml_graph_compute_secondary_thread
+  0.13 %  __xpg_strerror_r@@GLIBC_2.17
+  0.12 %  quantize_row_q8_0
+rc=0 peak=72150 mC throttled=0x0
+== qwen3-0.6b-q4_0-d2048-fa-off, 54550 mC, 764 s
+llama-bench: benchmark 1/1: starting
+llama-bench: benchmark 1/1: warmup generation run
+llama-bench: benchmark 1/1: depth run 1/1
+llama-bench: benchmark 1/1: generation run 1/1
+16599 samples of 3 threads in 11.4 s, 0 lost
+ 38.83 %  ggml_vec_dot_f16_f32
+ 31.68 %  ggml_gemv_q4_0_4x4_q8_0
+ 18.10 %  ggml_vec_dot_f32
+  5.60 %  ggml_barrier
+  1.07 %  ggml_compute_forward_mul_mat
+  0.99 %  ggml_compute_forward_soft_max
+  0.72 %  ggml_vec_soft_max_f32
+  0.49 %  _init
+  0.46 %  ggml_cpu_fp32_to_fp16
+  0.25 %  ggml_graph_compute_secondary_thread
+  0.23 %  ggml_graph_compute_thread.isra.0
+  0.18 %  quantize_row_q8_0
+  0.16 %  ggml::cpu::repack::tensor_traits<block_q4_0, 4l, 4l, (ggml_type)8>::compute_forward(ggml_compute_params*, ggml
+  0.16 %  ggml_threadpool_chunk_add
+rc=0 peak=72150 mC throttled=0x0
+== qwen3-1.7b-q8_0-d2048-fa-off, 54550 mC, 883 s
+llama-bench: benchmark 1/1: starting
+llama-bench: benchmark 1/1: warmup generation run
+llama-bench: benchmark 1/1: depth run 1/1
+llama-bench: benchmark 1/1: generation run 1/1
+39655 samples of 3 threads in 26.7 s, 0 lost
+ 69.99 %  ggml_gemv_q8_0_4x4_q8_0
+ 16.16 %  ggml_vec_dot_f16_f32
+  7.43 %  ggml_vec_dot_f32
+  3.81 %  ggml_barrier
+  0.42 %  ggml_compute_forward_soft_max
+  0.39 %  ggml_compute_forward_mul_mat
+  0.34 %  ggml_vec_soft_max_f32
+  0.21 %  ggml_cpu_fp32_to_fp16
+  0.19 %  _init
+  0.18 %  ggml::cpu::repack::tensor_traits<block_q8_0, 4l, 4l, (ggml_type)8>::compute_forward(ggml_compute_params*, ggml
+  0.13 %  quantize_row_q8_0
+  0.11 %  ggml_graph_compute_secondary_thread
+  0.10 %  ggml_graph_compute_thread.isra.0
+  0.07 %  ggml_vec_swiglu_f32
+rc=0 peak=76000 mC throttled=0x0
+== qwen3-1.7b-q4_0-d2048-fa-off skipped: 1075 s since the start
+all done
+off: governor, trip points and fan restored
+policy0 cpus=[0 1 2 3] governor=ondemand cur_khz=2400000
+thermal policy=step_wise temp_mC=56200 active_trips=[1:50000 2:60000 3:67500 4:75000]
+fan cur_state=1/4 rpm=8123
+benchmode: off
+pi-lock: released (pi-infer)

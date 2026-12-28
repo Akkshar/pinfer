@@ -7,9 +7,9 @@ trap 'rm -rf "$T"' EXIT
 fail=0
 ok() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; fail=1; fi; }
 P=$T/pi/pi-infer
-mkdir -p "$P/runs/results-v2a/thermal" "$P/logs" "$T/bin"
-printf '{"a":1}\n' >"$P/runs/results-v2a/runs.jsonl"
-printf 'x\r\ny' >"$P/runs/results-v2a/thermal/a b.txt"
+mkdir -p "$P/runs/results-v3a/thermal" "$P/logs" "$T/bin"
+printf '{"a":1}\n' >"$P/runs/results-v3a/runs.jsonl"
+printf 'x\r\ny' >"$P/runs/results-v3a/thermal/a b.txt"
 echo prof >"$P/logs/m9-extras-prof-20261224T000000Z.log"
 echo old >"$P/logs/m9-extras-load-20250101T000000Z.log"
 echo "extras prof rc=0 log=pi-infer/logs/m9-extras-prof-20261224T000000Z.log" >"$P/logs/m9-chain.log"
@@ -20,7 +20,7 @@ while [[ \$1 == -o ]]; do shift 2; done
 shift
 cd "$T/pi" && HOME="$T/pi" bash -c "\$*"
 rc=\$?
-[[ -e "$T/corrupt" ]] && echo changed >>"$P/runs/results-v2a/runs.jsonl"
+[[ -e "$T/corrupt" ]] && echo changed >>"$P/runs/results-v3a/runs.jsonl"
 exit \$rc
 E2
 printf '#!/bin/sh\n[ -e "%s/running" ]\n' "$T" >"$T/bin/pgrep"
@@ -33,11 +33,11 @@ ok "refuses while a chain runs" '((rc != 0)) && grep -q "still running" "$T/out"
 rm "$T/running"
 touch "$T/corrupt"; pull; rc=$?
 ok "keeps nothing if a copy differs" '((rc != 0)) && grep -q "nothing was kept" "$T/out" && [[ ! -e $T/raw ]]'
-rm "$T/corrupt"; printf '{"a":1}\n' >"$P/runs/results-v2a/runs.jsonl"
+rm "$T/corrupt"; printf '{"a":1}\n' >"$P/runs/results-v3a/runs.jsonl"
 pull; rc=$?
-ok "copies" '((rc == 0)) && cmp -s "$P/runs/results-v2a/thermal/a b.txt" "$T/raw/results-v2a/thermal/a b.txt"'
-ok "names what is missing" 'grep -q "missing results-v2b" "$T/out" && grep -q "throttled=0x0" "$T/out"'
-ok "takes the extras logs the chain names, no others" '[[ $(ls "$T/raw/m9v2-extras" | tr "\n" " ") == "m9-chain.log m9-extras-prof-20261224T000000Z.log " ]]'
+ok "copies" '((rc == 0)) && cmp -s "$P/runs/results-v3a/thermal/a b.txt" "$T/raw/results-v3a/thermal/a b.txt"'
+ok "names what is missing" 'grep -q "missing results-v3b" "$T/out" && grep -q "throttled=0x0" "$T/out"'
+ok "takes the extras logs the chain names, no others" '[[ $(ls "$T/raw/m9v3-extras" | tr "\n" " ") == "m9-chain.log m9-extras-prof-20261224T000000Z.log " ]]'
 pull "../x"; rc=$?
 ok "refuses a bad name" '((rc == 2))'
 ((fail)) && cat "$T/out"

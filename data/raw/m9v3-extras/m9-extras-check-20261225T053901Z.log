@@ -1,0 +1,98 @@
+pi-lock: acquired: pi-infer 2026-12-25T05:39:01+00:00 M9 check
+on: governor=performance, fan=max, active trips lowered (saved to /run/pinfer-benchmode.state)
+policy0 cpus=[0 1 2 3] governor=performance cur_khz=2400000
+thermal policy=step_wise temp_mC=56750 active_trips=[1:20000 2:20500 3:21000 4:21500]
+fan cur_state=4/4 rpm=2440
+benchmode: ON (saved state in /run/pinfer-benchmode.state)
+6.12.105-lab+
+a2f0660077b69237cdff21596e529822dcb8e6f8
+state temp_mC=56750 throttled=0x0 arm_hz=2400033792
+-- ./test-pinfer-kernels
+............................
+test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.51s
+
+-- ./test-pinfer-kernels, forced scalar
+............................
+test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.51s
+
+-- ./test-pinfer-model
+.....................................
+test result: ok. 37 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.21s
+
+-- ./test-pinfer-model, forced scalar
+.....................................
+test result: ok. 37 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.03s
+
+-- ./test-pinfer-pool
+.........
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+-- ./test-pinfer-pool, forced scalar
+.........
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+same: pinfer-musl 66e0ca1d36f2b219983bebb29c9b6d5ea8a3beda588d7f63b3d4d99b2f553d7d against 0b24075d0bec0b83f82f7254ee9e6c59f8ee2ecb eec8471edf5f9e34f2eb11d4281a9a9212a37e4e2ab255901105885aaeaa39dc
+r300: 300 tokens, prefill 14371 ms, 8 greedy in 1173 ms
+r37: 37 tokens, prefill 1831 ms, 8 greedy in 1043 ms
+r300: 300 tokens, prefill 14178 ms, 8 greedy in 1090 ms
+r37: 37 tokens, prefill 1809 ms, 8 greedy in 1021 ms
+SAME qwen3-1.7b-q8_0 T=1 12 files
+r300: 300 tokens, prefill 7202 ms, 8 greedy in 1195 ms
+r37: 37 tokens, prefill 895 ms, 8 greedy in 1186 ms
+SAME qwen3-1.7b-q8_0 T=2 12 files
+r300: 300 tokens, prefill 4899 ms, 8 greedy in 1233 ms
+r37: 37 tokens, prefill 607 ms, 8 greedy in 1224 ms
+SAME qwen3-1.7b-q8_0 T=3 12 files
+r300: 300 tokens, prefill 3802 ms, 8 greedy in 1387 ms
+r37: 37 tokens, prefill 473 ms, 8 greedy in 1392 ms
+SAME qwen3-1.7b-q8_0 T=4 12 files
+r300: 300 tokens, prefill 15205 ms, 8 greedy in 811 ms
+r37: 37 tokens, prefill 1994 ms, 8 greedy in 656 ms
+r300: 300 tokens, prefill 14549 ms, 8 greedy in 728 ms
+r37: 37 tokens, prefill 1866 ms, 8 greedy in 663 ms
+SAME qwen3-1.7b-q4_0 T=1 12 files
+r300: 300 tokens, prefill 7391 ms, 8 greedy in 684 ms
+r37: 37 tokens, prefill 944 ms, 8 greedy in 624 ms
+SAME qwen3-1.7b-q4_0 T=2 12 files
+r300: 300 tokens, prefill 5035 ms, 8 greedy in 715 ms
+r37: 37 tokens, prefill 638 ms, 8 greedy in 704 ms
+SAME qwen3-1.7b-q4_0 T=3 12 files
+r300: 300 tokens, prefill 3895 ms, 8 greedy in 775 ms
+r37: 37 tokens, prefill 494 ms, 8 greedy in 865 ms
+SAME qwen3-1.7b-q4_0 T=4 12 files
+r300: 300 tokens, prefill 5992 ms, 8 greedy in 476 ms
+r37: 37 tokens, prefill 679 ms, 8 greedy in 373 ms
+r300: 300 tokens, prefill 5905 ms, 8 greedy in 448 ms
+r37: 37 tokens, prefill 666 ms, 8 greedy in 370 ms
+SAME qwen3-0.6b-q8_0 T=1 12 files
+r300: 300 tokens, prefill 2981 ms, 8 greedy in 475 ms
+r37: 37 tokens, prefill 337 ms, 8 greedy in 418 ms
+SAME qwen3-0.6b-q8_0 T=2 12 files
+r300: 300 tokens, prefill 2058 ms, 8 greedy in 462 ms
+r37: 37 tokens, prefill 233 ms, 8 greedy in 429 ms
+SAME qwen3-0.6b-q8_0 T=3 12 files
+r300: 300 tokens, prefill 1616 ms, 8 greedy in 531 ms
+r37: 37 tokens, prefill 183 ms, 8 greedy in 485 ms
+SAME qwen3-0.6b-q8_0 T=4 12 files
+r300: 300 tokens, prefill 6274 ms, 8 greedy in 354 ms
+r37: 37 tokens, prefill 726 ms, 8 greedy in 252 ms
+r300: 300 tokens, prefill 5976 ms, 8 greedy in 325 ms
+r37: 37 tokens, prefill 696 ms, 8 greedy in 249 ms
+SAME qwen3-0.6b-q4_0 T=1 12 files
+r300: 300 tokens, prefill 3071 ms, 8 greedy in 269 ms
+r37: 37 tokens, prefill 354 ms, 8 greedy in 229 ms
+SAME qwen3-0.6b-q4_0 T=2 12 files
+r300: 300 tokens, prefill 2107 ms, 8 greedy in 281 ms
+r37: 37 tokens, prefill 243 ms, 8 greedy in 250 ms
+SAME qwen3-0.6b-q4_0 T=3 12 files
+r300: 300 tokens, prefill 1690 ms, 8 greedy in 317 ms
+r37: 37 tokens, prefill 188 ms, 8 greedy in 292 ms
+SAME qwen3-0.6b-q4_0 T=4 12 files
+state temp_mC=58950 throttled=0x0 arm_hz=2400020480
+== done
+off: governor, trip points and fan restored
+policy0 cpus=[0 1 2 3] governor=ondemand cur_khz=2400000
+thermal policy=step_wise temp_mC=58400 active_trips=[1:50000 2:60000 3:67500 4:75000]
+fan cur_state=1/4 rpm=9107
+benchmode: off
+pi-lock: released (pi-infer)

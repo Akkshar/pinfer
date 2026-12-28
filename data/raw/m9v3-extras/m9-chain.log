@@ -1,0 +1,85 @@
+2026-12-23T04:37:39Z chain start, pid 40508; start 2026-12-23T04:41:00Z, latest 2026-12-23T05:30:00Z, stop by 2026-12-23T14:05:00Z; stages: pilot a b extras
+2026-12-23T04:41:00Z pre-flight ok, starting; commit 6e42d476a3cce60032d933e2031e3e26d57bda8d, boot 5889912a-3788-4e03-ab9e-eee4d3080362
+2026-12-23T04:55:10Z pilot-m9 rc=0 850s log=pi-infer/logs/pilot-m9-20261223T043904Z.log: pilot-m9 s01: ended (complete); this session 12 valid / 0 invalid; campaign 12/12 valid, complete
+2026-12-23T07:44:17Z results-v1a rc=0 10147s log=pi-infer/logs/results-v1a-20261223T045314Z.log: results-v1a s01: ended (block_cap); this session 138 valid / 0 invalid; campaign 138/240 valid
+2026-12-23T07:44:17Z results-v1a so far: 0 invalid of 138 attempts
+2026-12-23T09:51:18Z results-v1a rc=0 7621s log=pi-infer/logs/results-v1a-20261223T074221Z.log: results-v1a s02: ended (complete); this session 102 valid / 0 invalid; campaign 240/240 valid, complete
+2026-12-23T09:51:18Z results-v1a so far: 0 invalid of 240 attempts
+2026-12-23T12:04:11Z results-v1b rc=0 7973s log=pi-infer/logs/results-v1b-20261223T094922Z.log: results-v1b s01: ended (complete); this session 240 valid / 0 invalid; campaign 240/240 valid, complete
+2026-12-23T12:04:11Z results-v1b so far: 0 invalid of 240 attempts
+2026-12-23T12:19:06Z extras prof rc=0 log=pi-infer/logs/m9-extras-prof-20261223T120216Z.log
+2026-12-23T12:25:00Z extras load rc=0 log=pi-infer/logs/m9-extras-load-20261223T121710Z.log
+2026-12-23T12:25:00Z chain end
+2026-12-23T19:54:04Z chain start, pid 177675; start 2026-12-24T02:30:00Z, latest 2026-12-24T03:30:00Z, stop by 2026-12-24T08:25:00Z; stages: d2048
+2026-12-23T20:17:43Z chain start, pid 180079; start 2026-12-23T20:17:51Z, latest 2026-12-23T21:00:00Z, stop by 2026-12-24T08:25:00Z; stages: d2048
+2026-12-23T20:17:51Z pre-flight ok, starting; commit 6e42d476a3cce60032d933e2031e3e26d57bda8d, boot 5889912a-3788-4e03-ab9e-eee4d3080362
+2026-12-23T20:53:29Z pilot-m9-d2048 rc=0 2138s log=pi-infer/logs/pilot-m9-d2048-20261223T201557Z.log: pilot-m9-d2048 s01: ended (complete); this session 10 valid / 6 invalid; campaign 10/12 valid, complete
+2026-12-23T20:53:29Z pilot-m9-d2048: 7 runs with a heat, throttle or clock reason; throttled=0x0. A failure postpones blocks C and D only
+2026-12-23T20:53:29Z chain end
+2026-12-24T08:56:14Z chain start, pid 210744; start 2026-12-25T00:30:00Z, latest 2026-12-25T01:30:00Z, stop by 2026-12-25T08:25:00Z; stages: pilot a d2048
+2026-12-24T14:16:08Z chain start, pid 224762; start 2026-12-24T14:16:09Z, latest 2026-12-24T14:36:04Z, stop by 2026-12-25T01:30:00Z; stages: pilot a b extras d2048
+2026-12-24T14:16:09Z pre-flight ok, starting; commit 0b24075d0bec0b83f82f7254ee9e6c59f8ee2ecb, boot 5889912a-3788-4e03-ab9e-eee4d3080362
+2026-12-24T14:18:56Z pilot-v2 rc=0 167s log=pi-infer/logs/pilot-v2-20261224T141412Z.log: pilot-v2 s01: ended (signal); this session 0 valid / 1 invalid; campaign 0/18 valid
+2026-12-24T14:18:56Z STOP: pilot-v2 was ended by a signal
+2026-12-24T15:44:15Z chain start, pid 226235; start 2026-12-24T15:44:18Z, latest 2026-12-24T16:04:13Z, stop by 2026-12-25T03:30:00Z; stages: pilot a b extras d2048
+2026-12-24T15:44:18Z pre-flight ok, starting; commit 0b24075d0bec0b83f82f7254ee9e6c59f8ee2ecb, boot 5889912a-3788-4e03-ab9e-eee4d3080362
+2026-12-24T16:05:13Z pilot-v2 rc=0 1255s log=pi-infer/logs/pilot-v2-20261224T154222Z.log: pilot-v2 s02: ended (complete); this session 18 valid / 0 invalid; campaign 18/18 valid, complete
+2026-12-24T18:54:17Z results-v2a rc=0 10144s log=pi-infer/logs/results-v2a-20261224T160317Z.log: results-v2a s01: ended (block_cap); this session 141 valid / 0 invalid; campaign 141/240 valid
+2026-12-24T18:54:17Z results-v2a so far: 0 invalid of 141 attempts
+2026-12-24T20:49:40Z results-v2a rc=0 6923s log=pi-infer/logs/results-v2a-20261224T185221Z.log: results-v2a s02: ended (complete); this session 99 valid / 0 invalid; campaign 240/240 valid, complete
+2026-12-24T20:49:40Z results-v2a so far: 0 invalid of 240 attempts
+2026-12-24T22:35:53Z results-v2b rc=0 6373s log=pi-infer/logs/results-v2b-20261224T204744Z.log: results-v2b s01: ended (complete); this session 240 valid / 0 invalid; campaign 240/240 valid, complete
+2026-12-24T22:35:53Z results-v2b so far: 0 invalid of 240 attempts
+2026-12-24T22:47:39Z extras prof rc=0 log=pi-infer/logs/m9-extras-prof-20261224T223357Z.log
+2026-12-24T22:52:39Z extras load rc=0 log=pi-infer/logs/m9-extras-load-20261224T224543Z.log
+2026-12-24T23:29:07Z pilot-v2-d2048 rc=0 2188s log=pi-infer/logs/pilot-v2-d2048-20261224T225043Z.log: pilot-v2-d2048 s01: ended (complete); this session 18 valid / 0 invalid; campaign 18/18 valid, complete
+2026-12-24T23:29:07Z pilot-v2-d2048: 0 runs with a heat, throttle or clock reason; throttled=0x0. A failure postpones blocks C and D only
+2026-12-24T23:29:07Z chain end
+2026-12-25T05:40:39Z chain start, pid 306584; start 2026-12-25T05:40:58Z, latest 2026-12-25T05:55:00Z, stop by 2026-12-25T06:30:00Z; stages: check
+2026-12-25T05:40:58Z pre-flight ok, starting; commit a2f0660077b69237cdff21596e529822dcb8e6f8, boot 5889912a-3788-4e03-ab9e-eee4d3080362
+2026-12-25T05:48:27Z check rc=0 log=pi-infer/logs/m9-extras-check-20261225T053901Z.log: 16 same, 0 different
+2026-12-25T05:48:27Z chain end
+2026-12-25T05:48:50Z chain start, pid 310400; start 2026-12-25T15:30:00Z, latest 2026-12-25T17:00:00Z, stop by 2026-12-26T00:25:00Z; stages: pilot a b extras d2048
+2026-12-25T15:30:00Z pre-flight ok, starting; commit a2f0660077b69237cdff21596e529822dcb8e6f8, boot 5889912a-3788-4e03-ab9e-eee4d3080362
+2026-12-25T15:53:48Z pilot-v3 rc=0 1428s log=pi-infer/logs/pilot-v3-20261225T152803Z.log: pilot-v3 s01: ended (complete); this session 18 valid / 0 invalid; campaign 18/18 valid, complete
+2026-12-25T18:43:04Z results-v3a rc=0 10156s log=pi-infer/logs/results-v3a-20261225T155151Z.log: results-v3a s01: ended (block_cap); this session 134 valid / 0 invalid; campaign 134/240 valid
+2026-12-25T18:43:04Z results-v3a so far: 0 invalid of 134 attempts
+2026-12-25T20:54:04Z results-v3a rc=0 7860s log=pi-infer/logs/results-v3a-20261225T184107Z.log: results-v3a s02: ended (complete); this session 106 valid / 0 invalid; campaign 240/240 valid, complete
+2026-12-25T20:54:04Z results-v3a so far: 0 invalid of 240 attempts
+2026-12-25T22:42:47Z results-v3b rc=0 6523s log=pi-infer/logs/results-v3b-20261225T205207Z.log: results-v3b s01: ended (complete); this session 240 valid / 0 invalid; campaign 240/240 valid, complete
+2026-12-25T22:42:47Z results-v3b so far: 0 invalid of 240 attempts
+2026-12-25T22:54:34Z extras prof rc=0 log=pi-infer/logs/m9-extras-prof-20261225T224050Z.log
+2026-12-25T22:59:31Z extras load rc=0 log=pi-infer/logs/m9-extras-load-20261225T225237Z.log
+2026-12-25T23:31:57Z pilot-v3-d2048 rc=0 1946s log=pi-infer/logs/pilot-v3-d2048-20261225T225734Z.log: pilot-v3-d2048 s01: ended (complete); this session 18 valid / 0 invalid; campaign 18/18 valid, complete
+2026-12-25T23:31:57Z pilot-v3-d2048: 0 runs with a heat, throttle or clock reason; throttled=0x0. A failure postpones blocks C and D only
+2026-12-25T23:31:57Z chain end
+2026-12-25T23:35:27Z chain start, pid 356546; start 2026-12-26T00:30:00Z, latest 2026-12-26T02:00:00Z, stop by 2026-12-26T08:30:00Z; stages: d
+2026-12-26T00:30:00Z pre-flight ok, starting; commit a2f0660077b69237cdff21596e529822dcb8e6f8, boot 5889912a-3788-4e03-ab9e-eee4d3080362
+2026-12-26T03:19:14Z results-v3d-d2048 rc=0 10154s log=pi-infer/logs/results-v3d-d2048-20261226T002804Z.log: results-v3d-d2048 s01: ended (block_cap); this session 132 valid / 0 invalid; campaign 132/180 valid
+2026-12-26T03:19:14Z results-v3d-d2048 so far: 0 invalid of 132 attempts
+2026-12-26T04:29:00Z results-v3d-d2048 rc=0 4186s log=pi-infer/logs/results-v3d-d2048-20261226T031717Z.log: results-v3d-d2048 s02: ended (complete); this session 48 valid / 0 invalid; campaign 180/180 valid, complete
+2026-12-26T04:29:00Z results-v3d-d2048 so far: 0 invalid of 180 attempts
+2026-12-26T04:29:00Z chain end
+2026-12-26T04:31:33Z chain start, pid 360848; start 2026-12-26T23:30:00Z, latest 2026-12-26T23:50:00Z, stop by 2026-12-27T08:25:00Z; stages: c
+2026-12-26T16:27:45Z chain start, pid 362891; start 2026-12-26T23:30:00Z, latest 2026-12-26T23:50:00Z, stop by 2026-12-27T08:25:00Z; stages: c e
+2026-12-26T23:30:00Z pre-flight ok, starting; commit a2f0660077b69237cdff21596e529822dcb8e6f8, boot 5889912a-3788-4e03-ab9e-eee4d3080362
+2026-12-27T02:19:00Z results-v3c-d2048 rc=0 10140s log=pi-infer/logs/results-v3c-d2048-20261226T232804Z.log: results-v3c-d2048 s01: ended (block_cap); this session 69 valid / 0 invalid; campaign 69/180 valid
+2026-12-27T02:19:00Z results-v3c-d2048 so far: 0 invalid of 69 attempts
+2026-12-27T05:08:43Z results-v3c-d2048 rc=0 10183s log=pi-infer/logs/results-v3c-d2048-20261227T021704Z.log: results-v3c-d2048 s02: ended (block_cap); this session 71 valid / 0 invalid; campaign 140/180 valid
+2026-12-27T05:08:43Z results-v3c-d2048 so far: 0 invalid of 140 attempts
+2026-12-27T06:52:15Z results-v3c-d2048 rc=0 6212s log=pi-infer/logs/results-v3c-d2048-20261227T050647Z.log: results-v3c-d2048 s03: ended (complete); this session 40 valid / 0 invalid; campaign 180/180 valid, complete
+2026-12-27T06:52:15Z results-v3c-d2048 so far: 0 invalid of 180 attempts
+2026-12-27T06:52:15Z SKIP results-v3e-fa-d2048: 92 min left, needs 110
+2026-12-27T06:52:15Z chain end
+2026-12-27T10:37:26Z chain start, pid 525255; start 2026-12-27T10:37:23Z, latest 2026-12-27T11:30:00Z, stop by 2026-12-27T14:30:00Z; stages: e
+2026-12-27T10:37:26Z pre-flight ok, starting; commit a2f0660077b69237cdff21596e529822dcb8e6f8, boot 5889912a-3788-4e03-ab9e-eee4d3080362
+2026-12-27T12:45:59Z results-v3e-fa-d2048 rc=0 7713s log=pi-infer/logs/results-v3e-fa-d2048-20261227T103528Z.log: results-v3e-fa-d2048 s01: ended (complete); this session 60 valid / 1 invalid; campaign 60/60 valid, complete
+2026-12-27T12:45:59Z results-v3e-fa-d2048 so far: 1 invalid of 61 attempts
+2026-12-27T12:45:59Z chain end
+2026-12-28T05:11:00Z chain start, pid 1116065; start 2026-12-28T05:10:00Z, latest 2026-12-28T05:35:00Z, stop by 2026-12-28T08:18:00Z; stages: f g
+2026-12-28T05:11:00Z pre-flight ok, starting; commit a2f0660077b69237cdff21596e529822dcb8e6f8, boot 5889912a-3788-4e03-ab9e-eee4d3080362
+2026-12-28T05:47:42Z results-v3f-fa-tg128 rc=0 2202s log=pi-infer/logs/results-v3f-fa-tg128-20261228T051122Z.log: results-v3f-fa-tg128 s01: ended (complete); this session 120 valid / 0 invalid; campaign 120/120 valid, complete
+2026-12-28T05:47:42Z results-v3f-fa-tg128 so far: 0 invalid of 120 attempts
+2026-12-28T07:00:21Z results-v3g-fa-pp512 rc=0 4359s log=pi-infer/logs/results-v3g-fa-pp512-20261228T054804Z.log: results-v3g-fa-pp512 s01: ended (complete); this session 120 valid / 0 invalid; campaign 120/120 valid, complete
+2026-12-28T07:00:21Z results-v3g-fa-pp512 so far: 0 invalid of 120 attempts
+2026-12-28T07:00:21Z chain end

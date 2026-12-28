@@ -1,0 +1,57 @@
+pi-lock: acquired: pi-infer 2026-12-25T14:45:36+00:00 M9 fused check
+on: governor=performance, fan=max, active trips lowered (saved to /run/pinfer-benchmode.state)
+policy0 cpus=[0 1 2 3] governor=performance cur_khz=2400000
+thermal policy=step_wise temp_mC=58400 active_trips=[1:20000 2:20500 3:21000 4:21500]
+fan cur_state=4/4 rpm=2459
+benchmode: ON (saved state in /run/pinfer-benchmode.state)
+6.12.105-lab+
+2026-12-25T14:45:36+00:00
+new a2f0660077b69237cdff21596e529822dcb8e6f8 66e0ca1d36f2b219983bebb29c9b6d5ea8a3beda588d7f63b3d4d99b2f553d7d
+old 0b24075d0bec0b83f82f7254ee9e6c59f8ee2ecb eec8471edf5f9e34f2eb11d4281a9a9212a37e4e2ab255901105885aaeaa39dc
+RUN old rc=0 peak_mC=72150 throttled=0x0
+RUN new3 rc=0 peak_mC=72150 throttled=0x0
+RUN new1 rc=0 peak_mC=71050 throttled=0x0
+RUN new2 rc=0 peak_mC=71050 throttled=0x0
+RUN new4 rc=0 peak_mC=71050 throttled=0x0
+SAME step qwen3-1.7b-q8_0 T=1 3a3d01033dca152b
+SAME step qwen3-1.7b-q8_0 T=2 3a3d01033dca152b
+SAME step qwen3-1.7b-q8_0 T=3 3a3d01033dca152b
+SAME step qwen3-1.7b-q8_0 T=4 3a3d01033dca152b
+RUN old rc=0 peak_mC=72150 throttled=0x0
+RUN new3 rc=0 peak_mC=72150 throttled=0x0
+RUN new1 rc=0 peak_mC=72150 throttled=0x0
+RUN new2 rc=0 peak_mC=72150 throttled=0x0
+RUN new4 rc=0 peak_mC=71050 throttled=0x0
+SAME step qwen3-1.7b-q4_0 T=1 2897114e8e7cfa6e
+SAME step qwen3-1.7b-q4_0 T=2 2897114e8e7cfa6e
+SAME step qwen3-1.7b-q4_0 T=3 2897114e8e7cfa6e
+SAME step qwen3-1.7b-q4_0 T=4 2897114e8e7cfa6e
+RUN old rc=0 peak_mC=69400 throttled=0x0
+RUN new3 rc=0 peak_mC=69400 throttled=0x0
+RUN new1 rc=0 peak_mC=69400 throttled=0x0
+RUN new2 rc=0 peak_mC=69400 throttled=0x0
+RUN new4 rc=0 peak_mC=68850 throttled=0x0
+SAME step qwen3-0.6b-q8_0 T=1 99a5f38ac59a44d4
+SAME step qwen3-0.6b-q8_0 T=2 99a5f38ac59a44d4
+SAME step qwen3-0.6b-q8_0 T=3 99a5f38ac59a44d4
+SAME step qwen3-0.6b-q8_0 T=4 99a5f38ac59a44d4
+RUN old rc=0 peak_mC=70500 throttled=0x0
+RUN new3 rc=0 peak_mC=70500 throttled=0x0
+RUN new1 rc=0 peak_mC=69400 throttled=0x0
+RUN new2 rc=0 peak_mC=69400 throttled=0x0
+RUN new4 rc=0 peak_mC=68300 throttled=0x0
+SAME step qwen3-0.6b-q4_0 T=1 e9c379b9487f7dac
+SAME step qwen3-0.6b-q4_0 T=2 e9c379b9487f7dac
+SAME step qwen3-0.6b-q4_0 T=3 e9c379b9487f7dac
+SAME step qwen3-0.6b-q4_0 T=4 e9c379b9487f7dac
+RUN old rc=0 peak_mC=76550 throttled=0x0
+2040 prompt tokens
+KILLED at 77650 mC
+RUN new rc=143 peak_mC=77650 throttled=0x0
+run: qwen3-1.7b-q8_0.gguf, 2040 prompt tokens, numerics quant, seed 0
+off: governor, trip points and fan restored
+policy0 cpus=[0 1 2 3] governor=ondemand cur_khz=2400000
+thermal policy=step_wise temp_mC=70500 active_trips=[1:50000 2:60000 3:67500 4:75000]
+fan cur_state=1/4 rpm=8605
+benchmode: off
+pi-lock: released (pi-infer)

@@ -376,8 +376,9 @@ throttle bits 0, clock canary and firmware samples ≥ 2.35 GHz, i.e. the
   - *Prefill GEMM.* A product of a repacked Q8_0/Q4_0 matrix with
     t ≥ `--gemm-min-tokens` (default 2) tokens quantises the tokens once into
     4-token panels and runs an SDOT-by-element GEMM (micro-tile GM × PN,
-    GM = 1–3 row groups of 4, PN = 1–2 panels; L2 blocking NC groups, K
-    blocking KC blocks; default `--gemm-blocking 1,2,64,64`, chosen from window 1, see below). Threads take a
+    GM = 1–3 row groups of 4, PN = 1–2 panels; L2 blocking NC tokens, K
+    blocking KC blocks; M7's default `--gemm-blocking 1,2,64,64`, chosen from
+    window 1, and `1,2,128,128` since 2026-12-25, see below). Threads take a
     TM × TN grid over row groups × panels (default all threads over the row
     groups; `--gemm-grid`). `--gemm-min-tokens 0` is the M6 path (the GEMV
     once per token). Every output is bit-identical to the GEMV: the GEMM keeps
@@ -386,7 +387,9 @@ throttle bits 0, clock canary and firmware samples ≥ 2.35 GHz, i.e. the
   - *Tiled attention.* Prefill attention runs in tiles of 16 query rows × one
     KV head (keys and values read once per tile, shared by the GQA heads),
     with the same operations per query row in the same order as before, so
-    again bit-identical. Decode attention is unchanged.
+    again bit-identical. Decode attention is unchanged in M7 (since campaign
+    v2's build of 2026-12-24 it runs in the same tiles, split over the
+    threads by KV head).
   - *Per-phase threads.* `--threads-decode N` sets the decode path's threads
     apart from `-t` (prefill); unset, both are `-t`. The pool is sized for the
     larger and wakes only the threads a job uses.
@@ -587,3 +590,165 @@ that build. Everything in §9 applies unless it is changed here.
   depth 2048 and T = 3 was 2.0–3.2× as fast as v1's in that exploratory test, so
   the estimates above are upper bounds for pinfer's share.
 - **Binaries** go to `~/pi-infer/m9v2`; v1's stay in `~/pi-infer/m9`.
+
+## 11. M9 on engine v3: campaign v3 (2026-12-25)
+
+Written before any v3 data. On 2026-12-25 the user decided to wait for a new
+build before measuring depth 2048, and to repeat blocks A and B on it. §9 and
+§10 apply unless something is changed here.
+
+- **Build.** Branch `engine-v3`, commit 891e21e: campaign v2's engine plus two
+  changes that keep every output bit:
+  the KV cache laid out per head (`kv-layout`), and the prefill kernel without
+  integer-to-float conversions, with blocking 1,2,128,128 (`q4-kernel`,
+  [prefill-q4-plan.md](prefill-q4-plan.md)). Exploratory tests chose both. Their
+  speeds are not results and are not quoted next to campaign numbers.
+- **Output check first.** The chain's `check` stage runs the unit tests on the
+  Pi and compares the installed binary's logits, layer outputs and greedy tokens
+  on 1, 2, 3 and 4 threads with v2's binary on one thread, for all four models.
+  All 16 comparisons must be byte-identical. Otherwise no campaign starts, not
+  even a pilot. The check is tied to the binary's sha256, so another build needs
+  its own.
+  It passed on 2026-12-25. Its command, `pinfer dump`, runs without the decode
+  fusions that the campaign uses, so a second check with `--fuse all`
+  (`pi/m9-fused-check.sh`) followed on the same day, before the first pilot: the
+  whole vocabulary's log-probabilities at 149 positions of a 300-token prompt,
+  one token at a time, on 1–4 threads, and 32 greedy tokens after a 2040-token
+  prompt on 3 threads. All 20 comparisons with v2's binary are identical. The
+  first try of the long part was cut off by the script's own limit of 77.5 °C,
+  because its runs could start at up to 60 °C; the repeat started them at up to
+  52 °C, with the same limit. Logs: `data/raw/m9v3-extras/`.
+- **Frozen with this section:** `pilot-v3`, A, B and `pilot-v3-d2048`. C and D
+  stay drafts until `pilot-v3-d2048` is clean; the queue script refuses drafts.
+- **Blocks, cells, N, gates, statistics, cool start: as in v2.** Only the names,
+  the binary's path and the order seeds differ.
+
+  | Block | Spec | Cells | Runs | Time |
+  |---|---|---|---|---|
+  | A | `results-v3a.toml` | 1.7B, pp512 + tg128, T = 1–4 | 240 | 4.7 h in v2 |
+  | B | `results-v3b.toml` | 0.6B, pp512 + tg128, T = 1–4 | 240 | 1.8 h in v2 |
+  | C | `results-v3c-d2048.toml` | 1.7B, tg128@d2048, T = 1–3 | 180 | up to 8.5 h, estimated |
+  | D | `results-v3d-d2048.toml` | 0.6B, tg128@d2048, T = 1–3 | 180 | up to 5.5 h, estimated |
+
+- **Pilots.** `pilot-v3` decides on A and B, `pilot-v3-d2048` on C and D, each
+  with 18 runs and §9's rule: one heat, throttle or clock reason and the blocks
+  don't start. The margin at depth 2048 is thin: v2's pilot peaked at 73.8 °C,
+  and in the exploratory test of the cache layout (starts at up to 57 °C) the
+  1.7B runs at T = 3 averaged 0.2–0.6 °C more than without it, the hottest at
+  74.35 °C.
+- **If `pilot-v3-d2048` fails,** C and D are not run as they are, and the 75 °C
+  gate doesn't move. What happens then (T = 1–2 only, or no depth-2048 numbers)
+  is the user's decision, taken and written here before any run of C or D.
+- **The decision: T = 1–2 if it fails on heat** (the user's, 2026-12-26 01:30
+  IST, with block A running and `pilot-v3-d2048` not started). If that pilot has
+  a run with a heat reason (`temp_max` or `start_temp`), C and D run with T = 1
+  and 2 only, for every engine and both quants: 120 runs each. Gates, N, order
+  seeds and everything else stay. T = 3 at depth 2048 then has no numbers, and
+  the report says why. If the pilot has a throttle or clock reason, with or
+  without a heat reason, neither block runs. T = 2 gets no pilot of its own: the
+  gates judge every run, and more than 10 % invalid attempts end a block.
+- **Outcome of the pilots (2026-12-26).** `pilot-v3`: 18 of 18 runs valid, the
+  hottest at 73.8 °C. `pilot-v3-d2048`: 18 of 18 valid, no heat, throttle or
+  clock reason, the hottest at 73.25 °C. C and D are therefore frozen, before any
+  of their runs, with their cells (T = 1–3), N and gates as drafted; the T = 1–2
+  rule above is not needed. At the speeds of A and B, D takes about 3 h and C
+  about 6 h, so the slots of 8 h and 9 h hold them.
+- **Extra test E: llama.cpp with flash attention off** (the user's yes,
+  2026-12-26; written after block D and before any run of C or E). In A to D
+  llama.cpp runs with `-fa on`, its default on the CPU. Block D showed that after
+  a 2048-token prompt most of its time per token goes into attention over the
+  cache, so the setting could matter there, and it was never measured.
+  - Spec `results-v3e-fa-d2048.toml`: llama.cpp's pthread build with `-fa on` and
+    with `-fa off`, and pinfer; all four models, tg128@d2048, T = 3, N = 5,
+    interleaved: 60 runs, about 90 min (an estimate). Gates, cool start and CPU
+    set are those of C and D. pinfer is in it because no ratio is taken between
+    campaigns.
+  - Why these cells: in block D, T = 3 was the fastest of T = 1–3 for both
+    engines, and there the two llama.cpp builds differ by less than 1 %. N = 5
+    is enough for a yes or no at the 3 % rule, not for a table entry.
+  - It runs after C, and only if C is complete. It changes nothing in A to D. No
+    pilot: the gates judge every run, and more than 10 % invalid attempts end it.
+    Unless all 60 runs are valid, no number of it is published, and the report says
+    that the setting was not measured.
+  - Read per model and format, with §9's gain rule (3 % and a 95 % interval that
+    excludes 1): `-fa off` against `-fa on`, and pinfer against `-fa off`.
+  - If `-fa off` is faster in a cell, the README and the write-up give pinfer's
+    ratio against it from this test wherever they give that cell's ratio from C or
+    D, and a headline uses the smaller of the two. If it is not, one sentence says
+    so. Either way both ratios of all four cells go into RESULTS.md.
+  - Not answered by it: other thread counts, the OpenMP build, and `-fa off` for
+    the prompt or without a long prompt.
+  - How it is computed (added 2026-12-26, before any run of C or E):
+    `harness/analysis/fa_test.py` applies these rules, and `report.py` calls it for
+    that section of RESULTS.md only; no other table reads the campaign (the spec's
+    comment, written earlier, says that `report.py` doesn't read it at all). A run
+    also has to show the setting in llama-bench's own output (`flash_attn` 1 or 0).
+- **Extra tests F and G: flash attention off for short prompts** (the user's yes,
+  2026-12-27; written after E and before any run of F or G). E found llama.cpp
+  1.48 to 2.14 times as fast after 2048 tokens with `-fa off`. That saved 98 to
+  100 ms per token on three threads. If the saving grows evenly with the prompt,
+  it is a few ms per token in tg128, and pinfer's leads there are only 3 to 5 %.
+  So the comparison with llama.cpp's default may flatter pinfer there too.
+  - Specs `results-v3f-fa-tg128.toml` (T = 1, 2) and `results-v3g-fa-pp512.toml`
+    (T = 3, 4): the engines, models, gates and N = 5 of E, 120 runs each. F runs
+    first. The pace of A and B gives 2 to 2.6 h for both.
+  - Why these thread counts: in A and B every engine's best tg128 speed was at
+    T = 1 or 2 and its best pp512 speed at T = 3 or 4. `-fa off` could have its
+    best speed elsewhere; then this test understates it, and the report says that
+    only these were measured. One llama.cpp build is enough: at these thread
+    counts the two builds differ by less than 1 % in A and B.
+  - No pilot: A and B ran the same tests at T = 1 to 4 with the hottest valid run
+    at 73.8 °C. The gates judge every run, and more than 10 % invalid attempts end
+    a test. Each test stands alone: unless all its 120 runs are valid, no number of
+    it is published, and the report says that it was not measured.
+  - Read per model and test: every engine at its own fastest thread count, `-fa
+    off` against `-fa on`, and pinfer against `-fa off`.
+  - Stricter than E: `-fa off` counts as faster as soon as the whole 95 % interval
+    of off / on lies above 1, also below §9's 3 %, because a gain of 2 % can already
+    decide whether pinfer leads. In such a cell the README and the write-up give
+    pinfer's ratio against `-fa off` wherever they give that cell's ratio from A or
+    B, a headline uses the smaller of the two, and the words (faster, parity,
+    slower) are those of the smaller one. In the other cells one sentence says that
+    the setting doesn't help. Every ratio goes into RESULTS.md either way.
+  - Not answered: other thread counts, the OpenMP build with `-fa off`, prompt
+    lengths between 128 and 2048, and T = 4 after a long prompt.
+  - *Outcome (2026-12-28).* All 240 runs are valid. `-fa off` is slower in all
+    eight cells, so no cell needs a second ratio. The saving expected above, a few
+    ms per token in tg128, did not appear.
+  - *Not planned: a repeat of A and B.* F and G also hold pinfer against llama.cpp's
+    default (N = 5, pthread build only). Those ratios differ from A's and B's by up
+    to 0.05, more than the intervals suggest. Qwen3-1.7B Q8_0 tg128 comes out at
+    1.003 [1.000, 1.005] instead of 1.034 [1.016, 1.039], so the README and the
+    write-up say so next to the 1.03. A and B stay the published campaign.
+    The shift isn't even: with one thread both engines generate about as fast as in
+    A, with two threads both are faster in F, which makes two threads llama.cpp's
+    best count for that model. The ceilings fit this. Memory read by one core is as
+    fast as in A, by two to four cores about 1 to 4 % faster. The cause is unknown.
+  - *Disturbance during F and G.* From 2026-12-27 20:04 UTC on, the Pi's Wi-Fi driver
+    logged ten errors every 11 s or so (`brcmf_set_channel … reason -52`), and the
+    kernel also sends them to its 115200-baud serial console. In A to E no such line
+    falls into a run. In F and G about one per second does, equally often for all
+    three engines (0.94 to 1.01). Another project on the same Pi measured that each line keeps
+    one core busy for about 21.7 ms, so that is about 2 % of one core, in every
+    engine's runs alike. Off and on differ by 4 to 54 %, so the readings don't
+    depend on it. The speeds of F and G may be up to about 2 % low.
+- **Profile of llama.cpp** (the user's yes; 2026-12-27, after E). For the write-up's
+  section 9 only: which functions take the time that a 2048-token prompt adds.
+  `pi/m9-llama-profile.sh` samples the pthread build at T = 3 while it generates,
+  one run per case, outside the gates above, so it gives shares and never a speed.
+  `harness/llama_profile.py` evaluates it. Eleven of its twelve cases ran; Qwen3-1.7B
+  Q4_0 with `-fa off` was left out for lack of time and isn't used.
+- **What is published.** v3 replaces v2 in the README and RESULTS.md only once A
+  and B are complete; until then v2 stays. v1 and v2 remain in the repository as
+  earlier builds. No ratio is ever taken between campaigns.
+- **Share of the ceiling at depth 2048** (added 2026-12-25, before any v3 data).
+  §9 counts weight bytes only. After a 2048-token prompt a generated token also
+  reads the whole KV cache, so there the bytes per token are the weights plus
+  2 × 28 layers × 8 KV heads × 128 × 2 bytes × 2112 positions (the mean depth of
+  the 128 tokens) = 242 MB, as PLAN §4.2 defines it. Both engines keep the cache
+  in f16, so the same number is added for both and no ratio changes. For tg128
+  from an empty cache the KV part averages 7 MB per token, 2.2 % of the weight
+  bytes for 0.6B Q4_0 and less for the others; it stays left out, as in §9.
+- **C and D of v2 were never run.** Their specs stay in the repository, frozen
+  and unused: no data was discarded.
+- **Binaries** go to `~/pi-infer/m9v3`; v1's and v2's stay where they are.

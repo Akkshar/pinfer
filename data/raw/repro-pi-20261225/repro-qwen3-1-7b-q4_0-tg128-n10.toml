@@ -1,0 +1,49 @@
+[campaign]
+name = "repro-qwen3-1-7b-q4_0-tg128-n10"
+kind = "pilot"
+description = "repeat of qwen3-1.7b-q4_0/tg128 from results-v2a"
+n = 10
+order_seed = 20270311
+run_timeout_s = 900
+max_attempts = 3
+session_warmups = 1
+max_block_minutes = 60
+
+[gates]
+max_temp_c = 75.0
+start_temp_c = 55.0
+cooldown_cap_s = 600
+canary_min_ghz = 2.35
+min_sample_clock_ghz = 2.35
+max_busy_cpus = 0.5
+max_proc_pct = 5.0
+busy_window_s = 2.0
+busy_wait_cap_s = 60
+
+[matrix]
+threads = [2]
+tests = ["pp512", "tg128"]
+cpusets = { "1" = [3], "2" = [2, 3], "3" = [1, 2, 3], "4" = [0, 1, 2, 3] }
+
+[[engine]]
+name = "llama-pthread"
+kind = "llama-bench"
+bin = "/home/akksh/pi-infer/llama.cpp/build-pthread/bin/llama-bench"
+build = "built by harness/repro.sh"
+pinning = "cpumask"
+args = ["-fa", "on", "-ctk", "f16", "-ctv", "f16", "-b", "2048", "-ub", "512", "-r", "1"]
+
+[[engine]]
+name = "pinfer"
+kind = "llama-bench"
+bin = "/home/akksh/pi-infer/repro-clone/target/repro/bin/pinfer-bench"
+build = "built by harness/repro.sh"
+pinning = "omp"
+args = ["-r", "1", "--fuse", "all"]
+
+[[model]]
+name = "qwen3-1.7b-q4_0"
+file = "/home/akksh/pi-infer/models/qwen3-1.7b-q4_0.gguf"
+sha256 = "537b105946889c2ca081c5c7f763649f83f65356aa0d30d0ee6efd785d889217"
+size = 1149237376
+quant = "Q4_0"
