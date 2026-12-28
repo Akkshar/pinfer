@@ -56,7 +56,7 @@ A prompt arrives all at once, so its tokens can be processed in blocks. pinfer r
 
 Here a third and fourth core do help, and the right ceiling is the SDOT peak. pinfer reaches 39 % of it for the 1.7B model in 8-bit form. Part of the gap can't be closed: attention and the other steps that aren't weight matrices take time without counting as work in this figure. The larger part is my kernel. Even inside the matrix products it reaches only about half of the peak.
 
-The comparison with llama.cpp depends on the format, and both halves belong in the result. In this version of llama.cpp the 4-bit prompt kernel is hand-scheduled assembly and the 8-bit one is a plain loop. That probably explains much of the difference, but I haven't profiled llama.cpp.
+The comparison with llama.cpp depends on the format, and both halves belong in the result. In this version of llama.cpp the 4-bit prompt kernel is hand-scheduled assembly and the 8-bit one is a plain loop. That probably explains much of the difference, but I haven't profiled llama.cpp's prompt code.
 
 - **8-bit, 1.7B:** 1.47 times llama.cpp's speed, each at its best thread count.
 - **4-bit, 1.7B:** 0.90 times. llama.cpp is faster.

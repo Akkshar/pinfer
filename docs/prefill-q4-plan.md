@@ -1,6 +1,6 @@
 # Faster 4-bit prompts: why pinfer is behind, and a plan (2026-12-24)
 
-Written as a plan before any code; what was built since is in the last section. Measured inputs: `data/derived/m7-window1/window1.md` (kernel sweep, older build) and the per-operation profile in [ROOFLINE.md](ROOFLINE.md) (the build of results campaign v2). Projections are arithmetic, not results. None of this goes into M9.
+Written as a plan before any code; what was built since is in the last section. Measured inputs: `data/derived/m7-window1/window1.md` (kernel sweep, older build) and the per-operation profile in [ROOFLINE.md](ROOFLINE.md) (the build of results campaign v2). Projections are arithmetic, not results. The plan was not to put any of this into M9. It was then built and measured in time, and is part of results campaign v3's build ([METHOD.md](METHOD.md), section 11).
 
 ## Finding
 

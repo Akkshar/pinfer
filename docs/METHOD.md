@@ -376,8 +376,9 @@ throttle bits 0, clock canary and firmware samples ≥ 2.35 GHz, i.e. the
   - *Prefill GEMM.* A product of a repacked Q8_0/Q4_0 matrix with
     t ≥ `--gemm-min-tokens` (default 2) tokens quantises the tokens once into
     4-token panels and runs an SDOT-by-element GEMM (micro-tile GM × PN,
-    GM = 1–3 row groups of 4, PN = 1–2 panels; L2 blocking NC groups, K
-    blocking KC blocks; default `--gemm-blocking 1,2,64,64`, chosen from window 1, see below). Threads take a
+    GM = 1–3 row groups of 4, PN = 1–2 panels; L2 blocking NC tokens, K
+    blocking KC blocks; M7's default `--gemm-blocking 1,2,64,64`, chosen from
+    window 1, and `1,2,128,128` since 2026-12-25, see below). Threads take a
     TM × TN grid over row groups × panels (default all threads over the row
     groups; `--gemm-grid`). `--gemm-min-tokens 0` is the M6 path (the GEMV
     once per token). Every output is bit-identical to the GEMV: the GEMM keeps
@@ -386,7 +387,9 @@ throttle bits 0, clock canary and firmware samples ≥ 2.35 GHz, i.e. the
   - *Tiled attention.* Prefill attention runs in tiles of 16 query rows × one
     KV head (keys and values read once per tile, shared by the GQA heads),
     with the same operations per query row in the same order as before, so
-    again bit-identical. Decode attention is unchanged.
+    again bit-identical. Decode attention is unchanged in M7 (since campaign
+    v2's build of 2026-12-24 it runs in the same tiles, split over the
+    threads by KV head).
   - *Per-phase threads.* `--threads-decode N` sets the decode path's threads
     apart from `-t` (prefill); unset, both are `-t`. The pool is sized for the
     larger and wakes only the threads a job uses.
