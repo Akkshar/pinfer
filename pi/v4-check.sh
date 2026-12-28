@@ -62,7 +62,7 @@ refs)
   w=$(mktemp -d ./v4-check.XXXXXX)
   trap 'rm -rf "$w"' EXIT
   { echo "commit $3"; echo "prompts $(prompts_sha)"; } >"$w/refs"
-  for m in "${NAMES[@]}"; do
+  for m in ${ONLY:-"${NAMES[@]}"}; do  # ONLY=<model>: one at a time, to be joined afterwards
     sums "$2" "$m" 1 >"$w/t1"
     sums "$2" "$m" 4 >"$w/t4"
     cmp -s "$w/t1" "$w/t4" || { echo "$m: 1 and 4 threads differ on the laptop; nothing written"; exit 3; }
