@@ -1,6 +1,6 @@
 # A prefill and decode roofline for LLM inference on the Raspberry Pi 5, and what a from-scratch engine learns from it
 
-> **Draft of 2026-12-27. Not published.** The numbers come from results campaign v3 (`results-v3a`, `results-v3b`, and for section 9 also `results-v3c-d2048`, `results-v3d-d2048` and `results-v3e-fa-d2048`), with these exceptions: the fusion test and its profile in section 6 and the accuracy tests in section 7 were run on earlier builds, and the stories in section 8 and the repeat in section 11 have runs of their own. Outline: [writeup-1-outline.md](writeup-1-outline.md).
+> **Draft of 2026-12-27. Not published.** The numbers come from results campaign v3 (`results-v3a`, `results-v3b`, and for section 9 also `results-v3c-d2048`, `results-v3d-d2048`, `results-v3e-fa-d2048`, `results-v3f-fa-tg128` and `results-v3g-fa-pp512`), with these exceptions: the fusion test and its profile in section 6 and the accuracy tests in section 7 were run on earlier builds, and the stories in section 8 and the repeat in section 11 have runs of their own. Outline: [writeup-1-outline.md](writeup-1-outline.md).
 
 This post is about an LLM inference engine written from scratch in Rust for one machine, the Raspberry Pi 5. AI sessions (Claude) wrote the code under my direction. The engine is measured against llama.cpp on the same board, with the same model files and the same kernel. The question is what limits each of them.
 
@@ -157,7 +157,7 @@ Everything so far started from an empty conversation. In this test, the engine f
 | 1.7B | 8-bit | 3.26 | 4.84 | 4.99 | 1.032 (1.028 to 1.037) |
 | 1.7B | 4-bit | 4.23 | 7.26 | 7.81 | 1.075 (1.061 to 1.086) |
 
-With flash attention off, llama.cpp generates text 1.48 to 2.14 times as fast as with it on. pinfer still leads in all four cases, but only by 3 to 26 %. That is the fairer comparison, and the one to quote. I tested the setting only after a long prompt, so the other sections compare pinfer with llama.cpp's defaults.
+With flash attention off, llama.cpp generates text 1.48 to 2.14 times as fast as with it on. pinfer still leads in all four cases, but only by 3 to 26 %. That is the fairer comparison, and the one to quote. Without a long prompt it's the other way round, and the default is llama.cpp's better setting. Turning flash attention off lowered its speed to between 0.46 and 0.70 times the default when it read a 512-token prompt, and to between 0.82 and 0.96 times when it generated text without a long prompt. So the other sections compare pinfer with llama.cpp's defaults.
 
 Where does the difference come from? Not from the weights. On three threads and with llama.cpp's defaults, the long prompt made each new token take 28 to 34 ms longer in pinfer and 147 to 152 ms longer in llama.cpp. On one thread, where no core waits for another, it was 83 to 85 ms in pinfer and 342 to 348 ms in llama.cpp. Those ranges cover both models and both formats. They are narrow, although the four files differ in size by a factor of five, so the extra time hardly depends on the weights.
 
@@ -172,7 +172,7 @@ The table leaves out four threads, and that favours pinfer. In a first trial, wi
 - One board, one cooler, one room.
 - One model family in two sizes, and two number formats.
 - One fixed llama.cpp version. A newer one may be faster.
-- In every speed test except the second one of section 9, llama.cpp ran with its default, flash attention on. I haven't measured whether turning it off also helps when reading a prompt, or without a long prompt.
+- Except in the extra tests of section 9, llama.cpp ran with its default, flash attention on. Without a long prompt I tested the other setting with only one of the two llama.cpp builds and only at the thread counts where each engine had been fastest: one and two for generating, three and four for reading.
 - Accuracy was tested in full on one text and on the 1.7B model only.
 - The best thread count is picked from the same runs that are reported, and the confidence intervals don't include that choice.
 - Without a long prompt, pinfer uses more memory: 1.06 to 1.09 times llama.cpp's peak. After a 2,048-token prompt it is 0.75 to 1.02 times.

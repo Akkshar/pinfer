@@ -122,7 +122,7 @@ def test_other_tables_never_see_it(tmp_path):
 def test_report_adds_the_section_and_the_facts(tmp_path):
     d = R.gather()
     assert "flash attention off" not in R.results_md(d) or d.fa
-    d.fa = campaign(tmp_path)
+    d.fa, d.fa_short = campaign(tmp_path), []  # E alone; F and G have sections of their own
     page = R.results_md(d)
     assert page.count("## Extra test: llama.cpp with flash attention off") == 1
     assert R.facts(d)[f"fa_words/pinfer_off/{R.MODELS[0]}"] == "pinfer faster"

@@ -712,6 +712,16 @@ build before measuring depth 2048, and to repeat blocks A and B on it. §9 and
     the setting doesn't help. Every ratio goes into RESULTS.md either way.
   - Not answered: other thread counts, the OpenMP build with `-fa off`, prompt
     lengths between 128 and 2048, and T = 4 after a long prompt.
+  - *Outcome (2026-12-28).* All 240 runs are valid. `-fa off` is slower in all
+    eight cells, so no cell needs a second ratio. The saving expected above, a few
+    ms per token in tg128, did not appear.
+  - *Disturbance during F and G.* From 2026-12-27 20:04 UTC on, the Pi's Wi-Fi driver
+    logged ten errors every 11 s or so (`brcmf_set_channel … reason -52`), and the
+    kernel also sends them to its 115200-baud serial console. In A to E no such line
+    falls into a run. In F and G about one per second does, equally often for all
+    three engines (0.94 to 1.01). At about 7 ms per line that is at most 0.7 % of one
+    core. That it stops a core at all is a guess. Off and on differ by 4 to 54 %, so
+    the readings don't depend on it.
 - **Profile of llama.cpp** (the user's yes; 2026-12-27, after E). For the write-up's
   section 9 only: which functions take the time that a 2048-token prompt adds.
   `pi/m9-llama-profile.sh` samples the pthread build at T = 3 while it generates,

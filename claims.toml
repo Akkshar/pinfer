@@ -8,6 +8,8 @@ version = "v3"
 campaigns = ["results-v3a", "results-v3b", "results-v3d-d2048", "results-v3c-d2048"]
 # Extra test E, llama.cpp with flash attention off: its own section, never in the other tables (METHOD.md §11).
 fa_test = "results-v3e-fa-d2048"
+# Extra tests F and G: the same setting without a long prompt.
+fa_short = { tg128 = "results-v3f-fa-tg128", pp512 = "results-v3g-fa-pp512" }
 # Where llama.cpp spends the extra time after a long prompt: one sampled run per case, no speeds (harness/llama_profile.py).
 llama_profile = "data/raw/m9v3-extras/llama-profile"
 # The same cells on the build before the prompt kernel and the cache layout changed: shown as "before", never as a ratio.
@@ -1020,4 +1022,68 @@ fact = "llama_prof/weights/max"
 value = 2
 tol = 0.5
 text = "at most about 2 % goes into the weights"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-short-min-pp512-readme"
+fact = "fa_ratio/off_on/qwen3-0.6b-q4_0/pp512"
+value = 0.46
+tol = 0.005
+text = "runs at 0.46×"
+files = ["README.md"]
+
+[[claim]]
+id = "fa-short-min-pp512-writeup"
+fact = "fa_ratio/off_on/qwen3-0.6b-q4_0/pp512"
+value = 0.46
+tol = 0.005
+text = "between 0.46 and"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-short-max-pp512-readme"
+fact = "fa_ratio/off_on/qwen3-1.7b-q8_0/pp512"
+value = 0.70
+tol = 0.005
+text = "to 0.70× its default speed"
+files = ["README.md"]
+
+[[claim]]
+id = "fa-short-max-pp512-writeup"
+fact = "fa_ratio/off_on/qwen3-1.7b-q8_0/pp512"
+value = 0.70
+tol = 0.005
+text = "and 0.70 times the default"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-short-min-tg128-readme"
+fact = "fa_ratio/off_on/qwen3-0.6b-q4_0/tg128"
+value = 0.82
+tol = 0.005
+text = "and at 0.82×"
+files = ["README.md"]
+
+[[claim]]
+id = "fa-short-min-tg128-writeup"
+fact = "fa_ratio/off_on/qwen3-0.6b-q4_0/tg128"
+value = 0.82
+tol = 0.005
+text = "between 0.82 and"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-short-max-tg128-readme"
+fact = "fa_ratio/off_on/qwen3-1.7b-q8_0/tg128"
+value = 0.96
+tol = 0.005
+text = "to 0.96× in `tg128`"
+files = ["README.md"]
+
+[[claim]]
+id = "fa-short-max-tg128-writeup"
+fact = "fa_ratio/off_on/qwen3-1.7b-q8_0/tg128"
+value = 0.96
+tol = 0.005
+text = "and 0.96 times when it generated"
 files = ["docs/writeup-1.md"]

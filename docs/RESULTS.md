@@ -266,6 +266,32 @@ Everywhere else llama.cpp runs with its default, flash attention on. `results-v3
 
 Turning flash attention off makes llama.cpp faster here for Qwen3-0.6B Q8_0, Qwen3-0.6B Q4_0, Qwen3-1.7B Q8_0, Qwen3-1.7B Q4_0: for these, the README and the write-up also give pinfer's ratio against that setting.
 
+## Extra test: llama.cpp with flash attention off, tg128
+
+`results-v3f-fa-tg128`, tg128, pthread build, 5 runs per cell, with pinfer in the same campaign. Every engine is at its own fastest thread count of T=1 or 2 (in brackets); other thread counts were not measured. Median [Q1–Q3] tok/s; ratios of medians with a bootstrap 95 % CI (10,000 resamples), which does not include the choice of T.
+
+| Model | pinfer | llama.cpp, on | llama.cpp, off | off / on | off counts as faster | pinfer / off | pinfer is |
+|---|---|---|---|---|---|---|---|
+| Qwen3-0.6B Q8_0 | 19.09 [19.07–19.28] (1) | 18.38 [18.32–18.40] (2) | 16.36 [16.33–16.44] (2) | 0.890 [0.879, 0.898] | no | 1.167 [1.160, 1.181] | faster |
+| Qwen3-0.6B Q4_0 | 32.01 [31.90–32.22] (2) | 33.39 [33.35–33.48] (2) | 27.39 [27.39–27.45] (2) | 0.821 [0.818, 0.827] | no | 1.168 [1.160, 1.179] | faster |
+| Qwen3-1.7B Q8_0 | 7.03 [7.02–7.04] (1) | 7.01 [7.01–7.02] (2) | 6.71 [6.68–6.71] (2) | 0.956 [0.951, 0.959] | no | 1.049 [1.045, 1.054] | faster |
+| Qwen3-1.7B Q4_0 | 11.88 [11.87–11.89] (2) | 12.82 [12.77–12.83] (2) | 11.82 [11.81–11.92] (2) | 0.922 [0.919, 0.944] | no | 1.005 [0.992, 1.007] | parity |
+
+Off counts as faster if the whole interval of off / on lies above 1 (METHOD.md §11, tests F and G). Then the README and the write-up give pinfer's ratio against that setting too.
+
+## Extra test: llama.cpp with flash attention off, pp512
+
+`results-v3g-fa-pp512`, pp512, pthread build, 5 runs per cell, with pinfer in the same campaign. Every engine is at its own fastest thread count of T=3 or 4 (in brackets); other thread counts were not measured. Median [Q1–Q3] tok/s; ratios of medians with a bootstrap 95 % CI (10,000 resamples), which does not include the choice of T.
+
+| Model | pinfer | llama.cpp, on | llama.cpp, off | off / on | off counts as faster | pinfer / off | pinfer is |
+|---|---|---|---|---|---|---|---|
+| Qwen3-0.6B Q8_0 | 192.58 [189.68–194.75] (4) | 183.95 [182.31–188.60] (4) | 94.27 [93.69–94.65] (4) | 0.512 [0.489, 0.525] | no | 2.043 [1.989, 2.093] | faster |
+| Qwen3-0.6B Q4_0 | 192.03 [185.49–193.11] (4) | 214.65 [213.93–218.14] (4) | 98.90 [98.20–100.61] (4) | 0.461 [0.444, 0.477] | no | 1.942 [1.837, 1.975] | faster |
+| Qwen3-1.7B Q8_0 | 87.36 [87.12–87.47] (4) | 59.71 [59.30–59.85] (3) | 41.76 [41.71–41.92] (3) | 0.699 [0.696, 0.707] | no | 2.092 [2.075, 2.101] | faster |
+| Qwen3-1.7B Q4_0 | 84.59 [84.28–85.12] (4) | 92.10 [91.98–92.10] (4) | 60.88 [60.83–61.09] (4) | 0.661 [0.647, 0.670] | no | 1.390 [1.376, 1.402] | faster |
+
+Off counts as faster if the whole interval of off / on lies above 1 (METHOD.md §11, tests F and G). Then the README and the write-up give pinfer's ratio against that setting too.
+
 ## Load time
 
 Process start to the end of a one-token prompt, T=4, no warm-up; median ms (n). Cold: the file's pages were dropped from the page cache first.
