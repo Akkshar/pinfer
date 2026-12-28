@@ -1,0 +1,5 @@
+qwen3-1.7b-q4_0/tg128: pinfer on 2 thread(s), llama.cpp (llama-pthread) on 2
+            pinfer tok/s  llama tok/s   ratio  95 % interval
+published          11.56        12.73   0.908  0.897 to 0.915  (results-v2a)
+here               11.70        12.85   0.910  0.902 to 0.915  (N = 10 and 10)
+REPRODUCED: the ratio measured here is inside the published interval

@@ -14,12 +14,15 @@ PI=${PI:-akksh@172.16.99.10}
 SSH=(ssh -o HostKeyAlias=172.16.99.10 "$PI")
 SCP=(scp -q -o HostKeyAlias=172.16.99.10)
 cd "$(dirname "$0")/.."
-specs=(pilot-v2 results-v2a results-v2b pilot-v2-d2048)
+specs=(pilot-v3 results-v3a results-v3b pilot-v3-d2048)
 STAGES=${STAGES:-"pilot a b extras"}
 [[ $STAGES =~ ^[a-z0-9\ ]+$ ]] || { echo "bad STAGES" >&2; exit 2; }
-# Blocks C and D: only when asked for, and only once frozen.
-[[ " $STAGES " == *" c "* ]] && specs+=(results-v2c-d2048)
-[[ " $STAGES " == *" d "* ]] && specs+=(results-v2d-d2048)
+# Blocks C and D and the extra tests E, F and G: only when asked for, and only once frozen.
+[[ " $STAGES " == *" c "* ]] && specs+=(results-v3c-d2048)
+[[ " $STAGES " == *" d "* ]] && specs+=(results-v3d-d2048)
+[[ " $STAGES " == *" e "* ]] && specs+=(results-v3e-fa-d2048)
+[[ " $STAGES " == *" f "* ]] && specs+=(results-v3f-fa-tg128)
+[[ " $STAGES " == *" g "* ]] && specs+=(results-v3g-fa-pp512)
 [[ $# -eq 3 ]] || { sed -n '2,6p' "$0" >&2; exit 2; }
 start=$(date -d "$1" +%s) latest=$(date -d "$2" +%s) stop=$(date -d "$3" +%s)
 ((start >= $(date +%s) - 60)) || { echo "$1 is in the past" >&2; exit 1; }
@@ -45,5 +48,5 @@ trap 'rm -rf "$tmp"' EXIT
 for s in "${specs[@]}"; do git show "HEAD:campaigns/$s.toml" >"$tmp/$s.toml"; done
 "${SCP[@]}" "$tmp"/*.toml "$PI:pi-infer/campaigns/"
 # `;` not `&&`: otherwise the backgrounded subshell holds ssh open.
-"${SSH[@]}" "cd ~ || exit 1; STAGES='$STAGES' ${NEED_C:+NEED_C=$((NEED_C))} ${NEED_D:+NEED_D=$((NEED_D))} nohup setsid pi-infer/m9v2/m9-chain.sh $start $latest $stop $(date +%s%3N) \$(awk '{printf \"%d\", \$1 * 1000}' /proc/uptime) $refs \
+"${SSH[@]}" "cd ~ || exit 1; STAGES='$STAGES' ${NEED_C:+NEED_C=$((NEED_C))} ${NEED_D:+NEED_D=$((NEED_D))} ${NEED_E:+NEED_E=$((NEED_E))} ${NEED_F:+NEED_F=$((NEED_F))} ${NEED_G:+NEED_G=$((NEED_G))} nohup setsid pi-infer/m9v3/m9-chain.sh $start $latest $stop $(date +%s%3N) \$(awk '{printf \"%d\", \$1 * 1000}' /proc/uptime) $refs \
   >>pi-infer/logs/m9-chain.log 2>&1 </dev/null & sleep 1; tail -1 ~/pi-infer/logs/m9-chain.log"

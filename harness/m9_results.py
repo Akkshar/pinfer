@@ -1,6 +1,7 @@
 """After pi/m9-pull.sh: check the new campaigns, then print what each gap and each "(check)" of docs/writeup-1.md needs.
 
-    uv run python m9_results.py                         the v2 campaigns that are in data/raw
+    uv run python m9_results.py                         the v3 campaigns that are in data/raw
+    uv run python m9_results.py --version v2            those of another version
     uv run python m9_results.py results-v1a results-v1b any others (the same questions put to older data)
 
 It writes nothing. Exit code 1 if a campaign fails a validity rule of METHOD.md. The numbers come from report.py's own
@@ -17,8 +18,7 @@ from pathlib import Path
 
 import report as R
 
-BLOCKS = ("results-v2a", "results-v2b", "results-v2d-d2048", "results-v2c-d2048")
-PILOTS = ("pilot-v2", "pilot-v2-d2048")
+NAMES = ("pilot-{}", "pilot-{}-d2048", "results-{}a", "results-{}b", "results-{}d-d2048", "results-{}c-d2048")
 HEAT = ("throttled_now", "sticky_new", "temp_max", "start_temp", "clock_dip", "canary_p")  # pi/m9-chain.sh
 GATE_C = 75.0
 PILOT_RUNS = 18  # pi/m9-chain.sh
@@ -56,7 +56,7 @@ def check_campaign(root: Path, name: str) -> tuple[list[str], str]:
 
 
 def load(root: Path, names: list[str]) -> R.Data:
-    cfg = {"threads": {"tg128@d2048": [1, 2, 3]}} if any(n.startswith("results-v2") for n in names) else {}
+    cfg = {} if any(n.startswith("results-v1") for n in names) else {"threads": {"tg128@d2048": [1, 2, 3]}}
     return R.campaigns(root, cfg, names)
 
 
@@ -105,7 +105,8 @@ def gaps(d: R.Data) -> list[tuple[str, str]]:
         if test == "tg128@d2048":
             for at, r in by.items():
                 x = [R.med(R.ts(d, e, m, test, t)) for e, t in (r["a"], r["b"])]
-                add(f"§9: {' '.join(R.name(m))}, {'best T' if at == 'best' else f'T={at}'}", f"{x[0]:.2f} vs {x[1]:.2f} tok/s, {R.r_cell(r)}, {r['words']}")
+                add(f"§9: {' '.join(R.name(m))}, {'best T' if at == 'best' else f'T={at}'}", f"{x[0]:.2f} vs {x[1]:.2f} tok/s, {R.r_cell(r)}, {r['words']}"
+                    + (f"; {share(m, test, 'a')} vs {share(m, test, 'b')} of the read bandwidth, KV cache counted" if at == "best" else ""))
     return out
 
 
@@ -132,9 +133,11 @@ def expectations(d: R.Data) -> list[tuple[str, bool, str]]:
         out += [
             ("§3: 1.7B Q4_0 is fastest at T=2 in both engines, slower at 3 and 4",
              all(x[1] == max(x) and x[3] < x[2] < x[1] for x in (a, b)), f"pinfer {fmt(a)}; llama.cpp {fmt(b)}"),
-            ("§3: in Q8_0 one thread is about as good as any number (within 3 %)",
-             all(x[0] >= 0.97 * max(x) for x in (a8, b8)), f"pinfer {fmt(a8)}; llama.cpp {fmt(b8)}"),
-            ("§3: Q8_0 generation about equal (best T within 5 %)", abs(max(a8) / max(b8) - 1) <= 0.05, f"ratio {max(a8) / max(b8):.3f}"),
+            ("§3 and README: in Q8_0 one thread is fastest for both, more only make them slower",
+             all(x[0] == max(x) for x in (a8, b8)), f"pinfer {fmt(a8)}; llama.cpp {fmt(b8)}"),
+            ("README: Q8_0 generation with two or more threads each: llama.cpp's median is higher", all(x < y for x, y in zip(a8[1:], b8[1:], strict=True)),
+             f"pinfer {fmt(a8)}; llama.cpp {fmt(b8)}"),
+            ("§3: Q8_0 generation nearly equal (best T within 5 %)", abs(max(a8) / max(b8) - 1) <= 0.05, f"ratio {max(a8) / max(b8):.3f}"),
             ("§3: Q4_0: llama.cpp ahead, close on one core (within 5 %), the gap opens with threads",
              max(a) < 0.97 * max(b) and a[0] >= 0.95 * b[0] and a[3] / b[3] < a[1] / b[1] < a[0] / b[0],
              "ratio at T=1..4: " + fmt([x / y for x, y in zip(a, b, strict=True)])),
@@ -143,21 +146,30 @@ def expectations(d: R.Data) -> list[tuple[str, bool, str]]:
     if min(map(len, (a, b, a8, b8))) == 4:
         out += [
             ("§4: a third and fourth core help pinfer's prompt", all(x[1] < x[2] < x[3] for x in (a, a8)), f"Q4_0 {fmt(a)}; Q8_0 {fmt(a8)}"),
-            ("§4: Q4_0: llama.cpp is clearly faster (over 10 %)", max(a) < 0.9 * max(b), f"ratio {max(a) / max(b):.3f}"),
-            ("§4: Q8_0: llama.cpp gets slower from T=3 to T=4", b8[3] < 0.97 * b8[2], f"llama.cpp {fmt(b8)}"),
+            ("§5: llama.cpp's Q4_0 prompts are fastest at T=4", b[3] == max(b), f"llama.cpp {fmt(b)}"),
+            ("§4: Q4_0: llama.cpp is faster (over 3 %)", max(a) < 0.97 * max(b), f"ratio {max(a) / max(b):.3f}"),
+            ("§4, §5 and README: 1.7B Q8_0: llama.cpp's prompts are fastest at T=3 and slower at T=4", b8[2] == max(b8) and b8[3] < 0.97 * b8[2], f"llama.cpp {fmt(b8)}"),
         ]
+    small = series(q, "qwen3-0.6b-q8_0", "pp512")
+    if len(small) == 4:
+        out.append(("§5: 0.6B Q8_0: llama.cpp's prompts are fastest at T=4", small[3] == max(small), f"llama.cpp {fmt(small)}"))
+    for e, who in ((p, "pinfer"), (q, "llama.cpp")):
+        for m in R.MODELS:
+            if len(x := series(e, m, "tg128@d2048")) == 3:
+                out.append((f"§9: {m} after the long prompt: {who} is fastest at T=3 of 1 to 3", x[2] == max(x), fmt(x)))
     return out
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("campaigns", nargs="*")
+    ap.add_argument("--version", default="v3")
     ap.add_argument("--root", type=Path, default=R.ROOT)
     a = ap.parse_args(argv)
     sys.stdout.reconfigure(encoding="utf-8")
-    here = [n for n in (a.campaigns or (*PILOTS, *BLOCKS)) if a.campaigns or (a.root / "data" / "raw" / n / "runs.jsonl").exists()]
+    here = [n for n in (a.campaigns or [x.format(a.version) for x in NAMES]) if a.campaigns or (a.root / "data" / "raw" / n / "runs.jsonl").exists()]
     if not here:
-        print("no v2 campaign in data/raw; run pi/m9-pull.sh first")
+        print(f"no {a.version} campaign in data/raw; run pi/m9-pull.sh first")
         return 1
     print("== 1. Are the runs valid?")
     failed = []

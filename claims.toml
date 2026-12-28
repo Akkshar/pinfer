@@ -1,131 +1,1114 @@
 # What the README says, and the raw data it must agree with (harness/claims.py,
 # the `claims` CI job). A claim whose fact moves out of `tol` fails the job.
 #
-# When blocks D and C (results-v2d-d2048, results-v2c-d2048) are complete, add them to campaigns.
+# A new campaign: set version, campaigns, before and the logs, run report.py, then claims.py --update.
 
 [report]
-version = "v2"
-campaigns = ["results-v2a", "results-v2b"]
-# The same cells on the build before attention was threaded: shown as "before", never as a ratio.
-before = ["results-v1a", "results-v1b"]
-prof_logs = ["data/raw/m9v2-extras/m9-extras-prof-20261224T223357Z.log"]
-load_logs = ["data/raw/m9v2-extras/m9-extras-load-20261224T224543Z.log"]
+version = "v3"
+engine = "891e21e"  # what was measured; the engine on main may be newer
+campaigns = ["results-v3a", "results-v3b", "results-v3d-d2048", "results-v3c-d2048"]
+# Extra test E, llama.cpp with flash attention off: its own section, never in the other tables (METHOD.md §11).
+fa_test = "results-v3e-fa-d2048"
+# Extra tests F and G: the same setting without a long prompt.
+fa_short = { tg128 = "results-v3f-fa-tg128", pp512 = "results-v3g-fa-pp512" }
+# Where llama.cpp spends the extra time after a long prompt: one sampled run per case, no speeds (harness/llama_profile.py).
+llama_profile = "data/raw/m9v3-extras/llama-profile"
+# The same cells on the build before the prompt kernel and the cache layout changed: shown as "before", never as a ratio.
+before = ["results-v2a", "results-v2b"]
+prof_logs = ["data/raw/m9v3-extras/m9-extras-prof-20261225T224050Z.log"]
+load_logs = ["data/raw/m9v3-extras/m9-extras-load-20261225T225237Z.log"]
 prose = ["README.md"]
+sources = ["docs/writeup-1.md"]
 quality = "data/derived/m8-quality/quality.json"
 threads = { "tg128@d2048" = [1, 2, 3] }
-not_planned = "Four threads at depth 2048 were left out of this campaign for both engines, because pinfer broke the 75 °C gate there in the pilot. llama.cpp's four-thread runs passed that pilot and were faster than its three-thread runs for both formats, so the best thread count at depth 2048 is the best of 1 to 3, and that favours pinfer."
+not_planned = "Four threads at depth 2048 were left out of this campaign for both engines, because pinfer broke the 75 °C gate there in the first pilot, while reading the prompt. That pilot ran only the 1.7B model, with an earlier pinfer build. llama.cpp's four-thread runs passed it and were faster than its three-thread runs for both formats (one run each), so the best thread count at depth 2048 is the best of 1 to 3, and that favours pinfer."
 
 [[claim]]
 id = "q8-prefill-best"
 fact = "ratio/qwen3-1.7b-q8_0/pp512/best"
-value = 1.44
+value = 1.47
 tol = 0.005
 words = "pinfer faster"
-text = "1.44× llama.cpp for Q8_0"
+text = "1.47× llama.cpp for Q8_0"
 files = ["README.md"]
 
 [[claim]]
 id = "q4-prefill-best"
 fact = "ratio/qwen3-1.7b-q4_0/pp512/best"
-value = 0.85
+value = 0.90
 tol = 0.005
 words = "pinfer slower"
-text = "0.85× for Q4_0"
+text = "0.90× for Q4_0"
 files = ["README.md"]
 
 [[claim]]
 id = "q8-prefill-t4"
 fact = "ratio/qwen3-1.7b-q8_0/pp512/T4"
-value = 2.06
+value = 2.14
 tol = 0.005
 words = "pinfer faster"
-text = "2.06× at four threads"
+text = "2.14× at four threads"
 files = ["README.md"]
 
 [[claim]]
 id = "q8-prefill-06b"
 fact = "ratio/qwen3-0.6b-q8_0/pp512/best"
-value = 0.97
+value = 1.00
 tol = 0.005
-words = "pinfer slower"
-text = "0.97× in Q8_0"
+words = "parity"
+text = "1.00× in Q8_0"
 files = ["README.md"]
 
 [[claim]]
 id = "q4-prefill-06b"
 fact = "ratio/qwen3-0.6b-q4_0/pp512/best"
-value = 0.83
+value = 0.86
 tol = 0.005
 words = "pinfer slower"
-text = "0.83× in Q4_0"
+text = "0.86× in Q4_0"
 files = ["README.md"]
 
 [[claim]]
 id = "q4-decode"
 fact = "ratio/qwen3-1.7b-q4_0/tg128/best"
-value = 0.91
+value = 0.90
 tol = 0.005
 words = "pinfer slower"
-text = "0.91× for the 1.7B model"
+text = "0.90× for the 1.7B model"
 files = ["README.md"]
 
 [[claim]]
 id = "q4-decode-06b"
 fact = "ratio/qwen3-0.6b-q4_0/tg128/best"
-value = 0.95
+value = 0.96
 tol = 0.005
 words = "pinfer slower"
-text = "0.95× for the 0.6B model"
+text = "0.96× for the 0.6B model"
 files = ["README.md"]
 
 [[claim]]
 id = "q8-decode-06b"
 fact = "ratio/qwen3-0.6b-q8_0/tg128/best"
-value = 1.04
+value = 1.05
 tol = 0.005
 words = "pinfer faster"
-text = "1.04× for the 0.6B model"
+text = "1.05× for the 0.6B model"
 files = ["README.md"]
 
 [[claim]]
 id = "q8-decode"
 fact = "ratio/qwen3-1.7b-q8_0/tg128/best"
-value = 1.02
+value = 1.03
 tol = 0.005
-words = "no detectable difference"
-text = "1.02× for the 1.7B model"
+words = "pinfer faster"
+text = "1.03× for the 1.7B model"
 files = ["README.md"]
 
 [[claim]]
 id = "q8-prefill-t3"
-fact = "ratio/qwen3-1.7b-q8_0/pp512/T3"
-value = 1.13
+fact = "ratio/qwen3-1.7b-q8_0/pp512/T1-3/high"
+value = 1.15
 tol = 0.005
 words = "pinfer faster"
-text = "to 1.13×"
+text = "to 1.15×"
 files = ["README.md"]
 
 [[claim]]
 id = "q8-prefill-t1"
-fact = "ratio/qwen3-1.7b-q8_0/pp512/T1"
-value = 1.07
+fact = "ratio/qwen3-1.7b-q8_0/pp512/T1-3/low"
+value = 1.09
 tol = 0.005
 words = "pinfer faster"
-text = "at 1.07×"
+text = "at 1.09×"
 files = ["README.md"]
 
 [[claim]]
 id = "memory-min"
-fact = "rss_ratio/min"
+fact = "rss_ratio/short/min"
 value = 1.06
 tol = 0.005
-text = "at 1.06×"
+words = "more"
+text = "models, at 1.06×"
 files = ["README.md"]
 
 [[claim]]
 id = "memory-max"
-fact = "rss_ratio/max"
+fact = "rss_ratio/short/max"
 value = 1.09
 tol = 0.005
+words = "more"
 text = "1.09× llama.cpp's"
 files = ["README.md"]
+
+# The campaign's numbers in docs/writeup-1.md (its other numbers come from earlier, finished runs).
+
+[[claim]]
+id = "post-intro-q4-decode"
+fact = "ratio/qwen3-1.7b-q4_0/tg128/best"
+value = 0.90
+tol = 0.005
+words = "pinfer slower"
+text = "at 0.90 times llama.cpp's speed in 4-bit form"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-intro-q8-decode"
+fact = "ratio/qwen3-1.7b-q8_0/tg128/best"
+value = 1.03
+tol = 0.005
+words = "pinfer faster"
+text = "and at 1.03 times in 8-bit form"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-intro-q8-prefill"
+fact = "ratio/qwen3-1.7b-q8_0/pp512/best"
+value = 1.47
+tol = 0.005
+words = "pinfer faster"
+text = "at 1.47 times llama.cpp's speed in 8-bit, but"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-intro-q4-prefill"
+fact = "ratio/qwen3-1.7b-q4_0/pp512/best"
+value = 0.90
+tol = 0.005
+words = "pinfer slower"
+text = "only at 0.90 times in 4-bit"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-bandwidth-t1"
+fact = "membw_read/1.7b/T1"
+value = 13.85
+tol = 0.005
+text = "| 1 | 13.85 |"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-bandwidth-t2"
+fact = "membw_read/1.7b/T2"
+value = 13.12
+tol = 0.005
+text = "| 2 | 13.12 |"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-bandwidth-t3"
+fact = "membw_read/1.7b/T3"
+value = 12.59
+tol = 0.005
+text = "| 3 | 12.59 |"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-bandwidth-t4"
+fact = "membw_read/1.7b/T4"
+value = 12.44
+tol = 0.005
+text = "| 4 | 12.44 |"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-sdot-t1"
+fact = "sdot/1.7b/T1"
+value = 154
+tol = 0.5
+text = "| 154 |"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-sdot-t2"
+fact = "sdot/1.7b/T2"
+value = 307
+tol = 0.5
+text = "| 307 |"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-sdot-t3"
+fact = "sdot/1.7b/T3"
+value = 461
+tol = 0.5
+text = "| 461 |"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-sdot-t4"
+fact = "sdot/1.7b/T4"
+value = 614
+tol = 0.5
+text = "| 614 |"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-q4-decode-share"
+fact = "ceiling_pct/pinfer/qwen3-1.7b-q4_0/tg128/best"
+value = 84
+tol = 0.5
+text = "pinfer reaches 84 % of it for the 1.7B model in 4-bit form"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-q4-decode-share-llama"
+fact = "ceiling_pct/llama/qwen3-1.7b-q4_0/tg128/best"
+value = 94
+tol = 0.5
+text = "llama.cpp reaches 94 %"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-q8-decode"
+fact = "ratio/qwen3-1.7b-q8_0/tg128/best"
+value = 1.03
+tol = 0.005
+words = "pinfer faster"
+text = "pinfer's median is 1.03 times llama.cpp's"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-q8-prefill-share"
+fact = "ceiling_pct/pinfer/qwen3-1.7b-q8_0/pp512/best"
+value = 39
+tol = 0.5
+text = "pinfer reaches 39 % of it for the 1.7B model in 8-bit form"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-q8-prefill"
+fact = "ratio/qwen3-1.7b-q8_0/pp512/best"
+value = 1.47
+tol = 0.005
+words = "pinfer faster"
+text = "1.47 times llama.cpp's speed, each at its best"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-q4-prefill"
+fact = "ratio/qwen3-1.7b-q4_0/pp512/best"
+value = 0.90
+tol = 0.005
+words = "pinfer slower"
+text = "**4-bit, 1.7B:** 0.90 times"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-q8-prefill-06b"
+fact = "ratio/qwen3-0.6b-q8_0/pp512/best"
+value = 1.00
+tol = 0.005
+words = "parity"
+text = "**0.6B:** 1.00 times in 8-bit"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-q4-prefill-06b"
+fact = "ratio/qwen3-0.6b-q4_0/pp512/best"
+value = 0.86
+tol = 0.005
+words = "pinfer slower"
+text = "0.86 times in 4-bit, where llama.cpp is faster"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-q8-prefill-t4"
+fact = "ratio/qwen3-1.7b-q8_0/pp512/T4"
+value = 2.14
+tol = 0.005
+words = "pinfer faster"
+text = "pinfer is 2.14 times as fast as llama.cpp"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-q8-best-prompt"
+fact = "best_t/pinfer/qwen3-1.7b-q8_0/pp512"
+value = 4
+tol = 0.5
+text = "| Q8_0 | 4 |"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-q8-best-gen"
+fact = "best_t/pinfer/qwen3-1.7b-q8_0/tg128"
+value = 1
+tol = 0.5
+text = "| 1 | generation 23 %"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-q8-lost"
+fact = "lost_at_4/qwen3-1.7b-q8_0/tg128"
+value = 23
+tol = 0.5
+text = "generation 23 % slower"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-q4-best-prompt"
+fact = "best_t/pinfer/qwen3-1.7b-q4_0/pp512"
+value = 4
+tol = 0.5
+text = "| Q4_0 | 4 |"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-q4-best-gen"
+fact = "best_t/pinfer/qwen3-1.7b-q4_0/tg128"
+value = 2
+tol = 0.5
+text = "| 2 | generation 15 %"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-q4-lost"
+fact = "lost_at_4/qwen3-1.7b-q4_0/tg128"
+value = 15
+tol = 0.5
+text = "generation 15 % slower"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-attention-17b"
+fact = "attention_pct/1.7b/pp512"
+value = 14
+tol = 0.5
+text = "attention takes about 14 % of the time on the 1.7B model"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-attention-06b"
+fact = "attention_pct/0.6b/pp512"
+value = 31
+tol = 0.5
+text = "and 31 % on the 0.6B model"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-memory-min"
+fact = "rss_ratio/short/min"
+value = 1.06
+tol = 0.005
+words = "more"
+text = "more memory: 1.06 to"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-memory-max"
+fact = "rss_ratio/short/max"
+value = 1.09
+tol = 0.005
+words = "more"
+text = "to 1.09 times llama.cpp's peak"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-prompt-block"
+fact = "gemm_nc"
+value = 128
+tol = 0.5
+text = "uses it for 128 tokens before it moves on"
+files = ["docs/writeup-1.md"]
+
+# After a 2048-token prompt (blocks C and D).
+[[claim]]
+id = "post-deep-0.6b-q8_0"
+fact = "ratio/qwen3-0.6b-q8_0/tg128@d2048/best"
+value = 2.2
+tol = 0.005
+words = "pinfer faster"
+text = "| 4.89 | 2.20 ("
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-deep-0.6b-q8_0-lo"
+fact = "ratio_lo/qwen3-0.6b-q8_0/tg128@d2048/best"
+value = 2.17
+tol = 0.005
+text = "(2.17 to"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-deep-0.6b-q8_0-hi"
+fact = "ratio_hi/qwen3-0.6b-q8_0/tg128@d2048/best"
+value = 2.23
+tol = 0.005
+text = "to 2.23) |"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-deep-0.6b-q8_0-pinfer"
+fact = "tok_s/pinfer/qwen3-0.6b-q8_0/tg128@d2048/T3"
+value = 10.77
+tol = 0.005
+text = "| 0.6B | 8-bit | 10.77 |"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-deep-0.6b-q8_0-llama"
+fact = "tok_s/llama-pthread/qwen3-0.6b-q8_0/tg128@d2048/T3"
+value = 4.89
+tol = 0.005
+text = "| 4.89 | 2.20 ("
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-deep-0.6b-q4_0"
+fact = "ratio/qwen3-0.6b-q4_0/tg128@d2048/best"
+value = 2.64
+tol = 0.005
+words = "pinfer faster"
+text = "| 5.57 | 2.64 ("
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-deep-0.6b-q4_0-lo"
+fact = "ratio_lo/qwen3-0.6b-q4_0/tg128@d2048/best"
+value = 2.61
+tol = 0.005
+text = "(2.61 to"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-deep-0.6b-q4_0-hi"
+fact = "ratio_hi/qwen3-0.6b-q4_0/tg128@d2048/best"
+value = 2.66
+tol = 0.005
+text = "to 2.66) |"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-deep-0.6b-q4_0-pinfer"
+fact = "tok_s/pinfer/qwen3-0.6b-q4_0/tg128@d2048/T3"
+value = 14.74
+tol = 0.005
+text = "| 0.6B | 4-bit | 14.74 |"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-deep-0.6b-q4_0-llama"
+fact = "tok_s/llama-pthread/qwen3-0.6b-q4_0/tg128@d2048/T3"
+value = 5.57
+tol = 0.005
+text = "| 5.57 | 2.64 ("
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-deep-1.7b-q8_0"
+fact = "ratio/qwen3-1.7b-q8_0/tg128@d2048/best"
+value = 1.53
+tol = 0.005
+words = "pinfer faster"
+text = "| 3.27 | 1.53 ("
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-deep-1.7b-q8_0-lo"
+fact = "ratio_lo/qwen3-1.7b-q8_0/tg128@d2048/best"
+value = 1.52
+tol = 0.005
+text = "(1.52 to"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-deep-1.7b-q8_0-hi"
+fact = "ratio_hi/qwen3-1.7b-q8_0/tg128@d2048/best"
+value = 1.53
+tol = 0.005
+text = "to 1.53) |"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-deep-1.7b-q8_0-pinfer"
+fact = "tok_s/pinfer/qwen3-1.7b-q8_0/tg128@d2048/T3"
+value = 4.99
+tol = 0.005
+text = "| 1.7B | 8-bit | 4.99 |"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-deep-1.7b-q8_0-llama"
+fact = "tok_s/llama-pthread/qwen3-1.7b-q8_0/tg128@d2048/T3"
+value = 3.27
+tol = 0.005
+text = "| 3.27 | 1.53 ("
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-deep-1.7b-q4_0"
+fact = "ratio/qwen3-1.7b-q4_0/tg128@d2048/best"
+value = 1.84
+tol = 0.005
+words = "pinfer faster"
+text = "| 4.24 | 1.84 ("
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-deep-1.7b-q4_0-lo"
+fact = "ratio_lo/qwen3-1.7b-q4_0/tg128@d2048/best"
+value = 1.83
+tol = 0.005
+text = "(1.83 to"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-deep-1.7b-q4_0-hi"
+fact = "ratio_hi/qwen3-1.7b-q4_0/tg128@d2048/best"
+value = 1.85
+tol = 0.005
+text = "to 1.85) |"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-deep-1.7b-q4_0-pinfer"
+fact = "tok_s/pinfer/qwen3-1.7b-q4_0/tg128@d2048/T3"
+value = 7.80
+tol = 0.005
+text = "| 1.7B | 4-bit | 7.80 |"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-deep-1.7b-q4_0-llama"
+fact = "tok_s/llama-pthread/qwen3-1.7b-q4_0/tg128@d2048/T3"
+value = 4.24
+tol = 0.005
+text = "| 4.24 | 1.84 ("
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "deep-0.6b-q8_0"
+fact = "ratio/qwen3-0.6b-q8_0/tg128@d2048/best"
+value = 2.2
+tol = 0.005
+words = "pinfer faster"
+text = "it is 2.20× in Q8_0"
+files = ["README.md"]
+
+[[claim]]
+id = "deep-0.6b-q4_0"
+fact = "ratio/qwen3-0.6b-q4_0/tg128@d2048/best"
+value = 2.64
+tol = 0.005
+words = "pinfer faster"
+text = "and 2.64× in Q4_0"
+files = ["README.md"]
+
+[[claim]]
+id = "deep-1.7b-q8_0"
+fact = "ratio/qwen3-1.7b-q8_0/tg128@d2048/best"
+value = 1.53
+tol = 0.005
+words = "pinfer faster"
+text = "0.6B model, 1.53×"
+files = ["README.md"]
+
+[[claim]]
+id = "deep-1.7b-q4_0"
+fact = "ratio/qwen3-1.7b-q4_0/tg128@d2048/best"
+value = 1.84
+tol = 0.005
+words = "pinfer faster"
+text = "and 1.84× for the 1.7B"
+files = ["README.md"]
+
+[[claim]]
+id = "post-extra-ms-pinfer-min"
+fact = "extra_ms/pinfer/all/T3/min"
+value = 28
+tol = 0.5
+text = "take 28 to"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-extra-ms-pinfer-max"
+fact = "extra_ms/pinfer/all/T3/max"
+value = 34
+tol = 0.5
+text = "to 34 ms longer in pinfer"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-extra-ms-llama-min"
+fact = "extra_ms/llama/all/T3/min"
+value = 147
+tol = 0.5
+text = "and 147 to"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-extra-ms-llama-max"
+fact = "extra_ms/llama/all/T3/max"
+value = 152
+tol = 0.5
+text = "to 152 ms longer in llama.cpp"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-memory-long-min"
+fact = "rss_ratio/long/min"
+value = 0.75
+tol = 0.005
+words = "less"
+text = "it is 0.75 to"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "memory-long-min"
+fact = "rss_ratio/long/min"
+value = 0.75
+tol = 0.005
+words = "less"
+text = "between 0.75×"
+files = ["README.md"]
+
+[[claim]]
+id = "post-memory-long-max"
+fact = "rss_ratio/long/max"
+value = 1.02
+tol = 0.005
+words = "more"
+text = "to 1.02 times"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "memory-long-max"
+fact = "rss_ratio/long/max"
+value = 1.02
+tol = 0.005
+words = "more"
+text = "and 1.02×"
+files = ["README.md"]
+
+[[claim]]
+id = "post-extra-ms-pinfer-t1-min"
+fact = "extra_ms/pinfer/all/T1/min"
+value = 83
+tol = 0.5
+text = "it was 83 to"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-extra-ms-pinfer-t1-max"
+fact = "extra_ms/pinfer/all/T1/max"
+value = 85
+tol = 0.5
+text = "to 85 ms in pinfer"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-extra-ms-llama-t1-min"
+fact = "extra_ms/llama/all/T1/min"
+value = 342
+tol = 0.5
+text = "and 342 to"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-extra-ms-llama-t1-max"
+fact = "extra_ms/llama/all/T1/max"
+value = 348
+tol = 0.5
+text = "to 348 ms in llama.cpp"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-kv-read-ms"
+fact = "kv_read_ms/T3"
+value = 19
+tol = 0.5
+text = "only about 19 ms per token"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-on-0.6b-q8_0"
+fact = "fa_tok_s/on/qwen3-0.6b-q8_0"
+value = 4.75
+tol = 0.005
+text = "| 4.75 | 8.88 |"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-off-0.6b-q8_0"
+fact = "fa_tok_s/off/qwen3-0.6b-q8_0"
+value = 8.88
+tol = 0.005
+text = "| 8.88 | 10.62 |"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-pinfer-0.6b-q8_0"
+fact = "fa_tok_s/pinfer/qwen3-0.6b-q8_0"
+value = 10.62
+tol = 0.005
+text = "| 10.62 | 1.197 ("
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-ratio-0.6b-q8_0"
+fact = "fa_ratio/pinfer_off/qwen3-0.6b-q8_0"
+value = 1.197
+tol = 0.0005
+words = "pinfer faster"
+text = "| 1.197 (1.170"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-ratio-lo-0.6b-q8_0"
+fact = "fa_ratio_lo/pinfer_off/qwen3-0.6b-q8_0"
+value = 1.170
+tol = 0.0005
+text = "(1.170 to"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-ratio-hi-0.6b-q8_0"
+fact = "fa_ratio_hi/pinfer_off/qwen3-0.6b-q8_0"
+value = 1.204
+tol = 0.0005
+text = "to 1.204) |"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-on-0.6b-q4_0"
+fact = "fa_tok_s/on/qwen3-0.6b-q4_0"
+value = 5.40
+tol = 0.005
+text = "| 5.40 | 11.55 |"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-off-0.6b-q4_0"
+fact = "fa_tok_s/off/qwen3-0.6b-q4_0"
+value = 11.55
+tol = 0.005
+text = "| 11.55 | 14.58 |"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-pinfer-0.6b-q4_0"
+fact = "fa_tok_s/pinfer/qwen3-0.6b-q4_0"
+value = 14.58
+tol = 0.005
+text = "| 14.58 | 1.262 ("
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-ratio-0.6b-q4_0"
+fact = "fa_ratio/pinfer_off/qwen3-0.6b-q4_0"
+value = 1.262
+tol = 0.0005
+words = "pinfer faster"
+text = "| 1.262 (1.255"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-ratio-lo-0.6b-q4_0"
+fact = "fa_ratio_lo/pinfer_off/qwen3-0.6b-q4_0"
+value = 1.255
+tol = 0.0005
+text = "(1.255 to"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-ratio-hi-0.6b-q4_0"
+fact = "fa_ratio_hi/pinfer_off/qwen3-0.6b-q4_0"
+value = 1.265
+tol = 0.0005
+text = "to 1.265) |"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-on-1.7b-q8_0"
+fact = "fa_tok_s/on/qwen3-1.7b-q8_0"
+value = 3.26
+tol = 0.005
+text = "| 3.26 | 4.84 |"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-off-1.7b-q8_0"
+fact = "fa_tok_s/off/qwen3-1.7b-q8_0"
+value = 4.84
+tol = 0.005
+text = "| 4.84 | 4.99 |"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-pinfer-1.7b-q8_0"
+fact = "fa_tok_s/pinfer/qwen3-1.7b-q8_0"
+value = 4.99
+tol = 0.005
+text = "| 4.99 | 1.032 ("
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-ratio-1.7b-q8_0"
+fact = "fa_ratio/pinfer_off/qwen3-1.7b-q8_0"
+value = 1.032
+tol = 0.0005
+words = "pinfer faster"
+text = "| 1.032 (1.028"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-ratio-lo-1.7b-q8_0"
+fact = "fa_ratio_lo/pinfer_off/qwen3-1.7b-q8_0"
+value = 1.028
+tol = 0.0005
+text = "(1.028 to"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-ratio-hi-1.7b-q8_0"
+fact = "fa_ratio_hi/pinfer_off/qwen3-1.7b-q8_0"
+value = 1.037
+tol = 0.0005
+text = "to 1.037) |"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-on-1.7b-q4_0"
+fact = "fa_tok_s/on/qwen3-1.7b-q4_0"
+value = 4.23
+tol = 0.005
+text = "| 4.23 | 7.26 |"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-off-1.7b-q4_0"
+fact = "fa_tok_s/off/qwen3-1.7b-q4_0"
+value = 7.26
+tol = 0.005
+text = "| 7.26 | 7.81 |"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-pinfer-1.7b-q4_0"
+fact = "fa_tok_s/pinfer/qwen3-1.7b-q4_0"
+value = 7.81
+tol = 0.005
+text = "| 7.81 | 1.075 ("
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-ratio-1.7b-q4_0"
+fact = "fa_ratio/pinfer_off/qwen3-1.7b-q4_0"
+value = 1.075
+tol = 0.0005
+words = "pinfer faster"
+text = "| 1.075 (1.061"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-ratio-lo-1.7b-q4_0"
+fact = "fa_ratio_lo/pinfer_off/qwen3-1.7b-q4_0"
+value = 1.061
+tol = 0.0005
+text = "(1.061 to"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-ratio-hi-1.7b-q4_0"
+fact = "fa_ratio_hi/pinfer_off/qwen3-1.7b-q4_0"
+value = 1.086
+tol = 0.0005
+text = "to 1.086) |"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-off-on-min"
+fact = "fa_ratio/off_on/qwen3-1.7b-q8_0"
+value = 1.48
+tol = 0.005
+words = "off faster"
+text = "generates text 1.48 to"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-off-on-max"
+fact = "fa_ratio/off_on/qwen3-0.6b-q4_0"
+value = 2.14
+tol = 0.005
+words = "off faster"
+text = "to 2.14 times as fast"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-saved-min"
+fact = "fa_saved_ms/min"
+value = 98
+tol = 0.5
+text = "it saves 98 to"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-saved-max"
+fact = "fa_saved_ms/max"
+value = 100
+tol = 0.5
+text = "to 100 ms per token in all four"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "readme-fa-0.6b-q8_0"
+fact = "fa_ratio/pinfer_off/qwen3-0.6b-q8_0"
+value = 1.2
+tol = 0.005
+words = "pinfer faster"
+text = "pinfer decodes faster than llama.cpp: 1.20× in Q8_0"
+files = ["README.md"]
+
+[[claim]]
+id = "readme-fa-0.6b-q4_0"
+fact = "fa_ratio/pinfer_off/qwen3-0.6b-q4_0"
+value = 1.26
+tol = 0.005
+words = "pinfer faster"
+text = "and 1.26× in Q4_0"
+files = ["README.md"]
+
+[[claim]]
+id = "readme-fa-1.7b-q8_0"
+fact = "fa_ratio/pinfer_off/qwen3-1.7b-q8_0"
+value = 1.03
+tol = 0.005
+words = "pinfer faster"
+text = "0.6B model, 1.03×"
+files = ["README.md"]
+
+[[claim]]
+id = "readme-fa-1.7b-q4_0"
+fact = "fa_ratio/pinfer_off/qwen3-1.7b-q4_0"
+value = 1.07
+tol = 0.005
+words = "pinfer faster"
+text = "and 1.07× for the 1.7B"
+files = ["README.md"]
+
+[[claim]]
+id = "llama-prof-attention-min"
+fact = "llama_prof/attention/min"
+value = 86
+tol = 0.5
+text = "adds, 86 to"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "llama-prof-attention-max"
+fact = "llama_prof/attention/max"
+value = 89
+tol = 0.5
+text = "to 89 % is spent in"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "llama-prof-waiting-min"
+fact = "llama_prof/waiting/min"
+value = 10
+tol = 0.5
+text = "Another 10 to"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "llama-prof-waiting-max"
+fact = "llama_prof/waiting/max"
+value = 11
+tol = 0.5
+text = "to 11 % is threads waiting"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "llama-prof-weights-max"
+fact = "llama_prof/weights/max"
+value = 2
+tol = 0.5
+text = "at most about 2 % goes into the weights"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-short-min-pp512-readme"
+fact = "fa_ratio/off_on/qwen3-0.6b-q4_0/pp512"
+value = 0.46
+tol = 0.005
+text = "runs at 0.46×"
+files = ["README.md"]
+
+[[claim]]
+id = "fa-short-min-pp512-writeup"
+fact = "fa_ratio/off_on/qwen3-0.6b-q4_0/pp512"
+value = 0.46
+tol = 0.005
+text = "between 0.46 and"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-short-max-pp512-readme"
+fact = "fa_ratio/off_on/qwen3-1.7b-q8_0/pp512"
+value = 0.70
+tol = 0.005
+text = "to 0.70× its default speed"
+files = ["README.md"]
+
+[[claim]]
+id = "fa-short-max-pp512-writeup"
+fact = "fa_ratio/off_on/qwen3-1.7b-q8_0/pp512"
+value = 0.70
+tol = 0.005
+text = "and 0.70 times the default"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-short-min-tg128-readme"
+fact = "fa_ratio/off_on/qwen3-0.6b-q4_0/tg128"
+value = 0.82
+tol = 0.005
+text = "and at 0.82×"
+files = ["README.md"]
+
+[[claim]]
+id = "fa-short-min-tg128-writeup"
+fact = "fa_ratio/off_on/qwen3-0.6b-q4_0/tg128"
+value = 0.82
+tol = 0.005
+text = "between 0.82 and"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "fa-short-max-tg128-readme"
+fact = "fa_ratio/off_on/qwen3-1.7b-q8_0/tg128"
+value = 0.96
+tol = 0.005
+text = "to 0.96× in `tg128`"
+files = ["README.md"]
+
+[[claim]]
+id = "fa-short-max-tg128-writeup"
+fact = "fa_ratio/off_on/qwen3-1.7b-q8_0/tg128"
+value = 0.96
+tol = 0.005
+text = "and 0.96 times when it generated"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "repeat-1.7b-q8_0-tg128-readme"
+fact = "fa_ratio/pinfer_on/qwen3-1.7b-q8_0/tg128"
+value = 1.00
+tol = 0.005
+text = "one llama.cpp build and gave 1.00×"
+files = ["README.md"]
+
+[[claim]]
+id = "repeat-1.7b-q8_0-tg128-writeup-short"
+fact = "fa_ratio/pinfer_on/qwen3-1.7b-q8_0/tg128"
+value = 1.00
+tol = 0.005
+text = "which a later repeat put at 1.00"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "repeat-1.7b-q8_0-tg128-writeup"
+fact = "fa_ratio/pinfer_on/qwen3-1.7b-q8_0/tg128"
+value = 1.00
+tol = 0.005
+text = "one llama.cpp build, gave 1.00"
+files = ["docs/writeup-1.md"]

@@ -63,7 +63,7 @@ def test_the_values_are_those_of_the_report():
     f, g = report.facts(d), dict(M.gaps(d))
     assert g["intro and §4: 1.7B Q4_0 pp512, best T"].startswith(f"{f['ratio/qwen3-1.7b-q4_0/pp512/best']:.2f}×")
     assert "no data" not in " ".join(g.values())
-    assert len(M.expectations(d)) == 8
+    assert len(M.expectations(d)) == 11
 
 
 def test_an_expectation_can_fail():
