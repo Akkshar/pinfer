@@ -7,7 +7,7 @@ This post is about an LLM inference engine written from scratch in Rust for one 
 The short version:
 
 1. Generating text is limited by memory bandwidth. Reading the prompt is limited by arithmetic. They need different optimisations and different thread counts.
-2. At their best thread counts, my engine generates text with the 1.7B model at 0.90 times llama.cpp's speed in 4-bit form and at 1.03 times in 8-bit form. It reads prompts at 1.47 times llama.cpp's speed in 8-bit, but only at 0.90 times in 4-bit.
+2. At their best thread counts, my engine generates text with the 1.7B model at 0.90 times llama.cpp's speed in 4-bit form and at 1.03 times in 8-bit form, which a later repeat put at 1.00. It reads prompts at 1.47 times llama.cpp's speed in 8-bit, but only at 0.90 times in 4-bit.
 3. On the 1.7B model its answers are as good as llama.cpp's, by a rule that I fixed before seeing the result.
 
 ## 1. The question
@@ -48,7 +48,7 @@ It also means that more cores stop helping early. The 1.7B model in 4-bit form i
 
 ![Tokens per second against threads, for the prompt and for generation](fig-threads.svg)
 
-In 8-bit form the two engines are nearly equal at their best: pinfer's median is 1.03 times llama.cpp's, just over the 3 % below which I count no difference. In 4-bit form llama.cpp is ahead. In both forms the engines are close on one core, and llama.cpp pulls ahead as threads are added. That fits an explanation in which the cores share the bus less efficiently in my engine. The profile is consistent with it but doesn't prove it.
+In 8-bit form the two engines are nearly equal at their best: pinfer's median is 1.03 times llama.cpp's, just over the 3 % below which I count no difference. A repeat inside an extra test, with five runs and one llama.cpp build, gave 1.00. So I treat the two as equal here. In 4-bit form llama.cpp is ahead. In both forms the engines are close on one core, and llama.cpp pulls ahead as threads are added. That fits an explanation in which the cores share the bus less efficiently in my engine. The profile is consistent with it but doesn't prove it.
 
 ## 4. Reading the prompt is an arithmetic problem
 
@@ -173,6 +173,7 @@ The table leaves out four threads, and that favours pinfer. In a first trial, wi
 - One model family in two sizes, and two number formats.
 - One fixed llama.cpp version. A newer one may be faster.
 - Except in the extra tests of section 9, llama.cpp ran with its default, flash attention on. Without a long prompt I tested the other setting with only one of the two llama.cpp builds and only at the thread counts where each engine had been fastest: one and two for generating, three and four for reading.
+- The intervals cover the spread within one campaign, not between two. The extra tests also repeated eight comparisons with llama.cpp's default, and the ratios moved by up to 0.05.
 - Accuracy was tested in full on one text and on the 1.7B model only.
 - The best thread count is picked from the same runs that are reported, and the confidence intervals don't include that choice.
 - Without a long prompt, pinfer uses more memory: 1.06 to 1.09 times llama.cpp's peak. After a 2,048-token prompt it is 0.75 to 1.02 times.

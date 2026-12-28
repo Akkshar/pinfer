@@ -715,6 +715,11 @@ build before measuring depth 2048, and to repeat blocks A and B on it. §9 and
   - *Outcome (2026-12-28).* All 240 runs are valid. `-fa off` is slower in all
     eight cells, so no cell needs a second ratio. The saving expected above, a few
     ms per token in tg128, did not appear.
+  - *Not planned: a repeat of A and B.* F and G also hold pinfer against llama.cpp's
+    default (N = 5, pthread build only). Those ratios differ from A's and B's by up
+    to 0.05, more than the intervals suggest. Qwen3-1.7B Q8_0 tg128 comes out at
+    1.003 [1.000, 1.005] instead of 1.034 [1.016, 1.039], so the README and the
+    write-up say so next to the 1.03. A and B stay the published campaign.
   - *Disturbance during F and G.* From 2026-12-27 20:04 UTC on, the Pi's Wi-Fi driver
     logged ten errors every 11 s or so (`brcmf_set_channel … reason -52`), and the
     kernel also sends them to its 115200-baud serial console. In A to E no such line

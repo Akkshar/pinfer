@@ -149,6 +149,7 @@ def short_read(root: Path, name: str, test: str) -> dict:
         ts = {e: got[(e, m, test, t)]["ts"] for e, t in best.items()}
         off_on = _ratio(ts[OFF], ts[ON], "off", f"off/on {m} {test}")
         out[m] = {"ts": ts, "T": best, "off_on": off_on, "pinfer_off": _ratio(ts[PINFER], ts[OFF], PINFER, f"pinfer/off {m} {test}"),
+                  "pinfer_on": _ratio(ts[PINFER], ts[ON], PINFER, f"pinfer/on {m} {test}"),  # not planned: a repeat of A/B's comparison
                   "off_counts": off_on["lo"] > 1}
     return {"name": name, "test": test, "problems": [], "cells": out}
 
@@ -159,7 +160,7 @@ def short_facts(x: dict) -> dict[str, float | str]:
     for m, c in x["cells"].items():
         k = f"{m}/{x['test']}"
         f |= {f"fa_tok_s/{who}/{k}": float(np.median(c["ts"][e])) for who, e in (("pinfer", PINFER), ("on", ON), ("off", OFF))}
-        for which in ("off_on", "pinfer_off"):
+        for which in ("off_on", "pinfer_off", "pinfer_on"):
             r = c[which]
             f |= {f"fa_ratio/{which}/{k}": r["ratio"], f"fa_ratio_lo/{which}/{k}": r["lo"], f"fa_ratio_hi/{which}/{k}": r["hi"], f"fa_words/{which}/{k}": r["words"]}
     return f
@@ -189,7 +190,7 @@ def short_section(x: dict, order, name) -> list[str]:
     L += [f"`{x['name']}`, {test}, pthread build, {N} runs per cell, with pinfer in the same campaign. Every engine is at its own fastest thread "
           f"count of T={threads} (in brackets); other thread counts were not measured. Median [Q1–Q3] tok/s; ratios of medians with a bootstrap "
           f"95 % CI ({BOOTSTRAP:,} resamples), which does not include the choice of T.", "",
-          "| Model | pinfer | llama.cpp, on | llama.cpp, off | off / on | off counts as faster | pinfer / off | pinfer is |", "|" + "---|" * 8]
+          "| Model | pinfer | llama.cpp, on | llama.cpp, off | off / on | off counts as faster | pinfer / off | pinfer is | pinfer / on, a repeat |", "|" + "---|" * 9]
     for m in (m for m in order if m in x["cells"]):
         c = x["cells"][m]
 
@@ -201,6 +202,7 @@ def short_section(x: dict, order, name) -> list[str]:
             return f"{r['ratio']:.3f} [{r['lo']:.3f}, {r['hi']:.3f}]"
 
         L.append(f"| {' '.join(name(m))} | {speed(PINFER)} | {speed(ON)} | {speed(OFF)} | {rat(c['off_on'])} | {'yes' if c['off_counts'] else 'no'} "
-                 f"| {rat(c['pinfer_off'])} | {c['pinfer_off']['words'].removeprefix('pinfer ')} |")
-    return L + ["", "Off counts as faster if the whole interval of off / on lies above 1 (METHOD.md §11, tests F and G). Then the README and the "
+                 f"| {rat(c['pinfer_off'])} | {c['pinfer_off']['words'].removeprefix('pinfer ')} | {rat(c['pinfer_on'])} |")
+    return L + ["", "The last column wasn't part of the plan. It repeats the comparison of the main table with fewer runs and one llama.cpp build.",
+                "", "Off counts as faster if the whole interval of off / on lies above 1 (METHOD.md §11, tests F and G). Then the README and the "
                 "write-up give pinfer's ratio against that setting too.", ""]

@@ -1087,3 +1087,27 @@ value = 0.96
 tol = 0.005
 text = "and 0.96 times when it generated"
 files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "repeat-1.7b-q8_0-tg128-readme"
+fact = "fa_ratio/pinfer_on/qwen3-1.7b-q8_0/tg128"
+value = 1.00
+tol = 0.005
+text = "one llama.cpp build and gave 1.00×"
+files = ["README.md"]
+
+[[claim]]
+id = "repeat-1.7b-q8_0-tg128-writeup-short"
+fact = "fa_ratio/pinfer_on/qwen3-1.7b-q8_0/tg128"
+value = 1.00
+tol = 0.005
+text = "which a later repeat put at 1.00"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "repeat-1.7b-q8_0-tg128-writeup"
+fact = "fa_ratio/pinfer_on/qwen3-1.7b-q8_0/tg128"
+value = 1.00
+tol = 0.005
+text = "one llama.cpp build, gave 1.00"
+files = ["docs/writeup-1.md"]

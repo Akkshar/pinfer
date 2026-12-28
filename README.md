@@ -18,7 +18,7 @@ With each engine at its best thread count, the other results are:
 
 - Prefill of the 0.6B model: 1.00× in Q8_0 and 0.86× in Q4_0.
 - Decode in Q4_0: 0.96× for the 0.6B model and 0.90× for the 1.7B model.
-- Decode in Q8_0: 1.05× for the 0.6B model. It is 1.03× for the 1.7B model, just over the three percent that [METHOD.md](docs/METHOD.md) requires for a gain. pinfer's best Q8_0 decode is at one thread; with two or more threads each, llama.cpp's median is higher.
+- Decode in Q8_0: 1.05× for the 0.6B model. It is 1.03× for the 1.7B model, just over the three percent that [METHOD.md](docs/METHOD.md) requires for a gain. An extra test repeated that with five runs and one llama.cpp build and gave 1.00×, so treat the two as level there. pinfer's best Q8_0 decode is at one thread; with two or more threads each, llama.cpp's median is higher.
 
 After a long prompt (`tg128@d2048`), the size of the lead depends on one llama.cpp setting, flash attention. With it off, which is llama.cpp's better setting there, pinfer decodes faster than llama.cpp: 1.20× in Q8_0 and 1.26× in Q4_0 for the 0.6B model, 1.03× and 1.07× for the 1.7B model (the extra test in [RESULTS.md](docs/RESULTS.md), on three threads). Against llama.cpp's default, which the table shows, it is 2.20× in Q8_0 and 2.64× in Q4_0 for the 0.6B model, 1.53× and 1.84× for the 1.7B model. Four threads were left out for both engines, which favours pinfer (the note above the table says why). Without a long prompt the default is llama.cpp's better setting: with flash attention off it runs at 0.46× to 0.70× its default speed in `pp512` and at 0.82× to 0.96× in `tg128`, measured with one build and two thread counts per test. So every other row compares with the default.
 
