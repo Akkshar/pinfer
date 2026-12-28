@@ -24,10 +24,11 @@ def repo(tmp_path):
     paths = ["claims.toml", "README.md", "docs/RESULTS.md", "docs/ROOFLINE.md", "docs/roofline.svg", "docs/repro-cells.json", "docs/writeup-1.md", *FIGURES]
     paths += re.findall(r'"(data/(?:raw|derived)/[^"]+)"', cfg)
     rep = report.tomllib.loads(cfg)["report"]
-    for name in rep["campaigns"] + rep.get("before", []) + [rep["fa_test"]] * ("fa_test" in rep) + list(rep.get("fa_short", {}).values()):
+    for name in rep["campaigns"] + rep.get("before", []) + [rep["fa_test"]] * ("fa_test" in rep) + list(rep.get("fa_short", {}).values()) + rep.get("v4p", []):
         raw = report.ROOT / "data" / "raw" / name
         paths += [f"data/raw/{name}/{p}" for p in ("manifest.json", "runs.jsonl")]
         paths += [p.relative_to(report.ROOT).as_posix() for p in (raw / "ceilings").glob("*.jsonl")]
+    paths += [report.v4_report.LOG] * ("v4p" in rep)
     for p in paths:
         (tmp_path / p).parent.mkdir(parents=True, exist_ok=True)
         (shutil.copytree if (report.ROOT / p).is_dir() else shutil.copy)(report.ROOT / p, tmp_path / p)

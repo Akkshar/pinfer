@@ -133,8 +133,8 @@ def sentences(root: Path, cfg: dict, d: report.Data) -> list[str]:
         for want in [f"results campaign {cfg['report'].get('version', 'v1')} ", *(f"`{n}`" for n in names)]:
             if want not in text:
                 errors.append(f"{f}: does not name its source {want.strip()!r}")
-        for n in sorted(set(re.findall(r"`(results-v[\w-]+)`", text)) - set(names)):
-            errors.append(f"{f}: names `{n}`, which is not in [report].campaigns or fa_test")
+        for n in sorted(set(re.findall(r"`(results-v[\w-]+)`", text)) - set(names) - set(rep.get("v4p", []))):
+            errors.append(f"{f}: names `{n}`, which is not in [report].campaigns, fa_test or v4p")
         errors += [f"no longer true: {s} ({numbers})" for s, holds, numbers in m9_results.expectations(d) if not holds]
     return errors
 

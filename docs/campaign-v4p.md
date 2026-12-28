@@ -62,6 +62,7 @@ So the ten rounds are split into two days with five each:
 3. The specs' headers say FROZEN, and METHOD.md §12 is written, in a commit pushed before the first run.
 4. Day 1: `STAGES="check pilot day1" pi/v4-queue.sh <start> <latest start> <stop by>`. It needs about 2 h 40 min: 10 for the check, 25 for the pilot, 100 for the day, and room.
 5. Day 2, at least 12 h after day 1's last run: `STAGES="day2" pi/v4-queue.sh ...`, about 2 h 5 min.
+6. Afterwards, on the laptop: `pi/v4-pull.sh`, commit the data, add `v4p = ["results-v4p-day1", "results-v4p-day2"]` to `[report]` in claims.toml, then `report.py` and `claims.py --update`. The report then has its own section in RESULTS.md and a note under the README's table (`harness/analysis/v4_report.py`). By hand: the README's and the write-up's sentences on the changed engine.
 
 `pi/v4-chain.sh` applies the rules on the Pi, first when it is queued and again before it measures:
 
@@ -79,4 +80,4 @@ Only on the laptop, with a fake Pi: `pi/v4-check-test.sh` (36 cases) and `pi/v4-
 
 ## The user's decision
 
-Approved on 28 December 2026 ("Book it"): this small campaign, prompts only, on 29 and 30 December. Repeating all of M9's table would take about 18 h (v3's blocks took 4.8, 1.8, 7.1 and 3.8 h) and is left for a larger change, such as the K-quant formats.
+Approved on 28 December 2026 ("Book it"): this small campaign, prompts only, on 29 and 30 December. Late on 28 December the user moved day 1 forward to that night ("Start it tonight"). Repeating all of M9's table would take about 18 h (v3's blocks took 4.8, 1.8, 7.1 and 3.8 h) and is left for a larger change, such as the K-quant formats.
