@@ -188,7 +188,7 @@ Caches: L1d 64 KiB, L2 512 KiB per core, L3 2 MiB shared, 64 B lines. Pages are 
 - **Activations.** Quantised per 32-element block to Q8_0 (scale fp16→f32), the same scheme llama.cpp uses for `q4_0·q8_0` and `q8_0·q8_0`. The numerics are then comparable and differences come from accumulation order and rounding only.
 - **Decode GEMV.** Rows are interleaved by 4 so one activation block load feeds 4 rows. `vdotq_laneq_s32` (by-element) is used where it saves loads, with ≥ 4 independent accumulators and the Q4_0 nibble unpack folded into the −8 offset. Threads take a static, contiguous partition of output rows.
 - **Prefill GEMM.** Packed activation panels × repacked weight panels, an SDOT by-element micro-kernel with the tile sized from register count (32 V-registers), and cache blocking for L1 64 KiB / L2 512 KiB. Threads partition 2-D tiles. The shapes are tuned in M7, not guessed here.
-- **Attention.** The KV cache is **f16** (llama.cpp's default `-ctk f16 -ctv f16`), laid out `[layer][pos][kv_head][head_dim]`.
+- **Attention.** The KV cache is **f16** (llama.cpp's default `-ctk f16 -ctv f16`), laid out `[layer][kv_head][pos][head_dim]`. (Until campaign v3 the position came before the head; see [prefill-ab.md](docs/prefill-ab.md).)
   - Decode: per-head dot products in f32 over `fcvtl`-widened f16 keys, with online softmax.
   - Prefill: tiled causal attention.
   - GQA 16/8 shares each KV head between 2 query heads.
