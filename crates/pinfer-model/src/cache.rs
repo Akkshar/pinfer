@@ -52,7 +52,7 @@ impl KvElem for f32 {
     #[inline]
     fn axpy(out: &mut [f32], w: f32, v: &[f32]) {
         for (o, &x) in out.iter_mut().zip(v) {
-            *o += w * x;
+            *o = w.mul_add(x, *o);
         }
     }
 

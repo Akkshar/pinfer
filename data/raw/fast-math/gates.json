@@ -1,0 +1,477 @@
+{
+ "rows": [
+  {
+   "model": "qwen3-0.6b-q8_0",
+   "llama_vs_f16": {
+    "file": "data/raw/fast-math/0.6b/llama-q8_0-vs-f16.log",
+    "kld": [
+     0.002497,
+     7.3e-05
+    ],
+    "top": [
+     96.906,
+     0.362
+    ],
+    "ppl": [
+     22.962134,
+     1.627806
+    ],
+    "ppl_base": [
+     22.706861,
+     1.5808
+    ]
+   },
+   "pinfer_vs_f16": {
+    "file": "data/raw/fast-math/0.6b/pinfer-q8_0-vs-f16.log",
+    "kld": [
+     0.002453,
+     7.7e-05
+    ],
+    "top": [
+     96.732,
+     0.371
+    ],
+    "ppl": [
+     22.997457,
+     1.631132
+    ],
+    "ppl_base": [
+     22.706861,
+     1.5808
+    ],
+    "tokens": [
+     4608.0,
+     299078.0
+    ]
+   },
+   "pinfer_vs_llama": {
+    "file": "data/raw/fast-math/0.6b/pinfer-q8_0-vs-llama-q8_0.log",
+    "kld": [
+     0.001474,
+     3.5e-05
+    ],
+    "top": [
+     97.211,
+     0.344
+    ],
+    "ppl": [
+     22.997457,
+     1.631132
+    ],
+    "ppl_base": [
+     22.651564,
+     1.575317
+    ]
+   },
+   "floor": {
+    "file": "data/raw/fast-math/0.6b/floor-q8_0/llama-nofa-vs-llama-fa.log",
+    "kld": [
+     0.001398,
+     4.2e-05
+    ],
+    "top": [
+     97.56,
+     0.322
+    ],
+    "ppl": [
+     22.988636,
+     1.629552
+    ],
+    "ppl_base": [
+     22.651564,
+     1.575317
+    ]
+   },
+   "cross_check": {
+    "file": "data/raw/fast-math/0.6b/llama-q8_0-vs-pinfer-q8_0.log",
+    "kld": [
+     0.001472,
+     3.6e-05
+    ],
+    "top": [
+     97.211,
+     0.344
+    ],
+    "ppl": [
+     22.962134,
+     1.627806
+    ],
+    "ppl_base": [
+     22.682974,
+     1.578109
+    ]
+   },
+   "ppl_f16": [
+    23.0279,
+    1.63498
+   ],
+   "gates": {
+    "G1_ratio": 0.9823788546255506,
+    "G1_pass": true,
+    "G2_ratio": 1.0543633762517883,
+    "G2_pass": true,
+    "G3_drop_pp": 0.34900000000000375,
+    "G3_pass": true,
+    "cross_check_diff": 2.0000000000000486e-06,
+    "cross_check_pass": true,
+    "tokens_equal": true
+   },
+   "pass": true
+  },
+  {
+   "model": "qwen3-0.6b-q4_0",
+   "llama_vs_f16": {
+    "file": "data/raw/fast-math/0.6b/llama-q4_0-vs-f16.log",
+    "kld": [
+     0.236423,
+     0.006843
+    ],
+    "top": [
+     73.813,
+     0.918
+    ],
+    "ppl": [
+     26.262517,
+     1.827557
+    ],
+    "ppl_base": [
+     22.706861,
+     1.5808
+    ]
+   },
+   "pinfer_vs_f16": {
+    "file": "data/raw/fast-math/0.6b/pinfer-q4_0-vs-f16.log",
+    "kld": [
+     0.23666,
+     0.006886
+    ],
+    "top": [
+     73.813,
+     0.918
+    ],
+    "ppl": [
+     26.290886,
+     1.828708
+    ],
+    "ppl_base": [
+     22.706861,
+     1.5808
+    ],
+    "tokens": [
+     4608.0,
+     299078.0
+    ]
+   },
+   "pinfer_vs_llama": {
+    "file": "data/raw/fast-math/0.6b/pinfer-q4_0-vs-llama-q4_0.log",
+    "kld": [
+     0.001686,
+     0.000121
+    ],
+    "top": [
+     97.647,
+     0.316
+    ],
+    "ppl": [
+     26.290886,
+     1.828708
+    ],
+    "ppl_base": [
+     26.062814,
+     1.79505
+    ]
+   },
+   "floor": {
+    "file": "data/raw/fast-math/0.6b/floor-q4_0/llama-nofa-vs-llama-fa.log",
+    "kld": [
+     0.001581,
+     4.2e-05
+    ],
+    "top": [
+     97.211,
+     0.344
+    ],
+    "ppl": [
+     26.224952,
+     1.824375
+    ],
+    "ppl_base": [
+     26.062814,
+     1.79505
+    ]
+   },
+   "cross_check": {
+    "file": "data/raw/fast-math/0.6b/llama-q4_0-vs-pinfer-q4_0.log",
+    "kld": [
+     0.001684,
+     0.000111
+    ],
+    "top": [
+     97.647,
+     0.316
+    ],
+    "ppl": [
+     26.262517,
+     1.827557
+    ],
+    "ppl_base": [
+     26.085465,
+     1.795281
+    ]
+   },
+   "ppl_f16": [
+    23.0279,
+    1.63498
+   ],
+   "gates": {
+    "G1_ratio": 1.001002440540895,
+    "G1_pass": true,
+    "G2_ratio": 1.0664136622390892,
+    "G2_pass": true,
+    "G3_drop_pp": -0.43600000000000705,
+    "G3_pass": true,
+    "cross_check_diff": 2.0000000000000486e-06,
+    "cross_check_pass": true,
+    "tokens_equal": true
+   },
+   "pass": true
+  },
+  {
+   "model": "qwen3-1.7b-q8_0",
+   "llama_vs_f16": {
+    "file": "data/raw/fast-math/1.7b/llama-q8_0-vs-f16.log",
+    "kld": [
+     0.003106,
+     0.00015
+    ],
+    "top": [
+     97.473,
+     0.328
+    ],
+    "ppl": [
+     17.854892,
+     1.360915
+    ],
+    "ppl_base": [
+     17.371181,
+     1.284644
+    ]
+   },
+   "pinfer_vs_f16": {
+    "file": "data/raw/fast-math/1.7b/pinfer-q8_0-vs-f16.log",
+    "kld": [
+     0.003245,
+     0.000181
+    ],
+    "top": [
+     97.647,
+     0.316
+    ],
+    "ppl": [
+     17.839045,
+     1.359713
+    ],
+    "ppl_base": [
+     17.371181,
+     1.284644
+    ],
+    "tokens": [
+     4608.0,
+     299078.0
+    ]
+   },
+   "pinfer_vs_llama": {
+    "file": "data/raw/fast-math/1.7b/pinfer-q8_0-vs-llama-q8_0.log",
+    "kld": [
+     0.00184,
+     8.6e-05
+    ],
+    "top": [
+     98.301,
+     0.27
+    ],
+    "ppl": [
+     17.839045,
+     1.359713
+    ],
+    "ppl_base": [
+     17.413661,
+     1.284754
+    ]
+   },
+   "floor": {
+    "file": "data/raw/fast-math/1.7b/floor-q8_0/llama-nofa-vs-llama-fa.log",
+    "kld": [
+     0.001766,
+     7.9e-05
+    ],
+    "top": [
+     97.952,
+     0.296
+    ],
+    "ppl": [
+     17.852898,
+     1.362429
+    ],
+    "ppl_base": [
+     17.413661,
+     1.284754
+    ]
+   },
+   "cross_check": {
+    "file": "data/raw/fast-math/1.7b/llama-q8_0-vs-pinfer-q8_0.log",
+    "kld": [
+     0.001844,
+     8.8e-05
+    ],
+    "top": [
+     98.301,
+     0.27
+    ],
+    "ppl": [
+     17.854892,
+     1.360915
+    ],
+    "ppl_base": [
+     17.389884,
+     1.2825
+    ]
+   },
+   "ppl_f16": [
+    17.8376,
+    1.36518
+   ],
+   "gates": {
+    "G1_ratio": 1.0447520927237606,
+    "G1_pass": true,
+    "G2_ratio": 1.0419026047565119,
+    "G2_pass": true,
+    "G3_drop_pp": -0.34900000000000375,
+    "G3_pass": true,
+    "cross_check_diff": 3.99999999999988e-06,
+    "cross_check_pass": true,
+    "tokens_equal": true
+   },
+   "pass": true
+  },
+  {
+   "model": "qwen3-1.7b-q4_0",
+   "llama_vs_f16": {
+    "file": "data/raw/fast-math/1.7b/llama-q4_0-vs-f16.log",
+    "kld": [
+     0.211598,
+     0.009655
+    ],
+    "top": [
+     81.002,
+     0.819
+    ],
+    "ppl": [
+     22.274676,
+     1.79138
+    ],
+    "ppl_base": [
+     17.371181,
+     1.284644
+    ]
+   },
+   "pinfer_vs_f16": {
+    "file": "data/raw/fast-math/1.7b/pinfer-q4_0-vs-f16.log",
+    "kld": [
+     0.213499,
+     0.00969
+    ],
+    "top": [
+     81.525,
+     0.81
+    ],
+    "ppl": [
+     22.46901,
+     1.815733
+    ],
+    "ppl_base": [
+     17.371181,
+     1.284644
+    ],
+    "tokens": [
+     4608.0,
+     299078.0
+    ]
+   },
+   "pinfer_vs_llama": {
+    "file": "data/raw/fast-math/1.7b/pinfer-q4_0-vs-llama-q4_0.log",
+    "kld": [
+     0.002921,
+     0.000223
+    ],
+    "top": [
+     97.821,
+     0.305
+    ],
+    "ppl": [
+     22.46901,
+     1.815733
+    ],
+    "ppl_base": [
+     21.5815,
+     1.669259
+    ]
+   },
+   "floor": {
+    "file": "data/raw/fast-math/1.7b/floor-q4_0/llama-nofa-vs-llama-fa.log",
+    "kld": [
+     0.002729,
+     0.000203
+    ],
+    "top": [
+     97.865,
+     0.302
+    ],
+    "ppl": [
+     22.440131,
+     1.81165
+    ],
+    "ppl_base": [
+     21.5815,
+     1.669259
+    ]
+   },
+   "cross_check": {
+    "file": "data/raw/fast-math/1.7b/llama-q4_0-vs-pinfer-q4_0.log",
+    "kld": [
+     0.002992,
+     0.000237
+    ],
+    "top": [
+     97.821,
+     0.305
+    ],
+    "ppl": [
+     22.274676,
+     1.79138
+    ],
+    "ppl_base": [
+     21.727359,
+     1.684596
+    ]
+   },
+   "ppl_f16": [
+    17.8376,
+    1.36518
+   ],
+   "gates": {
+    "G1_ratio": 1.008984016862163,
+    "G1_pass": true,
+    "G2_ratio": 1.0703554415536827,
+    "G2_pass": true,
+    "G3_drop_pp": 0.04399999999999693,
+    "G3_pass": true,
+    "cross_check_diff": 7.099999999999988e-05,
+    "cross_check_pass": true,
+    "tokens_equal": true
+   },
+   "pass": true
+  }
+ ],
+ "all_pass": true
+}

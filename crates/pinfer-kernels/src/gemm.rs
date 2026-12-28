@@ -17,11 +17,11 @@
 //!   `GM * PN * 4` integer and as many float accumulators in registers.
 //!
 //! **Numerics.** Per block the integer sum is exact, and the float update is
-//! the one of the GEMV, in the same order and without fused multiply-add:
-//! `acc += isum * (dw * dx)` for Q8_0 and `acc += (isum16 * dw) * dx16` for
-//! Q4_0. So every output is **bit-identical** to [`crate::q8x4::gemv`] /
-//! [`crate::q4x4::gemv`] on the same row and token, and therefore to ggml's
-//! scalar block dots (`crate::quant`), whatever the tile shape, blocking or
+//! the one of the GEMV, in the same order, with one fused multiply-add:
+//! `acc = fma(isum, dw * dx, acc)` for Q8_0 and
+//! `acc = fma(isum16 * dw, dx16, acc)` for Q4_0. So every output is **bit-identical** to [`crate::q8x4::gemv`] /
+//! [`crate::q4x4::gemv`] on the same row and token, and therefore to
+//! the scalar block dots (`crate::quant`), whatever the tile shape, blocking or
 //! thread count.
 //!
 //! **Integer to float without a conversion.** The NEON tile starts each
@@ -374,8 +374,8 @@ fn tile_scalar_body<const GM: usize, const PN: usize>(
                             f16::from_bits(u16::from_le_bytes([sb[2 * r], sb[2 * r + 1]])).to_f32();
                         let o = &mut acc[g][p][c][r];
                         match kind {
-                            Kind::Q8 => *o += isum as f32 * (dw * db[c]),
-                            Kind::Q4 => *o += (isum as f32 * dw) * db[PANEL + c],
+                            Kind::Q8 => *o = (isum as f32).mul_add(dw * db[c], *o),
+                            Kind::Q4 => *o = (isum as f32 * dw).mul_add(db[PANEL + c], *o),
                         }
                     }
                 }
@@ -828,25 +828,25 @@ mod neon {
                     // The integer sums as floats, exactly ([`FLOAT_BIAS`]).
                     let i: [float32x4_t; PANEL] =
                         std::array::from_fn(|c| vsubq_f32(vreinterpretq_f32_s32(sv[c]), biasf));
-                    // Separate multiplies and an add (no fmla), in the GEMV's order.
+                    // One multiply and one fused multiply-add, in the GEMV's order.
                     if Q4 {
                         let t0 = vmulq_f32(i[0], dw[g]);
                         let t1 = vmulq_f32(i[1], dw[g]);
                         let t2 = vmulq_f32(i[2], dw[g]);
                         let t3 = vmulq_f32(i[3], dw[g]);
-                        fv[0] = vaddq_f32(fv[0], vmulq_laneq_f32::<0>(t0, dx[p]));
-                        fv[1] = vaddq_f32(fv[1], vmulq_laneq_f32::<1>(t1, dx[p]));
-                        fv[2] = vaddq_f32(fv[2], vmulq_laneq_f32::<2>(t2, dx[p]));
-                        fv[3] = vaddq_f32(fv[3], vmulq_laneq_f32::<3>(t3, dx[p]));
+                        fv[0] = vfmaq_laneq_f32::<0>(fv[0], t0, dx[p]);
+                        fv[1] = vfmaq_laneq_f32::<1>(fv[1], t1, dx[p]);
+                        fv[2] = vfmaq_laneq_f32::<2>(fv[2], t2, dx[p]);
+                        fv[3] = vfmaq_laneq_f32::<3>(fv[3], t3, dx[p]);
                     } else {
                         let d0 = vmulq_laneq_f32::<0>(dw[g], dx[p]);
                         let d1 = vmulq_laneq_f32::<1>(dw[g], dx[p]);
                         let d2 = vmulq_laneq_f32::<2>(dw[g], dx[p]);
                         let d3 = vmulq_laneq_f32::<3>(dw[g], dx[p]);
-                        fv[0] = vaddq_f32(fv[0], vmulq_f32(i[0], d0));
-                        fv[1] = vaddq_f32(fv[1], vmulq_f32(i[1], d1));
-                        fv[2] = vaddq_f32(fv[2], vmulq_f32(i[2], d2));
-                        fv[3] = vaddq_f32(fv[3], vmulq_f32(i[3], d3));
+                        fv[0] = vfmaq_f32(fv[0], i[0], d0);
+                        fv[1] = vfmaq_f32(fv[1], i[1], d1);
+                        fv[2] = vfmaq_f32(fv[2], i[2], d2);
+                        fv[3] = vfmaq_f32(fv[3], i[3], d3);
                     }
                 }
             }

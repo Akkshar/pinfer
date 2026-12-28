@@ -1,0 +1,23 @@
+1 chunks, 255 tokens
+llama      mean 0.003301  G1 1.000  worst token 36: 0.194  at token 36: 0.194  G1 without token 36: 1.000
+both       mean 0.003955  G1 1.198  worst token 36: 0.266  at token 36: 0.266  G1 without token 36: 1.146
+old        mean 0.003633  G1 1.100  worst token 36: 0.262  at token 36: 0.262  G1 without token 36: 1.025
+old-f32kv  mean 0.009084  G1 2.752  worst token 36: 1.566  at token 36: 1.566  G1 without token 36: 1.158
+fused      mean 0.007891  G1 2.390  worst token 36: 1.214  at token 36: 1.214  G1 without token 36: 1.231
+likeliest next tokens at token 36 (id, probability)
+f16        279 0.437  47450 0.300  374 0.047  4311 0.025  2160 0.019
+llama      279 0.537  47450 0.116  572 0.087  374 0.049  2160 0.016
+both       279 0.559  572 0.106  47450 0.096  374 0.044  518 0.016
+old        279 0.528  572 0.110  47450 0.097  374 0.051  518 0.018
+old-f32kv  279 0.518  572 0.297  1083 0.033  374 0.018  518 0.016
+fused      279 0.554  572 0.236  1083 0.028  374 0.024  518 0.018
+
+9 chunks, 2295 tokens
+llama      mean 0.003133  G1 1.000  worst token 36: 0.194  at token 36: 0.194  G1 without token 36: 1.000
+old        mean 0.003227  G1 1.030  worst token 36: 0.262  at token 36: 0.262  G1 without token 36: 1.021
+old-f32kv  mean 0.003710  G1 1.184  worst token 36: 1.566  at token 36: 1.566  G1 without token 36: 0.993
+likeliest next tokens at token 36 (id, probability)
+f16        279 0.437  47450 0.300  374 0.047  4311 0.025  2160 0.019
+llama      279 0.537  47450 0.116  572 0.087  374 0.049  2160 0.016
+old        279 0.528  572 0.110  47450 0.097  374 0.051  518 0.018
+old-f32kv  279 0.518  572 0.297  1083 0.033  374 0.018  518 0.016

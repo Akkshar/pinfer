@@ -11,7 +11,9 @@
 //! * the block dot products follow ggml's generic code
 //!   (`ggml-cpu/quants.c`): an exact i32 sum per block, then
 //!   `sumf += sumi * (dw * dx)` for Q8_0 and `sumf += sumi * dw * dx` (left to
-//!   right) for Q4_0, accumulated block by block in f32.
+//!   right) for Q4_0, accumulated block by block in f32. The last multiply and
+//!   the add are fused, as in ggml's NEON code; its generic code rounds twice,
+//!   so the two can differ in the last bits.
 //!
 //! The NEON quantiser (M5) is bit-identical to the scalar one; the packed
 //! GEMV of [`crate::q8x4`] is bit-identical to [`vec_dot_q8_0_q8_0`].
@@ -131,7 +133,7 @@ pub fn vec_dot_q8_0_q8_0(w: &[u8], xd: &[f32], xq: &[i8]) -> f32 {
         for (&a, &b) in blk[2..].iter().zip(qx) {
             sumi += i32::from(a as i8) * i32::from(b);
         }
-        sumf += sumi as f32 * (scale(blk[0], blk[1]) * dx);
+        sumf = (sumi as f32).mul_add(scale(blk[0], blk[1]) * dx, sumf);
     }
     sumf
 }
@@ -148,7 +150,7 @@ pub fn vec_dot_q4_0_q8_0(w: &[u8], xd: &[f32], xq: &[i8]) -> f32 {
             s0 += (i32::from(b & 0x0f) - 8) * i32::from(qx[j]);
             s1 += (i32::from(b >> 4) - 8) * i32::from(qx[j + QK / 2]);
         }
-        sumf += (s0 + s1) as f32 * scale(blk[0], blk[1]) * dx;
+        sumf = ((s0 + s1) as f32 * scale(blk[0], blk[1])).mul_add(dx, sumf);
     }
     sumf
 }

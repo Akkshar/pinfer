@@ -43,6 +43,17 @@ for stage in ("dtg", "dpp", "ddeep"):
             pk = max(int(r["peak_mC"]) for r in d.values()) / 1000
             print(f"{stage} {m} T={t} {b:5} n={len(v)} median {st.median(v):6.2f} [{min(v):.2f}, {max(v):.2f}] tok/s peak {pk:.1f} C"
                   + (f" {NEW}/{OLD} {st.median(q):.3f} [{min(q):.3f}, {max(q):.3f}]" if b == NEW and q else ""))
+for stage in ("fpp", "ftg"):
+    for m in dict.fromkeys(r["model"] for r in runs if r["stage"] == stage):
+        g = {}
+        for r in runs:
+            if r["stage"] == stage and r["model"] == m and r["ok"]:
+                g.setdefault(r["bin"], {})[r["round"]] = r
+        for b, old in (("gaps", "gaps"), ("fma", "gaps"), ("fast", "fma"), ("fast", "gaps")):
+            q = [r["ts"] / g[old][k]["ts"] for k, r in g.get(b, {}).items() if k in g.get(old, {})]
+            if q:
+                v = st.median(r["ts"] for r in g[b].values())
+                print(f"{stage} {m} {b:4}/{old} n={len(q)} median {v:.2f} tok/s ratio {st.median(q):.3f} [{min(q):.3f}, {max(q):.3f}]")
 for r in runs:
     if r["stage"] in ("deep", "deepprof", "prof", "dprof"):
         print(r["stage"], r["bin"], r["model"], "T=" + r["T"], "peak", int(r["peak_mC"]) / 1000, "ok", r["ok"], "tok/s", r["ts"])
