@@ -728,9 +728,10 @@ build before measuring depth 2048, and to repeat blocks A and B on it. §9 and
     logged ten errors every 11 s or so (`brcmf_set_channel … reason -52`), and the
     kernel also sends them to its 115200-baud serial console. In A to E no such line
     falls into a run. In F and G about one per second does, equally often for all
-    three engines (0.94 to 1.01). At about 7 ms per line that is at most 0.7 % of one
-    core. That it stops a core at all is a guess. Off and on differ by 4 to 54 %, so
-    the readings don't depend on it.
+    three engines (0.94 to 1.01). Another project on the same Pi measured that each line keeps
+    one core busy for about 21.7 ms, so that is about 2 % of one core, in every
+    engine's runs alike. Off and on differ by 4 to 54 %, so the readings don't
+    depend on it. The speeds of F and G may be up to about 2 % low.
 - **Profile of llama.cpp** (the user's yes; 2026-12-27, after E). For the write-up's
   section 9 only: which functions take the time that a 2048-token prompt adds.
   `pi/m9-llama-profile.sh` samples the pthread build at T = 3 while it generates,
