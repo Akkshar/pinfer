@@ -1,6 +1,6 @@
 # Two speed-ups that change output bits (branch `fast-math`, a trial)
 
-Not merged, and not used by any published number. The speed on the Pi was measured in the night of 26 to 27 December 2026 (below); whether to use the changes is the user's decision.
+Not merged, and not used by any published number. The speed on the Pi was measured in the night of 26 to 27 December 2026 (below). On 28 December the user decided to keep fused multiply-add for the next engine version. The vector `exp` failed the speed rule and isn't used.
 
 | Commit | Change | Replaces |
 |---|---|---|
@@ -142,7 +142,14 @@ It is the worst token of every run, llama.cpp's too. The old engine jumps there 
 | Q8_0 | 17.1037 | 17.1026 | 17.1027 | 0.99994 [0.99936, 1.00050] | yes | 1.00001 [0.99936, 1.00060] |
 | Q4_0 | 21.3755 | 21.3913 | 21.3853 | 1.00046 [0.99937, 1.00151] | yes | 0.99972 [0.99839, 1.00096] |
 
-**What this means for the check as a whole: it stays not passed,** because gate G1 failed on 1.7B Q8_0 and the rule asked for both. The full text finds no loss: for both files the perplexity stays within 0.5 % of llama.cpp's with 95 % confidence. Whether fused multiply-add is kept is the user's decision and is still open.
+**What this means for the check as a whole: it stays not passed,** because gate G1 failed on 1.7B Q8_0 and the rule asked for both. The full text finds no loss: for both files the perplexity stays within 0.5 % of llama.cpp's with 95 % confidence.
+
+**The user's decision (28 December): keep fused multiply-add,** with the failed gate and both full-text results in view. What follows from it:
+
+- It comes from the branch `fast-math-fused` and goes into the engine version after M9's. M9's campaign and every published number belong to the engine without it (891e21e).
+- Its speed is published only after a new campaign. The A/B on this page stays exploratory.
+- Wherever its accuracy is reported, the failed gate G1 is reported with it.
+- Merging is a separate step that still needs the user's yes.
 
 ## The laptop's results hold for the Pi
 
