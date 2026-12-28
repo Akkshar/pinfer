@@ -23,7 +23,18 @@ The estimate uses the pace of M9's extra test G, with the same prompt test and t
 
 ## Two days instead of one
 
-M9 measured Qwen3-1.7B Q8_0 generation at 1.034 [1.016, 1.039] against llama.cpp. Two days later an extra test gave 1.003 [1.000, 1.005]. The intervals don't overlap, so the spread inside one day understates the spread between days. For 512-token prompts the ratios moved by at most 1.7 %.
+M9 measured Qwen3-1.7B Q8_0 generation at 1.034 [1.016, 1.039] against llama.cpp. Two and a half days later an extra test gave 1.003 [1.000, 1.005]. The intervals don't overlap, so the spread inside one day understates the spread between days.
+
+For 512-token prompts, the evaluation below was tried on M9's own runs from two days (campaign v3 and test G; pinfer against llama.cpp's pthread build, each at its best thread count):
+
+| Model | First day | Second day | Shift | The rule below would say |
+|---|---|---|---|---|
+| 1.7B Q8_0 | 1.470 [1.466, 1.480] | 1.463 [1.455, 1.476] | 0.4 % | pinfer faster |
+| 1.7B Q4_0 | 0.905 [0.899, 0.912] | 0.919 [0.899, 0.930] | 1.5 % | pinfer slower |
+| 0.6B Q8_0 | 0.997 [0.988, 1.007] | 1.047 [0.994, 1.076] | 5.0 % | differs between the days |
+| 0.6B Q4_0 | 0.864 [0.860, 0.867] | 0.895 [0.843, 0.926] | 3.6 % | differs between the days |
+
+The 0.6B models scattered much more on the second day, when the Wi-Fi errors (below) were also running. Whether those are the reason isn't known. The 1.7B models are the ones that count here; for the 0.6B models this campaign may end without a claim.
 
 So the ten rounds are split into two days with five each:
 
