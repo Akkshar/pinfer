@@ -10,17 +10,17 @@ mkdir -p "$T/out"
 
 # scenario <name> <minutes to stop-by> <expected order of stages> <expected log text> <stages> [setting...]
 # Settings: PILOT=<valid runs>, DAY1=<valid runs>, DAY2=<valid runs>, AGO1=, AGO2=<hours since their runs>,
-# PILOT_WAS=<a reason on record>, UNCHECKED=1, V3=<commit>, THR=<word>, HELD=1; the rest is for the fakes.
+# PILOT_WAS=<a reason on record>, UNCHECKED=1, V3=<the old binary's content>, THR=<word>, HELD=1; the rest is for the fakes.
 scenario() {
   local name=$1 mins=$2 want=$3 text=$4 stages=$5
   shift 5
   local H=$T/$name P=$T/$name/pi-infer v s ms up got start=0
-  local PILOT= DAY1= DAY2= AGO1=13 AGO2=1 PILOT_WAS= UNCHECKED= V3=891e21e00 THR=0x0 HELD= START= REAL=
+  local PILOT= DAY1= DAY2= AGO1=13 AGO2=1 PILOT_WAS= UNCHECKED= V3=old THR=0x0 HELD= START= REAL=
   for v in "$@"; do case ${v%%=*} in PILOT | DAY1 | DAY2 | AGO1 | AGO2 | PILOT_WAS | UNCHECKED | V3 | THR | HELD | START | REAL) printf -v "${v%%=*}" %s "${v#*=}" ;; esac; done
   mkdir -p "$H/bin" "$P/"{bin,m9v3,m9v4,logs,runs,campaigns}
   cp "$here/v4-chain.sh" "$P/m9v4/"
   cp "$here/pi-lock" "$P/bin/"
-  echo old >"$P/m9v3/pinfer-musl"; echo "$V3" >"$P/m9v3/COMMIT"; sha256sum <"$P/m9v3/pinfer-musl" | cut -c1-64 >"$P/m9v3/SAME"
+  echo "$V3" >"$P/m9v3/pinfer-musl"; echo a2f0660 >"$P/m9v3/COMMIT"; sha256sum <"$P/m9v3/pinfer-musl" | cut -c1-64 >"$P/m9v3/SAME"
   echo new >"$P/m9v4/pinfer-musl"; echo 0123 >"$P/m9v4/COMMIT"
   [[ $UNCHECKED ]] || sha256sum <"$P/m9v4/pinfer-musl" | cut -c1-64 >"$P/m9v4/SAME"
   touch "$H/fan"
@@ -90,7 +90,7 @@ R
   up=$((${up%.*} * 1000 + 10#${up#*.} * 10))
   env HOME="$H" PATH="$H/bin:$PATH" FAN="$H/fan" GOV="$H/gov" LOCK_POLL_S=1 QUIET_POLL_S=0 STAGES="$stages" \
     WANT_STOP_BY="$(((s + mins * 60 - 240) * 1000))" "$@" \
-    timeout 60 bash "$P/m9v4/v4-chain.sh" "$((s + start))" "$((s + start + 2))" "$((s + mins * 60))" "$ms" "$up" \
+    OLD_SHA=$(echo old | sha256sum | cut -c1-64) timeout 60 bash "$P/m9v4/v4-chain.sh" "$((s + start))" "$((s + start + 2))" "$((s + mins * 60))" "$ms" "$up" \
     pilot-v4p:g-pilot-v4p:b-pilot-v4p results-v4p-day1:g-results-v4p-day1:b-results-v4p-day1 results-v4p-day2:g-results-v4p-day2:b-results-v4p-day2 || true
   got=$(paste -sd' ' "$H/order")
   if [[ $got == "$want" ]] && grep -qF -- "$text" "$P/logs/v4-chain.log"; then echo "ok   $name"; else
@@ -126,7 +126,7 @@ go pilot-again 200 "" "pilot-v4p is already complete" pilot PILOT=24
 go unchecked 200 "" "no passed output check" "pilot day1" UNCHECKED=1
 go same-fails 200 "tests same" "check same rc=3" "check pilot day1" UNCHECKED=1 SAME_FAILS=1
 go tests-fail 200 "tests" "check tests rc=3" "check pilot" UNCHECKED=1 TESTS_FAIL=1
-go other-v3-binary 200 "" "campaign v3's checked binary" "check pilot" V3=deadbeef
+go other-v3-binary 200 "" "campaign v3's checked binary" "check pilot" V3=changed
 go noisy-then-quiet 200 "$D1" "chain end" day1 PILOT=24 NOISY=3
 go noisy 200 "" "NOT QUIET: 290 kernel lines; the day was not started" day1 PILOT=24 NOISY=99 QUIET_TRIES=4
 go unreadable-log 200 "" "can't be read; the day was not started" day1 PILOT=24 NO_LOG=1

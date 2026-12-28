@@ -17,7 +17,7 @@ Planned on 28 December 2026 and approved by the user the same day, before anythi
 
 The estimate uses the pace of M9's extra test G, with the same prompt test and thread counts: 19 to 63 s per run, cooling included. Altogether it is about 3 h 45 min on two days.
 
-- **Before:** campaign v3's own binary (891e21e, `~/pi-infer/m9v3`). **With:** the engine on `main` after the merge (`~/pi-infer/m9v4`). It also contains the `--threads-decode` fix, which changes nothing without that option.
+- **Before:** campaign v3's own binary (891e21e, `~/pi-infer/m9v3`; the chain compares its sha256 with the one in v3's manifests). **With:** the engine on `main` after the merge (`~/pi-infer/m9v4`). It also contains the `--threads-decode` fix, which changes nothing without that option.
 - **Gates, clocks, CPU sets and llama.cpp settings** are campaign v3's. Flash attention stays on for llama.cpp, because tests F and G showed that turning it off makes short prompts slower.
 - **Only prompts.** The exploratory test found no change in generation (0.998 and 1.001). Generation speeds therefore stay M9's, with its engine commit named, and the report says that they were not measured again.
 

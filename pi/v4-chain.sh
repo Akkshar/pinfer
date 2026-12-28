@@ -23,7 +23,9 @@ FAN=${FAN:-/sys/class/thermal/cooling_device0/cur_state}
 GOV=${GOV:-/sys/devices/system/cpu/cpufreq/policy0/scaling_governor}
 LOCK_POLL_S=${LOCK_POLL_S:-300} QUIET_POLL_S=${QUIET_POLL_S:-60}
 V4=pi-infer/m9v4 V3=pi-infer/m9v3
-OLD_COMMIT=891e21e
+# Campaign v3's pinfer-musl, as every v3 manifest records it. Its COMMIT file says a2f0660, the commit that froze v3's
+# specs: the engine source there is 891e21e's, byte for byte.
+OLD_SHA=${OLD_SHA:-66e0ca1d36f2b219983bebb29c9b6d5ea8a3beda588d7f63b3d4d99b2f553d7d}
 L=pi-infer/logs/v4-chain.log
 PILOT_RUNS=24 DAY_RUNS=160 GAP_S=$((12 * 3600))
 declare -A GIT BLOB
@@ -64,8 +66,8 @@ rules() {
   want day1 && want day2 && stop "GIVE UP: day 1 and day 2 can't share a chain; they must lie 12 h apart"
   want check || checked || stop "GIVE UP: the installed binary has no passed output check; queue the check stage first"
   # The engine before the change is campaign v3's own binary, the one that passed M9's output check.
-  [[ $(cat "$V3/COMMIT" 2>/dev/null) == "$OLD_COMMIT"* && -s $V3/SAME && $(cat "$V3/SAME") == "$(sha "$V3/pinfer-musl")" ]] ||
-    stop "GIVE UP: $V3 doesn't hold campaign v3's checked binary ($OLD_COMMIT)"
+  [[ $(sha "$V3/pinfer-musl") == "$OLD_SHA" && $(cat "$V3/SAME" 2>/dev/null) == "$OLD_SHA" ]] ||
+    stop "GIVE UP: $V3 doesn't hold campaign v3's checked binary (${OLD_SHA:0:12})"
   (($(hot pilot-v4p) == 0)) || stop "GIVE UP: pilot-v4p has $(hot pilot-v4p) runs with a heat, throttle or clock reason; what happens next is the user's decision"
   if want pilot; then
     (($(valid pilot-v4p) < PILOT_RUNS)) || stop "GIVE UP: pilot-v4p is already complete; queue without the pilot stage"
