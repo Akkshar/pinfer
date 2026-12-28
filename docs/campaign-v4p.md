@@ -73,9 +73,9 @@ So the ten rounds are split into two days with five each:
 
 ## Tested so far
 
-Only on the laptop, with a fake Pi: `pi/v4-check-test.sh` (36 cases) and `pi/v4-chain-test.sh` (33 for the chain, 21 for queue and deploy). Three deliberate breaks (no quiet check, no 12-hour gap, no comparison after copying) were each noticed. None of the scripts has run on the Pi. Its kernel log can be read without root, as M9 did on 28 December; if it ever can't, the chain refuses to start a day.
+Only on the laptop, with a fake Pi: `pi/v4-check-test.sh` (36 cases) and `pi/v4-chain-test.sh` (33 for the chain, 22 for queue and deploy). Three deliberate breaks (no quiet check, no 12-hour gap, no comparison after copying) were each noticed. None of the scripts has run on the Pi. Its kernel log can be read without root, as M9 did on 28 December; if it ever can't, the chain refuses to start a day.
 
-Copying the results back is still open: `pi/m9-pull.sh pilot-v4p results-v4p-day1 results-v4p-day2` fetches the runs, but not `v4-chain.log` with the kernel-line counts.
+`pi/v4-pull.sh` copies the runs and the chain's logs back and compares every file (`pi/v4-pull-test.sh`, 5 cases). It refuses while a chain runs or waits.
 
 ## The user's decision
 

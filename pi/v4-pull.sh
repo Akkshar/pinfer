@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# From the laptop (Git Bash), once a v4 chain has ended: copy campaign v4p's runs into data/raw/ and the chain's
+# logs (kernel-line counts, output check) into data/raw/v4p-logs/, and compare every file's sha256 with the Pi's
+# copy. It changes nothing on the Pi, and refuses while a chain runs or waits, because copying would disturb it.
+#
+#   pi/v4-pull.sh          Next: harness/analysis/v4_prompt.py (after day 2)
+set -euo pipefail
+PI=${PI:-akksh@172.16.99.10}
+O=(-o HostKeyAlias=172.16.99.10 -o ConnectTimeout=10)
+cd "$(dirname "$0")/.."
+RAW=${RAW:-data/raw}
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+ssh "${O[@]}" "$PI" 'bash -s' >"$tmp/state" <<'REMOTE'
+cd ~/pi-infer || exit 1
+if pgrep -f '[v]4-chain\.sh' >/dev/null || pgrep -x pinfer-lab >/dev/null; then echo RUNNING; exit 0; fi
+echo "throttled $(vcgencmd get_throttled)"
+have=()
+for n in pilot-v4p results-v4p-day1 results-v4p-day2; do if [ -s "runs/$n/runs.jsonl" ]; then have+=("runs/$n"); else echo "missing $n"; fi; done
+# The logs that the chain names.
+mapfile -t logs < <(grep -oE 'pi-infer/logs/(v4-check-(tests|same)|(pilot|results)-v4p[a-z0-9-]*)-[0-9TZ]+\.log' logs/v4-chain.log | sed 's,^pi-infer/,,' | sort -u)
+find "${have[@]}" logs/v4-chain.log "${logs[@]}" -type f -exec sha256sum {} +
+REMOTE
+grep -q '^RUNNING' "$tmp/state" && { echo "a campaign is still running or waiting on the Pi; nothing was copied" >&2; exit 1; }
+grep -E '^(throttled|missing)' "$tmp/state" || true
+grep -E '^[0-9a-f]{64} [ *]' "$tmp/state" >"$tmp/sums" || { echo "the Pi listed no files" >&2; exit 1; }
+cut -c67- "$tmp/sums" >"$tmp/files"
+mkdir -p "$tmp/new"
+ssh "${O[@]}" "$PI" 'tar -C pi-infer -cf - -T -' <"$tmp/files" | tar -C "$tmp/new" -xf -
+(cd "$tmp/new" && sha256sum --quiet -c "$tmp/sums") || { echo "a copy differs from the Pi's file; nothing was kept" >&2; exit 1; }
+mkdir -p "$RAW/v4p-logs"
+[[ -d $tmp/new/runs ]] && cp -r "$tmp/new/runs/." "$RAW/"
+cp "$tmp"/new/logs/* "$RAW/v4p-logs/"
+echo "copied and checked $(wc -l <"$tmp/sums") files into $RAW"
