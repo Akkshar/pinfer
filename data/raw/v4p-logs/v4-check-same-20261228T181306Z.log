@@ -1,0 +1,78 @@
+pi-lock: acquired: pi-infer 2026-12-28T18:13:06+00:00 v4p same
+on: governor=performance, fan=max, active trips lowered (saved to /run/pinfer-benchmode.state)
+policy0 cpus=[0 1 2 3] governor=performance cur_khz=2400000
+thermal policy=step_wise temp_mC=61150 active_trips=[1:20000 2:20500 3:21000 4:21500]
+fan cur_state=4/4 rpm=4749
+benchmode: ON (saved state in /run/pinfer-benchmode.state)
+same: pinfer-musl 92cf65e7105b4f25dc783b0c2117550f56e3cbf1988ed686a8beb9d7d0c20073, commit 190508b0957a7f6f152cac4c6069d9c077727b6a, against the laptop's checksums
+short-7: 7 tokens, prefill 347 ms, 3 greedy in 285 ms
+whole-46: 46 tokens, prefill 2013 ms, 3 greedy in 287 ms
+whole-123: 123 tokens, prefill 5207 ms, 3 greedy in 293 ms
+SAME qwen3-1.7b-q8_0 T=1 18 files
+short-7: 7 tokens, prefill 192 ms, 3 greedy in 316 ms
+whole-46: 46 tokens, prefill 1014 ms, 3 greedy in 316 ms
+whole-123: 123 tokens, prefill 2635 ms, 3 greedy in 318 ms
+SAME qwen3-1.7b-q8_0 T=2 18 files
+short-7: 7 tokens, prefill 186 ms, 3 greedy in 325 ms
+whole-46: 46 tokens, prefill 693 ms, 3 greedy in 320 ms
+whole-123: 123 tokens, prefill 1800 ms, 3 greedy in 325 ms
+SAME qwen3-1.7b-q8_0 T=3 18 files
+short-7: 7 tokens, prefill 199 ms, 3 greedy in 350 ms
+whole-46: 46 tokens, prefill 538 ms, 3 greedy in 344 ms
+whole-123: 123 tokens, prefill 1401 ms, 3 greedy in 346 ms
+SAME qwen3-1.7b-q8_0 T=4 18 files
+short-7: 7 tokens, prefill 444 ms, 3 greedy in 174 ms
+whole-46: 46 tokens, prefill 2106 ms, 3 greedy in 177 ms
+whole-123: 123 tokens, prefill 5326 ms, 3 greedy in 182 ms
+SAME qwen3-1.7b-q4_0 T=1 18 files
+short-7: 7 tokens, prefill 229 ms, 3 greedy in 177 ms
+whole-46: 46 tokens, prefill 1062 ms, 3 greedy in 175 ms
+whole-123: 123 tokens, prefill 2699 ms, 3 greedy in 177 ms
+SAME qwen3-1.7b-q4_0 T=2 18 files
+short-7: 7 tokens, prefill 164 ms, 3 greedy in 187 ms
+whole-46: 46 tokens, prefill 722 ms, 3 greedy in 184 ms
+whole-123: 123 tokens, prefill 1843 ms, 3 greedy in 186 ms
+SAME qwen3-1.7b-q4_0 T=3 18 files
+short-7: 7 tokens, prefill 140 ms, 3 greedy in 202 ms
+whole-46: 46 tokens, prefill 554 ms, 3 greedy in 199 ms
+whole-123: 123 tokens, prefill 1415 ms, 3 greedy in 201 ms
+SAME qwen3-1.7b-q4_0 T=4 18 files
+short-7: 7 tokens, prefill 129 ms, 3 greedy in 103 ms
+whole-46: 46 tokens, prefill 756 ms, 3 greedy in 106 ms
+whole-123: 123 tokens, prefill 1984 ms, 3 greedy in 111 ms
+SAME qwen3-0.6b-q8_0 T=1 18 files
+short-7: 7 tokens, prefill 74 ms, 3 greedy in 115 ms
+whole-46: 46 tokens, prefill 386 ms, 3 greedy in 118 ms
+whole-123: 123 tokens, prefill 1015 ms, 3 greedy in 120 ms
+SAME qwen3-0.6b-q8_0 T=2 18 files
+short-7: 7 tokens, prefill 72 ms, 3 greedy in 118 ms
+whole-46: 46 tokens, prefill 265 ms, 3 greedy in 118 ms
+whole-123: 123 tokens, prefill 693 ms, 3 greedy in 120 ms
+SAME qwen3-0.6b-q8_0 T=3 18 files
+short-7: 7 tokens, prefill 78 ms, 3 greedy in 133 ms
+whole-46: 46 tokens, prefill 209 ms, 3 greedy in 135 ms
+whole-123: 123 tokens, prefill 551 ms, 3 greedy in 135 ms
+SAME qwen3-0.6b-q8_0 T=4 18 files
+short-7: 7 tokens, prefill 162 ms, 3 greedy in 66 ms
+whole-46: 46 tokens, prefill 790 ms, 3 greedy in 68 ms
+whole-123: 123 tokens, prefill 2034 ms, 3 greedy in 74 ms
+SAME qwen3-0.6b-q4_0 T=1 18 files
+short-7: 7 tokens, prefill 85 ms, 3 greedy in 64 ms
+whole-46: 46 tokens, prefill 400 ms, 3 greedy in 65 ms
+whole-123: 123 tokens, prefill 1038 ms, 3 greedy in 68 ms
+SAME qwen3-0.6b-q4_0 T=2 18 files
+short-7: 7 tokens, prefill 62 ms, 3 greedy in 71 ms
+whole-46: 46 tokens, prefill 273 ms, 3 greedy in 70 ms
+whole-123: 123 tokens, prefill 708 ms, 3 greedy in 73 ms
+SAME qwen3-0.6b-q4_0 T=3 18 files
+short-7: 7 tokens, prefill 54 ms, 3 greedy in 81 ms
+whole-46: 46 tokens, prefill 213 ms, 3 greedy in 83 ms
+whole-123: 123 tokens, prefill 558 ms, 3 greedy in 83 ms
+SAME qwen3-0.6b-q4_0 T=4 18 files
+16 of 16 identical
+off: governor, trip points and fan restored
+policy0 cpus=[0 1 2 3] governor=ondemand cur_khz=2400000
+thermal policy=step_wise temp_mC=58400 active_trips=[1:50000 2:60000 3:67500 4:75000]
+fan cur_state=2/4 rpm=8291
+benchmode: off
+pi-lock: released (pi-infer)

@@ -74,10 +74,20 @@ So the ten rounds are split into two days with five each:
 
 ## Tested so far
 
-Only on the laptop, with a fake Pi: `pi/v4-check-test.sh` (36 cases) and `pi/v4-chain-test.sh` (33 for the chain, 22 for queue and deploy). Three deliberate breaks (no quiet check, no 12-hour gap, no comparison after copying) were each noticed. None of the scripts has run on the Pi. Its kernel log can be read without root, as M9 did on 28 December; if it ever can't, the chain refuses to start a day.
+On the laptop, with a fake Pi: `pi/v4-check-test.sh` (36 cases) and `pi/v4-chain-test.sh` (33 for the chain, 22 for queue and deploy). Three deliberate breaks (no quiet check, no 12-hour gap, no comparison after copying) were each noticed. On the Pi, the check, the pilot and day 1 have run (see below). Its kernel log can be read without root, as M9 did on 28 December; if it ever can't, the chain refuses to start a day.
 
-`pi/v4-pull.sh` copies the runs and the chain's logs back and compares every file (`pi/v4-pull-test.sh`, 5 cases). It refuses while a chain runs or waits.
+`pi/v4-pull.sh` copies the runs and the chain's logs back and compares every file (`pi/v4-pull-test.sh`, 7 cases). It refuses while a chain runs or waits.
+
+## Progress
+
+Night of 28 to 29 December 2026 (IST), kernel 6.12.105-lab+, no reboot in between:
+
+- **Output check:** passed, 16 of 16 results identical to the laptop's, and the crate's tests pass on the Pi.
+- **Pilot:** 24 of 24 runs valid, no heat, throttle or clock reason, 1 kernel line in 1122 s.
+- **Day 1:** 160 of 160 runs valid on the first attempt, 00:08 to 01:29, 1 kernel line in 5048 s. Throttle word 0x0 before and after.
+
+`runs.jsonl` holds one record more than that per session, the uncounted warm-up. Day 1's speeds stay unread until day 2 is in.
 
 ## The user's decision
 
-Approved on 28 December 2026 ("Book it"): this small campaign, prompts only, on 29 and 30 December. Late on 28 December the user moved day 1 forward to that night ("Start it tonight"). Repeating all of M9's table would take about 18 h (v3's blocks took 4.8, 1.8, 7.1 and 3.8 h) and is left for a larger change, such as the K-quant formats.
+Approved on 28 December 2026 ("Book it"): this small campaign, prompts only, on 29 and 30 December. Late on 28 December the user moved day 1 forward to that night ("Start it tonight") and day 2 to the afternoon of 29 December ("Tuesday 14:45"). Repeating all of M9's table would take about 18 h (v3's blocks took 4.8, 1.8, 7.1 and 3.8 h) and is left for a larger change, such as the K-quant formats.
