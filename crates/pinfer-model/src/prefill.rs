@@ -35,7 +35,7 @@ pub struct GemmCfg {
 }
 
 impl GemmCfg {
-    /// The defaults until the M7 tile sweep picks them on the Pi.
+    /// The defaults. [`Blocking::DEFAULT`] says which sweeps on the Pi chose the blocking.
     pub const DEFAULT: GemmCfg = GemmCfg {
         min_tokens: 2,
         blocking: Blocking::DEFAULT,
