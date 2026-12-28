@@ -135,6 +135,15 @@ It is the worst token of every run, llama.cpp's too. The old engine jumps there 
 - Whether the speed-up is kept is a separate decision of the user, made with both results in view.
 - Added at 18:05, with 35 of 584 Q8_0 chunks scored at 8 threads: the thread count may differ between chunks, because it doesn't change the output. When the run resumes, it scores chunks 0 and 1 again with 14 and with 12 threads. It uses the fastest of the three counts, and only if both chunks give the same digits as before. The results file notes the thread count at each resume.
 
+**Result of the full text (28 December): both 1.7B files pass.** All 584 chunks of both files, `data/raw/fast-math/fused-only/ppl/`. Before each file, the old engine gave M8's rows from the Pi digit for digit on two chunks. Q8_0's first 35 chunks ran on 8 threads and everything else on 14, after chunks 0 and 1 had given the same digits on 14 and on 12 threads. A second bootstrap with other code and another seed gives the same ratios, with interval ends within 0.00003. The wording of this result was fixed for every outcome before the Q4_0 run was evaluated.
+
+| Model | PPL llama.cpp | PPL old engine | PPL fused | fused / llama.cpp [95 %] | within 0.995–1.005 | fused / old engine [95 %] |
+|---|---:|---:|---:|---|---|---|
+| Q8_0 | 17.1037 | 17.1026 | 17.1027 | 0.99994 [0.99936, 1.00050] | yes | 1.00001 [0.99936, 1.00060] |
+| Q4_0 | 21.3755 | 21.3913 | 21.3853 | 1.00046 [0.99937, 1.00151] | yes | 0.99972 [0.99839, 1.00096] |
+
+**What this means for the check as a whole: it stays not passed,** because gate G1 failed on 1.7B Q8_0 and the rule asked for both. The full text finds no loss: for both files the perplexity stays within 0.5 % of llama.cpp's with 95 % confidence. Whether fused multiply-add is kept is the user's decision and is still open.
+
 ## The laptop's results hold for the Pi
 
 - The three ARM programs built for the A/B (before, fused, fused + `exp`) ran in QEMU as a Cortex-A76. For 0.6B Q8_0 and Q4_0 and two prompts (45 and 7 tokens), their logits, hidden states and greedy tokens are byte-identical to the x86 builds of the same commits.
