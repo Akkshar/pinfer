@@ -76,3 +76,10 @@
 2026-12-27T12:45:59Z results-v3e-fa-d2048 rc=0 7713s log=pi-infer/logs/results-v3e-fa-d2048-20261227T103528Z.log: results-v3e-fa-d2048 s01: ended (complete); this session 60 valid / 1 invalid; campaign 60/60 valid, complete
 2026-12-27T12:45:59Z results-v3e-fa-d2048 so far: 1 invalid of 61 attempts
 2026-12-27T12:45:59Z chain end
+2026-12-28T05:11:00Z chain start, pid 1116065; start 2026-12-28T05:10:00Z, latest 2026-12-28T05:35:00Z, stop by 2026-12-28T08:18:00Z; stages: f g
+2026-12-28T05:11:00Z pre-flight ok, starting; commit a2f0660077b69237cdff21596e529822dcb8e6f8, boot 5889912a-3788-4e03-ab9e-eee4d3080362
+2026-12-28T05:47:42Z results-v3f-fa-tg128 rc=0 2202s log=pi-infer/logs/results-v3f-fa-tg128-20261228T051122Z.log: results-v3f-fa-tg128 s01: ended (complete); this session 120 valid / 0 invalid; campaign 120/120 valid, complete
+2026-12-28T05:47:42Z results-v3f-fa-tg128 so far: 0 invalid of 120 attempts
+2026-12-28T07:00:21Z results-v3g-fa-pp512 rc=0 4359s log=pi-infer/logs/results-v3g-fa-pp512-20261228T054804Z.log: results-v3g-fa-pp512 s01: ended (complete); this session 120 valid / 0 invalid; campaign 120/120 valid, complete
+2026-12-28T07:00:21Z results-v3g-fa-pp512 so far: 0 invalid of 120 attempts
+2026-12-28T07:00:21Z chain end
