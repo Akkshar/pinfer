@@ -24,6 +24,8 @@ After a long prompt (`tg128@d2048`), the size of the lead depends on one llama.c
 
 Without a long prompt, pinfer's peak memory is higher in all four models, at 1.06× to 1.09× llama.cpp's. After the long prompt it is between 0.75× and 1.02×.
 
+All speeds here belong to engine commit 891e21e. Since then the engine uses fused multiply-add, which changes the last digits of its output. The speed of that version hasn't been measured in a campaign yet. Its accuracy, including one failed check, is in [docs/fast-math.md](docs/fast-math.md).
+
 The table is generated from raw data by `harness/report.py`, and the `claims` CI job recomputes the table and every ratio in this section.
 
 <!-- results:begin (harness/report.py; do not edit) -->
