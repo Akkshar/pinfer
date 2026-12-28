@@ -219,7 +219,7 @@ state
 
 echo "== F: facts (read-only)"
 echo "RESULT sec=facts kernel=$(uname -r) pagesize=$PAGE nproc=$(nproc) nodes=$NN numactl=$HAVE_NUMACTL python3=$HAVE_PY"
-echo "cmdline: $(cat /proc/cmdline)"
+echo "cmdline: $(sed -E 's/(macaddr=)[0-9A-Fa-f:]+/\1xx:xx:xx:xx:xx:xx/' /proc/cmdline)"
 taskset -p $$
 for f in possible online has_cpu has_normal_memory; do
   [[ -r /sys/devices/system/node/$f ]] && echo "node/$f: $(cat /sys/devices/system/node/$f)"

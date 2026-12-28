@@ -92,6 +92,10 @@ and end of every session.
   recorded next to Pi time.
 - Sessions are at most 170 minutes. The runner resumes a campaign by skipping
   run ids that already have a valid record.
+- Raw data is never edited, with one exception, made on 2026-12-28 before
+  publishing: the board's Ethernet hardware address in the environment
+  snapshots, and a Windows folder name in three build and test logs of M3, are
+  masked. No measurement was touched.
 - **Pilot** campaigns (`kind = "pilot"`) exercise the method on a kernel other
   than the benchmark kernel. Their tables carry a PILOT banner and are never
   reported as the baseline.

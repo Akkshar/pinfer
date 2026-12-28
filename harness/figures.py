@@ -198,7 +198,7 @@ def perplexity(quality: dict) -> str:
               line(X(a), y, X(b), y, PINFER, 3), line(X(a), y - 6, X(a), y + 6, PINFER, 2), line(X(b), y - 6, X(b), y + 6, PINFER, 2),
               dot(X(m), y, PINFER, f"{m:.5f} [{a:.5f}, {b:.5f}]"), text(X(b) + 12, y + 4, f"{m:.5f}", 12, INK, weight="600")]
     n = rows[0]["ppl"]["chunks"]
-    return page(y1 + 66, "pinfer's answers match llama.cpp's within half a percent", "Qwen3-1.7B, perplexity of pinfer divided by perplexity of llama.cpp",
+    return page(y1 + 66, "pinfer predicts the test text as well as llama.cpp, within half a percent", "Qwen3-1.7B, perplexity of pinfer divided by perplexity of llama.cpp",
                 [*S, text(X(1), y1 + 38, "ratio (1 = the same; lower is better for pinfer)", 12, SOFT, "middle")],
                 [f"wikitext-2 test set, {n} chunks of 512 tokens. The bars are 95 % confidence intervals."])
 

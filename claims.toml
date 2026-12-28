@@ -680,38 +680,6 @@ text = "and 1.02×"
 files = ["README.md"]
 
 [[claim]]
-id = "post-extra-ms-pinfer-t1-min"
-fact = "extra_ms/pinfer/all/T1/min"
-value = 83
-tol = 0.5
-text = "it was 83 to"
-files = ["docs/writeup-1.md"]
-
-[[claim]]
-id = "post-extra-ms-pinfer-t1-max"
-fact = "extra_ms/pinfer/all/T1/max"
-value = 85
-tol = 0.5
-text = "to 85 ms in pinfer"
-files = ["docs/writeup-1.md"]
-
-[[claim]]
-id = "post-extra-ms-llama-t1-min"
-fact = "extra_ms/llama/all/T1/min"
-value = 342
-tol = 0.5
-text = "and 342 to"
-files = ["docs/writeup-1.md"]
-
-[[claim]]
-id = "post-extra-ms-llama-t1-max"
-fact = "extra_ms/llama/all/T1/max"
-value = 348
-tol = 0.5
-text = "to 348 ms in llama.cpp"
-files = ["docs/writeup-1.md"]
-
-[[claim]]
 id = "post-kv-read-ms"
 fact = "kv_read_ms/T3"
 value = 19
@@ -1111,4 +1079,38 @@ fact = "fa_ratio/pinfer_on/qwen3-1.7b-q8_0/tg128"
 value = 1.00
 tol = 0.005
 text = "one llama.cpp build, gave 1.00"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-q8-prefill-t13-low"
+fact = "ratio/qwen3-1.7b-q8_0/pp512/T1-3/low"
+value = 1.09
+tol = 0.005
+words = "pinfer faster"
+text = "the 8-bit lead on the 1.7B model is only 1.09"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-q8-prefill-t13-high"
+fact = "ratio/qwen3-1.7b-q8_0/pp512/T1-3/high"
+value = 1.15
+tol = 0.005
+words = "pinfer faster"
+text = "to 1.15 times"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-short-long-low"
+fact = "fa_ratio/pinfer_off/qwen3-1.7b-q8_0"
+value = 1.03
+tol = 0.005
+text = "it generates text 1.03 to"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-short-long-high"
+fact = "fa_ratio/pinfer_off/qwen3-0.6b-q4_0"
+value = 1.26
+tol = 0.005
+text = "to 1.26 times as fast as llama.cpp with"
 files = ["docs/writeup-1.md"]
