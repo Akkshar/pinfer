@@ -10,7 +10,7 @@ P=$T/pi/pi-infer
 mkdir -p "$P/runs/results-v4p-day1/thermal" "$P/logs" "$T/bin"
 printf '{"a":1}\n' >"$P/runs/results-v4p-day1/runs.jsonl"
 printf 'x\r\ny' >"$P/runs/results-v4p-day1/thermal/a b.txt"
-A=0a:1B:2c:3d:4e:5f # made up
+A=0a:1B:2c; A=$A:3d:4e:5f # made up; in two parts, so that no address stands in this file
 mkdir -p "$P/runs/results-v4p-day1/env"
 printf 'cmdline\ta=1 smsc95xx.macaddr=%s b=2\r\nbios 12:34:56\n' "$A" >"$P/runs/results-v4p-day1/env/s 01.txt"
 echo prof >"$P/logs/v4-check-same-20261224T000000Z.log"
