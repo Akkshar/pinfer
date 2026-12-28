@@ -10,6 +10,9 @@ P=$T/pi/pi-infer
 mkdir -p "$P/runs/results-v4p-day1/thermal" "$P/logs" "$T/bin"
 printf '{"a":1}\n' >"$P/runs/results-v4p-day1/runs.jsonl"
 printf 'x\r\ny' >"$P/runs/results-v4p-day1/thermal/a b.txt"
+A=0a:1B:2c:3d:4e:5f # made up
+mkdir -p "$P/runs/results-v4p-day1/env"
+printf 'cmdline\ta=1 smsc95xx.macaddr=%s b=2\r\nbios 12:34:56\n' "$A" >"$P/runs/results-v4p-day1/env/s 01.txt"
 echo prof >"$P/logs/v4-check-same-20261224T000000Z.log"
 echo old >"$P/logs/v4-check-same-20250101T000000Z.log"
 echo "check same rc=0 log=pi-infer/logs/v4-check-same-20261224T000000Z.log" >"$P/logs/v4-chain.log"
@@ -38,5 +41,9 @@ pull; rc=$?
 ok "copies" '((rc == 0)) && cmp -s "$P/runs/results-v4p-day1/thermal/a b.txt" "$T/raw/results-v4p-day1/thermal/a b.txt"'
 ok "names what is missing" 'grep -q "missing results-v4p-day2" "$T/out" && grep -q "throttled=0x0" "$T/out"'
 ok "takes the logs the chain names, no others" '[[ $(ls "$T/raw/v4p-logs" | tr "\n" " ") == "v4-chain.log v4-check-same-20261224T000000Z.log " ]]'
+printf 'cmdline\ta=1 smsc95xx.macaddr=xx:xx:xx:xx:xx:xx b=2\r\nbios 12:34:56\n' >"$T/want"
+ok "masks the hardware address in the copy only" 'cmp -s "$T/want" "$T/raw/results-v4p-day1/env/s 01.txt" && grep -q "$A" "$P/runs/results-v4p-day1/env/s 01.txt" && grep -q "masked in 1$" "$T/out"'
+rm -r "$T/raw"; echo "eth0 $A" >>"$P/runs/results-v4p-day1/env/s 01.txt"; pull; rc=$?
+ok "keeps nothing if an address is left elsewhere" '((rc != 0)) && grep -q "address is left in: runs/results-v4p-day1/env/s 01.txt" "$T/out" && ! grep -q "$A" "$T/out" && [[ ! -e $T/raw ]]'
 ((fail)) && cat "$T/out"
 exit $fail

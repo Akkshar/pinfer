@@ -2,6 +2,8 @@
 # From the laptop (Git Bash), once a v4 chain has ended: copy campaign v4p's runs into data/raw/ and the chain's
 # logs (kernel-line counts, output check) into data/raw/v4p-logs/, and compare every file's sha256 with the Pi's
 # copy. It changes nothing on the Pi, and refuses while a chain runs or waits, because copying would disturb it.
+# The Pi's env-snapshot records the kernel command line with the board's hardware address: masked in the copies, after
+# the comparison, because this repository may become public. So those files' sha256 differ from the Pi's.
 #
 #   pi/v4-pull.sh          Next: harness/analysis/v4_prompt.py (after day 2)
 set -euo pipefail
@@ -28,7 +30,11 @@ cut -c67- "$tmp/sums" >"$tmp/files"
 mkdir -p "$tmp/new"
 ssh "${O[@]}" "$PI" 'tar -C pi-infer -cf - -T -' <"$tmp/files" | tar -C "$tmp/new" -xf -
 (cd "$tmp/new" && sha256sum --quiet -c "$tmp/sums") || { echo "a copy differs from the Pi's file; nothing was kept" >&2; exit 1; }
+mac='([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}'
+mapfile -d '' -t masked < <(grep -rlZE "macaddr=$mac" "$tmp/new" || true)
+((${#masked[@]} == 0)) || sed -b -i -E "s/(macaddr=)$mac/\\1xx:xx:xx:xx:xx:xx/g" "${masked[@]}"
+if grep -rqE "(^|[^0-9A-Fa-f:])$mac([^0-9A-Fa-f:]|\$)" "$tmp/new"; then echo "a hardware address is left in: $(grep -rlE "$mac" "$tmp/new" | sed "s,^$tmp/new/,," | tr '\n' ' '); nothing was kept" >&2; exit 1; fi
 mkdir -p "$RAW/v4p-logs"
 [[ -d $tmp/new/runs ]] && cp -r "$tmp/new/runs/." "$RAW/"
 cp "$tmp"/new/logs/* "$RAW/v4p-logs/"
-echo "copied and checked $(wc -l <"$tmp/sums") files into $RAW"
+echo "copied and checked $(wc -l <"$tmp/sums") files into $RAW; hardware address masked in ${#masked[@]}"
