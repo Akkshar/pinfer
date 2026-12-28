@@ -1,6 +1,6 @@
-# Two speed-ups that change output bits (branch `fast-math`, a trial)
+# Two speed-ups that change output bits
 
-Not merged, and not used by any published number. The speed on the Pi was measured in the night of 26 to 27 December 2026 (below). On 28 December the user decided to keep fused multiply-add for the next engine version. The vector `exp` failed the speed rule and isn't used.
+Fused multiply-add was merged into `main` on 28 December 2026 (190508b). No published speed uses it yet. The text below was written while it was a trial on the branch `fast-math`. The speed on the Pi was measured in the night of 26 to 27 December 2026 (below). On 28 December the user decided to keep fused multiply-add for the next engine version. The vector `exp` failed the speed rule and isn't used.
 
 | Commit | Change | Replaces |
 |---|---|---|

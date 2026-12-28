@@ -133,8 +133,8 @@ def expectations(d: R.Data) -> list[tuple[str, bool, str]]:
         out += [
             ("§3: 1.7B Q4_0 is fastest at T=2 in both engines, slower at 3 and 4",
              all(x[1] == max(x) and x[3] < x[2] < x[1] for x in (a, b)), f"pinfer {fmt(a)}; llama.cpp {fmt(b)}"),
-            ("§3 and README: in Q8_0 one thread is fastest for both, more only make them slower",
-             all(x[0] == max(x) for x in (a8, b8)), f"pinfer {fmt(a8)}; llama.cpp {fmt(b8)}"),
+            ("§3, §5 and README: in Q8_0 pinfer is fastest on one thread, llama.cpp about equally fast on one and two (within 3 %), and three or four are slower for both",
+             a8[0] == max(a8) and abs(b8[1] / b8[0] - 1) <= 0.03 and all(max(x[2:]) < min(x[:2]) for x in (a8, b8)), f"pinfer {fmt(a8)}; llama.cpp {fmt(b8)}"),
             ("README: Q8_0 generation with two or more threads each: llama.cpp's median is higher", all(x < y for x, y in zip(a8[1:], b8[1:], strict=True)),
              f"pinfer {fmt(a8)}; llama.cpp {fmt(b8)}"),
             ("§3: Q8_0 generation nearly equal (best T within 5 %)", abs(max(a8) / max(b8) - 1) <= 0.05, f"ratio {max(a8) / max(b8):.3f}"),
