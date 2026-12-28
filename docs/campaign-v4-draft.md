@@ -49,7 +49,7 @@ So the ten rounds are split into two days with five each:
 
 ## Before the first run
 
-1. **The merge,** with the user's yes, so that the measured engine is the one on `main`.
+1. **The merge,** so that the measured engine is the one on `main`. Done on 28 December (190508b).
 2. **Output check.** The new engine's output differs from v3's on purpose, so M9's check against the older binary doesn't work here. Instead the Pi's logits and greedy tokens on 1 to 4 threads must be byte-identical to those of the same commit on the laptop, for all four models. `pi/v4-check.sh refs` writes the laptop's checksums, and `same` compares the installed binary with them. It passes only with 16 of 16 identical runs, the same commit and the same prompts.
 3. **Quiet kernel log.** During F and G the Pi's Wi-Fi driver wrote about one error per second to the serial console, which took about 2 % of one core. A day starts only if the kernel wrote fewer than 30 lines in the last five minutes, and the count during the runs is reported (`pi/v4-check.sh quiet` and `count`). A kernel log that can't be read counts as not quiet.
 4. **Pilot.** One heat, throttle or clock reason and the campaign doesn't start. The new engine does more work per second, and in the exploratory test the nine runs that started at 55 °C or less peaked at 73.3 °C, close to the limit of 75 °C. What happens after a failed pilot is the user's decision, written down before any further run.
