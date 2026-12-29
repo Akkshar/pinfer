@@ -449,8 +449,8 @@ def readme_table(d: Data) -> str:
         "measured memory read bandwidth for tg and the measured SDOT peak for pp, at the same thread count. "
         + ("tg128@d2048 generates after a 2048-token prompt; its share counts the KV cache that it reads as well. " if deep(d) else "") +
         (fa_test.note(d.fa, MODELS, name) + fa_test.short_note(d.fa_short, MODELS, name) if d.fa else "") +
-        (v4_report.note(d.v4p, MODELS, name) if d.v4p else "") +
         "Every cell: [docs/RESULTS.md](docs/RESULTS.md). Method: [docs/METHOD.md](docs/METHOD.md).",
+        *(["", v4_report.note(d.v4p, MODELS, name)] if d.v4p else []),
         "", END,
     ]
     return "\n".join(L)

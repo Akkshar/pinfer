@@ -53,8 +53,17 @@ def test_no_gain_and_a_loss_are_said_as_plainly(tmp_path, monkeypatch, new, said
 
 def test_days_that_differ_get_no_claim_and_no_number_in_the_readme(tmp_path):
     text, note = page(campaign(tmp_path, SPEED | {V.NEW: 90.0}))
-    assert note.count("no claim for") == 8 and not re.search(r"\d\.\d{3}", note)
+    assert note.count("no claim for") == 2 and not re.search(r"\d\.\d{3}", note)
+    assert all(note.count(" ".join(R.name(m))) == 2 for m in MODELS)  # every model is named in both sentences
     assert f"| {V.DIFFER} |" in text  # the table still shows both days
+
+
+def test_one_model_without_a_claim_is_named_beside_the_others(tmp_path):
+    x = campaign(tmp_path)
+    x["cells"]["qwen3-1.7b-q4_0"]["new_old"]["words"] = V.DIFFER
+    note = page(x)[1]
+    assert note.count("no claim for") == 1
+    assert "1.075 (Qwen3-1.7B Q8_0), no claim for Qwen3-1.7B Q4_0, because the two days differ too much. To llama.cpp" in note
 
 
 def test_a_broken_rule_leaves_no_speed_anywhere(tmp_path):

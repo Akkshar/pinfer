@@ -72,20 +72,22 @@ def _why_not(x: dict) -> str:
 
 
 def note(x: dict, order, name) -> str:
-    """Under the README's table: how the engine on main reads prompts, compared with the one in the table."""
+    """A paragraph under the README's table: how the engine on main reads prompts, compared with the one in the table."""
     lead = f"**The engine on `main` is newer ({WITH}, with fused multiply-add).** "
-    end = f"{AGAIN}. {GATE.format(fast_math='docs/fast-math.md')} "
+    end = f"{AGAIN}. {GATE.format(fast_math='docs/fast-math.md')}"
     if x["problems"]:
         return lead + _why_not(x) + " " + end
 
     def each(which: str) -> str:
-        return ", ".join(
-            f"no claim for {' '.join(name(m))} (the two days differ)" if (r := x["cells"][m][which])["words"] == V.DIFFER
-            else f"{r['ratio']:.3f} ({' '.join(name(m))}{', level' if r['words'] == 'parity' else ''})"
-            for m in order if m in x["cells"])
+        rows = [(" ".join(name(m)), x["cells"][m][which]) for m in order if m in x["cells"]]
+        said = [f"{r['ratio']:.3f} ({n}{', level' if r['words'] == 'parity' else ''})" for n, r in rows if r["words"] != V.DIFFER]
+        unsaid = [n for n, r in rows if r["words"] == V.DIFFER]
+        if unsaid:
+            said.append(f"no claim for {' and '.join(unsaid)}, because the two days differ too much")
+        return ", ".join(said)
 
-    return (lead + f"In {V.TEST}, measured on two days, its speed divided by that of the engine in the table is {each('new_old')}; "
-            f"divided by llama.cpp's it is {each('new_llama')}. " + end)
+    return (lead + f"Ratios of its {V.TEST} speed, measured on two days. To the engine in the table: {each('new_old')}. "
+            f"To llama.cpp: {each('new_llama')}. " + end)
 
 
 def section(x: dict, order, name) -> list[str]:
