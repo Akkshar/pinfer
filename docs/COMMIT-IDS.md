@@ -37,6 +37,17 @@ Rewriting changes every commit id. The raw data, the frozen campaign specs, the 
 | `2f47adcf3a` | `6f5b9be837` | 2026-12-28 | Merge m8-quality: outlier chunks checked on the laptop, prefill gap analysis |
 | `190508b095` | `4ff73f2803` | 2026-12-28 | Merge fast-math-fused: the engine uses fused multiply-add (published speeds stay those of 891e21e) [skip ci] |
 
+## Commits after publishing
+
+Later work is carried over from the private repository commit by commit. The raw data and texts of these commits name the original ids too.
+
+| Original id | Id in this repository | Date | Commit |
+|---|---|---|---|
+| `3c219ac4c0` | `8bd8c80f54` | 2026-12-29 | The test that reads every campaign file skips the output check's prompts (JSON) |
+| `6aa1497733` | `0c43754405` | 2026-12-29 | Exploratory test: is llama.cpp's slowdown on four threads a matter of piece size? Plan, predictions, patch, spec and evaluation, before any run |
+| `21dd4fb633` | `4b9fed43f8` | 2026-12-29 | Four-thread test of llama.cpp: 36 of 36 runs valid, all four predictions hold; the piece size causes the slowdown |
+| `1a8b77a145` | `ef1399b336` | 2026-12-29 | README and article: why llama.cpp slows down on four threads, and how much of the 8-bit lead that explains [skip ci] |
+
 ## All 223 commits
 
 | Original id | Id in this repository | Date | Commit |
