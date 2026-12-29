@@ -38,6 +38,8 @@ def test_a_gain_is_reported_with_both_days_and_the_failed_check(tmp_path):
     assert "| Qwen3-1.7B Q8_0 | 88.00 / 88.00 (4) | 94.60 / 94.60 (4) | 55.55 / 55.55 (pthread, 4) |" in text
     assert "| 7 in 100 min |" in text and "| 5280 in 100 min |" in text  # a resumed day's two counts are added up
     assert "without a reboot" not in text
+    pause = f"{(x['days'][1]['first'] - x['days'][0]['last']).total_seconds() / 3600:.0f} h"
+    assert f"day 2 began {pause} after day 1 had ended" in text and f"two sessions, the second {pause} after the first" in note
     assert "1.075 (Qwen3-1.7B Q8_0)" in note and "1.703 (Qwen3-1.7B Q8_0)" in note and "level" not in note
     for t in (text, note):
         assert "failed one smaller check" in t and W.AGAIN in t and W.BEFORE + W.WITH not in t
@@ -63,7 +65,7 @@ def test_one_model_without_a_claim_is_named_beside_the_others(tmp_path):
     x["cells"]["qwen3-1.7b-q4_0"]["new_old"]["words"] = V.DIFFER
     note = page(x)[1]
     assert note.count("no claim for") == 1
-    assert "1.075 (Qwen3-1.7B Q8_0), no claim for Qwen3-1.7B Q4_0, because the two days differ too much. To llama.cpp" in note
+    assert "1.075 (Qwen3-1.7B Q8_0), no claim for Qwen3-1.7B Q4_0, because the two sessions differ too much. To llama.cpp" in note
 
 
 def test_a_broken_rule_leaves_no_speed_anywhere(tmp_path):

@@ -85,8 +85,10 @@ Night of 28 to 29 December 2026 (IST), kernel 6.12.105-lab+, no reboot in betwee
 - **Output check:** passed, 16 of 16 results identical to the laptop's, and the crate's tests pass on the Pi.
 - **Pilot:** 24 of 24 runs valid, no heat, throttle or clock reason, 1 kernel line in 1122 s.
 - **Day 1:** 160 of 160 runs valid on the first attempt, 00:08 to 01:29, 1 kernel line in 5048 s. Throttle word 0x0 before and after.
+- **Day 2:** the afternoon of 29 December, 13 h after day 1 had ended. 160 of 160 runs valid on the first attempt, 14:48 to 16:11, 0 kernel lines in 5298 s. Throttle word 0x0 before and after. No reboot since day 1.
+- **Evaluation:** 29 December, 16:14, with `harness/analysis/v4_prompt.py` as frozen before the pilot. The result is in [RESULTS.md](RESULTS.md).
 
-`runs.jsonl` holds one record more than that per session, the uncounted warm-up. Day 1's speeds stay unread until day 2 is in.
+`runs.jsonl` holds one record more than that per session, the uncounted warm-up. Day 1's speeds stayed unread until day 2 was in.
 
 ## The user's decision
 

@@ -71,6 +71,11 @@ def _why_not(x: dict) -> str:
     return f"No speed is given for it, because the campaign broke a rule of METHOD.md §12: {'; '.join(x['problems'][:3])}{more}."
 
 
+def _pause(x: dict) -> str:
+    """METHOD.md §12 calls the two sessions days. They can share a calendar date, so the report says how far apart they were."""
+    return f"{(x['days'][1]['first'] - x['days'][0]['last']).total_seconds() / 3600:.0f} h"
+
+
 def note(x: dict, order, name) -> str:
     """A paragraph under the README's table: how the engine on main reads prompts, compared with the one in the table."""
     lead = f"**The engine on `main` is newer ({WITH}, with fused multiply-add).** "
@@ -83,10 +88,10 @@ def note(x: dict, order, name) -> str:
         said = [f"{r['ratio']:.3f} ({n}{', level' if r['words'] == 'parity' else ''})" for n, r in rows if r["words"] != V.DIFFER]
         unsaid = [n for n, r in rows if r["words"] == V.DIFFER]
         if unsaid:
-            said.append(f"no claim for {' and '.join(unsaid)}, because the two days differ too much")
+            said.append(f"no claim for {' and '.join(unsaid)}, because the two sessions differ too much")
         return ", ".join(said)
 
-    return (lead + f"Ratios of its {V.TEST} speed, measured on two days. To the engine in the table: {each('new_old')}. "
+    return (lead + f"Ratios of its {V.TEST} speed, measured in two sessions, the second {_pause(x)} after the first. To the engine in the table: {each('new_old')}. "
             f"To llama.cpp: {each('new_llama')}. " + end)
 
 
@@ -99,7 +104,8 @@ def section(x: dict, order, name) -> list[str]:
     n1, n2 = x["names"]
     L += [f"`{n1}` and `{n2}`, {V.TEST} at T={' and '.join(map(str, V.THREADS))}, {V.N} runs per cell on each day, all engines in the same "
           f"campaign. Before: engine commit {BEFORE}, the one measured above. With: {WITH}, which uses fused multiply-add in its f32 code. Each "
-          "engine is taken at the build and thread count that is fastest over both days (in brackets).", "",
+          "engine is taken at the build and thread count that is fastest over both days (in brackets). "
+          f"A day here is a session: day 2 began {_pause(x)} after day 1 had ended.", "",
           "Median tok/s, day 1 / day 2:", "", "| Model | before | with | llama.cpp |", "|" + "---|" * 4]
     rows = [m for m in order if m in x["cells"]]
     for m in rows:
