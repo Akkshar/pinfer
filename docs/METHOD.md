@@ -95,7 +95,9 @@ and end of every session.
 - Raw data is never edited, with one exception, made on 2026-12-28 before
   publishing: the board's Ethernet hardware address in the environment
   snapshots, and a Windows folder name in three build and test logs of M3, are
-  masked. No measurement was touched.
+  masked. No measurement was touched. On 2026-12-29 the same was done in the
+  repository's history. Data, specs and results keep the original commit ids;
+  [COMMIT-IDS.md](COMMIT-IDS.md) leads to the ids in this repository.
 - **Pilot** campaigns (`kind = "pilot"`) exercise the method on a kernel other
   than the benchmark kernel. Their tables carry a PILOT banner and are never
   reported as the baseline.

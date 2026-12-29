@@ -24,7 +24,7 @@ The model files aren't in this repository. [models/make_models.sh](models/make_m
 ./pinfer run qwen3-1.7b-q4_0.gguf --chat -p "Why is the sky blue?" -n 128
 ```
 
-[harness/repro.sh](harness/repro.sh) repeats one of the ratios below on your own Pi 5. Use it at commit `2f47adc`, which holds the engine measured here.
+[harness/repro.sh](harness/repro.sh) repeats one of the ratios below on your own Pi 5. Use it at commit `6f5b9be`, which holds the engine measured here.
 
 ## Results
 
@@ -57,7 +57,7 @@ Without a long prompt, pinfer's peak memory is higher in all four models, at 1.0
 
 On the 1.7B model and the whole wikitext-2 test set, the perplexity of both formats stays within half a percent of llama.cpp's, by a rule fixed before the test ([METHOD.md](docs/METHOD.md)).
 
-The speeds in the table below belong to engine commit 891e21e. Since then the engine uses fused multiply-add, which changes the last digits of its output. I measured its prompt speed in a second, smaller campaign: see the last paragraph under the table. Its generation speed wasn't measured again. It passes the same perplexity test, but failed one smaller check because of a single token: [docs/fast-math.md](docs/fast-math.md).
+The speeds in the table below belong to engine commit 891e21e (this and other ids in the results are from before the history was rewritten for publishing; [docs/COMMIT-IDS.md](docs/COMMIT-IDS.md) lists the ids here). Since then the engine uses fused multiply-add, which changes the last digits of its output. I measured its prompt speed in a second, smaller campaign: see the last paragraph under the table. Its generation speed wasn't measured again. It passes the same perplexity test, but failed one smaller check because of a single token: [docs/fast-math.md](docs/fast-math.md).
 
 The table is generated from raw data by `harness/report.py`, and the `claims` CI job recomputes the table and every ratio in this section.
 
