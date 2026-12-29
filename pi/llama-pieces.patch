@@ -1,0 +1,38 @@
+--- a/ggml/src/ggml-cpu/repack.cpp
++++ b/ggml/src/ggml-cpu/repack.cpp
+@@ -15,6 +15,7 @@
+ #include <cstring>
+ #include <cassert>
+ #include <cstdio>  // for GGML_ASSERT
++#include <cstdlib>
+ 
+ #include "repack.h"
+ 
+@@ -24,6 +25,18 @@
+ 
+ #define UNUSED GGML_UNUSED
+ 
++// pi-infer's experiment (docs/llama-four-threads.md there): into how many pieces per thread a matrix is cut. 4 is upstream's value.
++static int pieces_per_thread() {
++    static const int n = [] {
++        const char * e = getenv("LLAMA_PIECES");
++        const int    v = e ? atoi(e) : 4;
++        fprintf(stderr, "pieces per thread: %d\n", v);
++        GGML_ASSERT(v >= 1 && v <= 64);
++        return v;
++    }();
++    return n;
++}
++
+ static inline int nearest_int(float fval) {
+     assert(fabsf(fval) <= 4194303.f);
+     float val = fval + 12582912.f;
+@@ -4710,7 +4723,7 @@
+         // 4x chunks per thread
+         const int64_t nr0 = ggml_nrows(op->src[0]);
+ 
+-        int     nth_scaled  = nth * 4;
++        int     nth_scaled  = nth * pieces_per_thread();
+         int64_t chunk_size0 = (nr0 + nth_scaled - 1) / nth_scaled;
+         int64_t nchunk0     = (nr0 + chunk_size0 - 1) / chunk_size0;
+ 
