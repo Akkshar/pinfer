@@ -14,7 +14,7 @@ O=(-o HostKeyAlias=172.16.99.10 -o ConnectTimeout=15)
 
 launch() {
   cd "$(dirname "$0")/.."
-  local stop files tmp commit f
+  local stop files commit f # tmp stays global: the EXIT trap needs it
   stop=$(date -d "$1" +%s)
   ((stop > $(date +%s) + 1800)) || { echo "$1 leaves less than 30 minutes" >&2; exit 1; }
   files=(campaigns/$N.toml pi/llama-pieces.patch pi/llama-pieces.sh)
@@ -103,7 +103,7 @@ chain() {
 pull() {
   cd "$(dirname "$0")/.."
   ssh "${O[@]}" "$PI" 'flock -n ~/pi-infer/llama-pieces/chain.lock true' || { echo "the test is still running; nothing was copied" >&2; exit 1; }
-  local tmp mac='([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}' f
+  local mac='([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}' f
   tmp=$(mktemp -d)
   trap 'rm -rf "$tmp"' EXIT
   ssh "${O[@]}" "$PI" "cd pi-infer && find runs/$N logs/$N.log logs/llama-pieces.log -type f -exec sha256sum {} +" >"$tmp/sums"

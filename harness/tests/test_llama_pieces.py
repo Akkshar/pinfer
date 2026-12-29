@@ -46,3 +46,13 @@ def test_a_missing_run_or_a_lost_setting_gives_no_verdict(tmp_path):
     (tmp_path / "x").mkdir()
     with pytest.raises(ValueError, match="did not reach"):
         P.read(campaign(tmp_path / "x", says=5))
+
+
+def test_the_document_shows_what_the_data_says(capsys, monkeypatch):
+    root = Path(__file__).parents[2]
+    monkeypatch.setattr(sys, "argv", ["llama_pieces.py", str(root / "data/raw/explore-llama-pieces")])
+    P.main()
+    lines = [s for s in capsys.readouterr().out.splitlines() if s]
+    assert lines[-1] == "the explanation is supported"
+    doc = (root / "docs/llama-four-threads.md").read_text(encoding="utf-8").splitlines()
+    assert [s for s in lines[:-1] if s not in doc] == []

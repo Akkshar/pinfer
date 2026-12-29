@@ -1,0 +1,14 @@
+2026-12-29T15:43:50Z chain start, pid 1998, stop by 2026-12-29T16:55:00Z
+pi-lock: acquired: pi-infer 2026-12-29T15:43:53+00:00 llama.cpp build for the four-thread test
+llama.cpp-b13385.tar.gz: OK
+patching file ggml/src/ggml-cpu/repack.cpp
+built in 313 s: 0819266c5afd016e1a36ce31f8596c479c7074e20e4b2035fd5342707455e73b
+pi-lock: released (pi-infer)
+pi-lock: acquired: pi-infer 2026-12-29T15:49:06+00:00 llama.cpp four-thread test: setting check
+all three settings arrive
+pi-lock: released (pi-infer)
+2026-12-29T15:49:12Z runs start
+2026-12-29T16:19:45Z rc=0 explore-llama-pieces s01: ended (complete); this session 36 valid / 0 invalid; campaign 36/36 valid, complete
+2026-12-29T16:19:45Z kernel lines: 2 in 1833 s
+2026-12-29T16:19:45Z throttled=0x0, policy0 cpus=[0 1 2 3] governor=ondemand cur_khz=2300000, governor ondemand
+2026-12-29T16:19:45Z chain end

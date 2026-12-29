@@ -1,6 +1,8 @@
 # Why does llama.cpp read 8-bit prompts more slowly on four threads?
 
-Exploratory. The first two parts and the predictions were written on 29 December 2026, before the test ran.
+Exploratory. Everything above the result was written on 29 December 2026, before the test ran (commit 6aa1497).
+
+**Short answer:** its pieces of the matrices are too large for the caches. Cut into 16 pieces per thread instead of 4, the same prompt runs at 79.1 tok/s on four threads instead of 41.9.
 
 ## What happens
 
@@ -43,3 +45,35 @@ One llama.cpp build with one changed line ([pi/llama-pieces.patch](../pi/llama-p
 The explanation counts as supported only if all four hold. If 1 holds and 2 doesn't, it is wrong. Every other outcome is reported as it is. Each cell needs three valid runs.
 
 These speeds don't go into any table of results, and llama.cpp's published speeds stay those of the unchanged version.
+
+## Result
+
+29 December 2026, 21:19 to 21:49 IST, 36 of 36 runs valid, the clock never throttled. Medians of three runs, counters as above.
+
+| Model | Pieces | Threads | tok/s (each run) | Instructions per cycle | L2 refills (GB) | L3 refills (GB) |
+|---|---|---|---|---|---|---|
+| qwen3-1.7b-q8_0 | 4 | 3 | 59.5 (59.6, 59.5, 59.4) | 1.82 | 17 | 91 |
+| qwen3-1.7b-q8_0 | 4 | 4 | 41.9 (42.2, 41.8, 41.9) | 1.02 | 94 | 225 |
+| qwen3-1.7b-q8_0 | 8 | 3 | 61.7 (61.4, 61.7, 61.8) | 1.87 | 14 | 37 |
+| qwen3-1.7b-q8_0 | 8 | 4 | 77.4 (77.0, 77.4, 77.4) | 1.76 | 16 | 53 |
+| qwen3-1.7b-q8_0 | 16 | 3 | 62.4 (62.4, 62.4, 62.3) | 1.89 | 14 | 23 |
+| qwen3-1.7b-q8_0 | 16 | 4 | 79.1 (79.1, 79.0, 79.1) | 1.79 | 17 | 23 |
+| qwen3-1.7b-q4_0 | 4 | 3 | 74.4 (74.4, 74.5, 74.2) | 2.09 | 13 | 16 |
+| qwen3-1.7b-q4_0 | 4 | 4 | 95.0 (94.9, 95.4, 95.0) | 1.99 | 12 | 17 |
+| qwen3-1.7b-q4_0 | 8 | 3 | 74.2 (73.9, 74.2, 74.4) | 2.09 | 12 | 16 |
+| qwen3-1.7b-q4_0 | 8 | 4 | 95.0 (95.0, 94.8, 95.3) | 1.98 | 13 | 16 |
+| qwen3-1.7b-q4_0 | 16 | 3 | 74.4 (74.5, 74.4, 74.4) | 2.09 | 13 | 17 |
+| qwen3-1.7b-q4_0 | 16 | 4 | 95.2 (95.2, 94.7, 95.2) | 1.98 | 13 | 17 |
+
+- 1 it repeats: holds. 4 pieces, four threads / three: 0.705 (at most 0.80)
+- 2 smaller pieces remove it: holds. 16 pieces: slowest on four 79.0, fastest on three 62.4 tok/s
+- 3 through the cache: holds. L3 refills on four threads, 16 pieces / 4: 0.10 (at most 0.50)
+- 4 the control stays: holds. Q4_0 on four threads, 16 pieces / 4: 1.002 (0.95 to 1.05)
+
+All four hold, so the explanation counts as supported. 8 pieces already remove most of the slowdown.
+
+**What it means for the comparison.** pinfer's lead over llama.cpp with this file compares pinfer on four threads with llama.cpp on three, because upstream's four pieces make four threads slower. With 16 pieces llama.cpp's best would be 79.1 tok/s instead of about 59.5. Against the 93.9 tok/s that pinfer reached in [campaign v4p](campaign-v4p.md), the lead would be about 1.19 instead of 1.57. That is a rough figure, because the two speeds come from different sessions. pinfer would still be faster, but about two thirds of its lead comes from one constant in llama.cpp.
+
+**What stays open.** On three threads the pieces are larger and still cost little: 16 pieces make three threads only 5 % faster. The test shows that the size of the pieces causes the slowdown on four threads, not why it sets in between three and four. It covers one model size, one prompt length, one llama.cpp version and one kind of processor.
+
+**Notes on the run.** The kernel logged two lines during the runs, both saying that it lowered the highest sampling rate of `perf`. The build took 313 s (`llama-bench` sha256 `0819266c5afd016e…`). Data: `data/raw/explore-llama-pieces`. `pi/llama-pieces.sh` ended `launch` and `pull` with an error after their work was done, because it cleaned up its temporary folder too late; that was fixed after the run.

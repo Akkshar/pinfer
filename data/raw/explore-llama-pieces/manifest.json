@@ -1,0 +1,351 @@
+{
+  "campaign": "explore-llama-pieces",
+  "kind": "pilot",
+  "spec_text": "# FROZEN: once committed this file is never edited; a changed spec is a new\n# campaign with a new name.\n# Exploratory test (docs/llama-four-threads.md): why does llama.cpp read 8-bit\n# prompts more slowly on four threads than on three? One llama.cpp build with one\n# changed line cuts each matrix into 4 (as upstream), 8 or 16 pieces per thread.\n# 3 engines x 2 models x T=3, 4 = 12 runs per round, N=3: 36 runs. Its numbers\n# never go into a table of results.\n\n[campaign]\nname = \"explore-llama-pieces\"\nkind = \"pilot\"\ndescription = \"exploratory: llama.cpp b13385 (pthread) with 4, 8 and 16 pieces per thread x Qwen3-1.7B x Q8_0/Q4_0 x T=3,4, pp512, N=3 interleaved\"\nn = 3\norder_seed = 20270331\nexpect_kernel = \"6.12.105-lab+\"\nmax_block_minutes = 60\nrun_timeout_s = 900\nmax_attempts = 3\nsession_warmups = 1\n\n# The same gates as baseline-v1 (METHOD.md §2).\n[gates]\nmax_temp_c = 75.0\nstart_temp_c = 55.0\ncooldown_cap_s = 600\ncanary_min_ghz = 2.35\nmin_sample_clock_ghz = 2.35\nmax_busy_cpus = 0.5\nmax_proc_pct = 5.0\nbusy_window_s = 2.0\nbusy_wait_cap_s = 60\n\n[matrix]\nthreads = [3, 4]\ntests = [\"pp512\"]\ncpusets = { \"3\" = [1, 2, 3], \"4\" = [0, 1, 2, 3] }\n\n[ceilings]\nmembw_bin = \"~/pi-infer/bin/membw\"\nmembw_args = [\"--kernel\", \"all\", \"--threads\", \"1,2,3,4\", \"--sizes\", \"32k,256k,1m,512m\", \"--reps\", \"5\"]\npeakops_bin = \"~/pi-infer/bin/peakops\"\npeakops_args = [\"--kernel\", \"all\", \"--threads\", \"1,2,3,4\", \"--ms\", \"300\", \"--reps\", \"5\"]\n\n# Upstream's behaviour, but from the changed build: the comparison is inside one binary.\n[[engine]]\nname = \"llama-pieces-4\"\nkind = \"llama-bench\"\nbin = \"~/pi-infer/llama-pieces/build/bin/llama-bench\"\nbuild = \"llama.cpp b13385 with pi/llama-pieces.patch, GGML_OPENMP=OFF (pthread), GGML_NATIVE=ON, Release\"\n# The runner adds -C <mask of the T CPUs> --cpu-strict 1 and pins the process.\npinning = \"cpumask\"\nenv = { LLAMA_PIECES = \"4\" }\nargs = [\"-fa\", \"on\", \"-ctk\", \"f16\", \"-ctv\", \"f16\", \"-b\", \"2048\", \"-ub\", \"512\", \"-r\", \"1\"]\n\n[[engine]]\nname = \"llama-pieces-8\"\nkind = \"llama-bench\"\nbin = \"~/pi-infer/llama-pieces/build/bin/llama-bench\"\nbuild = \"llama.cpp b13385 with pi/llama-pieces.patch, GGML_OPENMP=OFF (pthread), GGML_NATIVE=ON, Release\"\n# The runner adds -C <mask of the T CPUs> --cpu-strict 1 and pins the process.\npinning = \"cpumask\"\nenv = { LLAMA_PIECES = \"8\" }\nargs = [\"-fa\", \"on\", \"-ctk\", \"f16\", \"-ctv\", \"f16\", \"-b\", \"2048\", \"-ub\", \"512\", \"-r\", \"1\"]\n\n[[engine]]\nname = \"llama-pieces-16\"\nkind = \"llama-bench\"\nbin = \"~/pi-infer/llama-pieces/build/bin/llama-bench\"\nbuild = \"llama.cpp b13385 with pi/llama-pieces.patch, GGML_OPENMP=OFF (pthread), GGML_NATIVE=ON, Release\"\n# The runner adds -C <mask of the T CPUs> --cpu-strict 1 and pins the process.\npinning = \"cpumask\"\nenv = { LLAMA_PIECES = \"16\" }\nargs = [\"-fa\", \"on\", \"-ctk\", \"f16\", \"-ctv\", \"f16\", \"-b\", \"2048\", \"-ub\", \"512\", \"-r\", \"1\"]\n\n[[model]]\nname = \"qwen3-1.7b-q8_0\"\nfile = \"~/pi-infer/models/qwen3-1.7b-q8_0.gguf\"\nsha256 = \"837f9c8bb0a1ff24f899b3fdb0978eb62f789a2b88713be54c4099cb886a6fd4\"\nsize = 2165045376\nquant = \"Q8_0\"\n\n[[model]]\nname = \"qwen3-1.7b-q4_0\"\nfile = \"~/pi-infer/models/qwen3-1.7b-q4_0.gguf\"\nsha256 = \"537b105946889c2ca081c5c7f763649f83f65356aa0d30d0ee6efd785d889217\"\nsize = 1149237376\nquant = \"Q4_0\"\n",
+  "spec_git": "6aa149773337154a272448de2f8e8191693aed70",
+  "spec_blob_sha256": "a9d577069925779fedcc8fde8d1dde68e0e4cf037a88f48ede8d4940ddf8b30f",
+  "spec_dirty": false,
+  "created": {
+    "pi_unix_ms": 1798559355386,
+    "pi_iso": "2026-12-29T15:49:15.386+00:00",
+    "laptop_utc_est": "2026-12-29T15:49:12.766+00:00"
+  },
+  "sessions": [
+    {
+      "session": "s01",
+      "start": {
+        "pi_unix_ms": 1798559365366,
+        "pi_iso": "2026-12-29T15:49:25.366+00:00",
+        "laptop_utc_est": "2026-12-29T15:49:22.746+00:00"
+      },
+      "clock": {
+        "laptop_utc_ms_at_launch": 1798559352764,
+        "pi_unix_ms_at_launch": 1798559355384,
+        "offset_ms": -2620
+      },
+      "kernel": "6.12.105-lab+",
+      "kernel_version": "#1 SMP PREEMPT Sat Dec 19 18:29:49 UTC 2026",
+      "boot_id": "f71bc060-2508-4862-b505-c5de4585e768",
+      "hostname": "rt-testbed",
+      "runner_pid": 3589,
+      "lock": "pi-infer 2026-12-29T15:49:15+00:00 campaign:explore-llama-pieces:s01",
+      "spec_git": "6aa149773337154a272448de2f8e8191693aed70",
+      "spec_blob_sha256": "a9d577069925779fedcc8fde8d1dde68e0e4cf037a88f48ede8d4940ddf8b30f",
+      "spec_dirty": false,
+      "switches": {
+        "no_benchmode": false,
+        "skip_ceilings": false,
+        "max_runs": null,
+        "stop_by_laptop_ms": 1798563180000
+      },
+      "models": {
+        "qwen3-1.7b-q4_0": "sha256+size ok",
+        "qwen3-1.7b-q8_0": "sha256+size ok"
+      },
+      "engine_files": {
+        "llama-pieces-16": {
+          "libggml-base.so": "a3d1104c09cf983ae170c9dffbe90e9563f098f19bc38bdfedf04c09d29a8ba2",
+          "libggml-base.so.1": "a3d1104c09cf983ae170c9dffbe90e9563f098f19bc38bdfedf04c09d29a8ba2",
+          "libggml-base.so.1.3.0": "a3d1104c09cf983ae170c9dffbe90e9563f098f19bc38bdfedf04c09d29a8ba2",
+          "libggml-cpu.so": "ba0518c597c0864446d69fcdbfb21f0f29dcb25542c3794d75c1c12825283f32",
+          "libggml-cpu.so.1": "ba0518c597c0864446d69fcdbfb21f0f29dcb25542c3794d75c1c12825283f32",
+          "libggml-cpu.so.1.3.0": "ba0518c597c0864446d69fcdbfb21f0f29dcb25542c3794d75c1c12825283f32",
+          "libggml.so": "4ba38ff860964563ee095124f3de56d6da900d651047bb9001f98633d12a7de4",
+          "libggml.so.1": "4ba38ff860964563ee095124f3de56d6da900d651047bb9001f98633d12a7de4",
+          "libggml.so.1.3.0": "4ba38ff860964563ee095124f3de56d6da900d651047bb9001f98633d12a7de4",
+          "libllama-bench-impl.so": "6c28454ca572f827c01de6e7a624d53e0cc9a44f61ca64ef4af78c448ef77f90",
+          "libllama-common.so": "15de80c507a7be54802988c1e987d29a5595f4d1fb214bb72453d60e01cf8f04",
+          "libllama-common.so.1": "15de80c507a7be54802988c1e987d29a5595f4d1fb214bb72453d60e01cf8f04",
+          "libllama-common.so.1.2.0": "15de80c507a7be54802988c1e987d29a5595f4d1fb214bb72453d60e01cf8f04",
+          "libllama.so": "2161b30e0fe9b3066524f587a6b3ff48b4bc16172f527a0b329a512817444e6d",
+          "libllama.so.1": "2161b30e0fe9b3066524f587a6b3ff48b4bc16172f527a0b329a512817444e6d",
+          "libllama.so.1.2.0": "2161b30e0fe9b3066524f587a6b3ff48b4bc16172f527a0b329a512817444e6d",
+          "llama-bench": "0819266c5afd016e1a36ce31f8596c479c7074e20e4b2035fd5342707455e73b"
+        },
+        "llama-pieces-4": {
+          "libggml-base.so": "a3d1104c09cf983ae170c9dffbe90e9563f098f19bc38bdfedf04c09d29a8ba2",
+          "libggml-base.so.1": "a3d1104c09cf983ae170c9dffbe90e9563f098f19bc38bdfedf04c09d29a8ba2",
+          "libggml-base.so.1.3.0": "a3d1104c09cf983ae170c9dffbe90e9563f098f19bc38bdfedf04c09d29a8ba2",
+          "libggml-cpu.so": "ba0518c597c0864446d69fcdbfb21f0f29dcb25542c3794d75c1c12825283f32",
+          "libggml-cpu.so.1": "ba0518c597c0864446d69fcdbfb21f0f29dcb25542c3794d75c1c12825283f32",
+          "libggml-cpu.so.1.3.0": "ba0518c597c0864446d69fcdbfb21f0f29dcb25542c3794d75c1c12825283f32",
+          "libggml.so": "4ba38ff860964563ee095124f3de56d6da900d651047bb9001f98633d12a7de4",
+          "libggml.so.1": "4ba38ff860964563ee095124f3de56d6da900d651047bb9001f98633d12a7de4",
+          "libggml.so.1.3.0": "4ba38ff860964563ee095124f3de56d6da900d651047bb9001f98633d12a7de4",
+          "libllama-bench-impl.so": "6c28454ca572f827c01de6e7a624d53e0cc9a44f61ca64ef4af78c448ef77f90",
+          "libllama-common.so": "15de80c507a7be54802988c1e987d29a5595f4d1fb214bb72453d60e01cf8f04",
+          "libllama-common.so.1": "15de80c507a7be54802988c1e987d29a5595f4d1fb214bb72453d60e01cf8f04",
+          "libllama-common.so.1.2.0": "15de80c507a7be54802988c1e987d29a5595f4d1fb214bb72453d60e01cf8f04",
+          "libllama.so": "2161b30e0fe9b3066524f587a6b3ff48b4bc16172f527a0b329a512817444e6d",
+          "libllama.so.1": "2161b30e0fe9b3066524f587a6b3ff48b4bc16172f527a0b329a512817444e6d",
+          "libllama.so.1.2.0": "2161b30e0fe9b3066524f587a6b3ff48b4bc16172f527a0b329a512817444e6d",
+          "llama-bench": "0819266c5afd016e1a36ce31f8596c479c7074e20e4b2035fd5342707455e73b"
+        },
+        "llama-pieces-8": {
+          "libggml-base.so": "a3d1104c09cf983ae170c9dffbe90e9563f098f19bc38bdfedf04c09d29a8ba2",
+          "libggml-base.so.1": "a3d1104c09cf983ae170c9dffbe90e9563f098f19bc38bdfedf04c09d29a8ba2",
+          "libggml-base.so.1.3.0": "a3d1104c09cf983ae170c9dffbe90e9563f098f19bc38bdfedf04c09d29a8ba2",
+          "libggml-cpu.so": "ba0518c597c0864446d69fcdbfb21f0f29dcb25542c3794d75c1c12825283f32",
+          "libggml-cpu.so.1": "ba0518c597c0864446d69fcdbfb21f0f29dcb25542c3794d75c1c12825283f32",
+          "libggml-cpu.so.1.3.0": "ba0518c597c0864446d69fcdbfb21f0f29dcb25542c3794d75c1c12825283f32",
+          "libggml.so": "4ba38ff860964563ee095124f3de56d6da900d651047bb9001f98633d12a7de4",
+          "libggml.so.1": "4ba38ff860964563ee095124f3de56d6da900d651047bb9001f98633d12a7de4",
+          "libggml.so.1.3.0": "4ba38ff860964563ee095124f3de56d6da900d651047bb9001f98633d12a7de4",
+          "libllama-bench-impl.so": "6c28454ca572f827c01de6e7a624d53e0cc9a44f61ca64ef4af78c448ef77f90",
+          "libllama-common.so": "15de80c507a7be54802988c1e987d29a5595f4d1fb214bb72453d60e01cf8f04",
+          "libllama-common.so.1": "15de80c507a7be54802988c1e987d29a5595f4d1fb214bb72453d60e01cf8f04",
+          "libllama-common.so.1.2.0": "15de80c507a7be54802988c1e987d29a5595f4d1fb214bb72453d60e01cf8f04",
+          "libllama.so": "2161b30e0fe9b3066524f587a6b3ff48b4bc16172f527a0b329a512817444e6d",
+          "libllama.so.1": "2161b30e0fe9b3066524f587a6b3ff48b4bc16172f527a0b329a512817444e6d",
+          "libllama.so.1.2.0": "2161b30e0fe9b3066524f587a6b3ff48b4bc16172f527a0b329a512817444e6d",
+          "llama-bench": "0819266c5afd016e1a36ce31f8596c479c7074e20e4b2035fd5342707455e73b"
+        }
+      },
+      "benchmode": {
+        "on": "on: governor=performance, fan=max, active trips lowered (saved to /run/pinfer-benchmode.state)\npolicy0 cpus=[0 1 2 3] governor=performance cur_khz=2400000\nthermal policy=step_wise temp_mC=63900 active_trips=[1:20000 2:20500 3:21000 4:21500]\nfan cur_state=4/4 rpm=4859\nbenchmode: ON (saved state in /run/pinfer-benchmode.state)",
+        "status": "policy0 cpus=[0 1 2 3] governor=performance cur_khz=2400000\nthermal policy=step_wise temp_mC=62800 active_trips=[1:20000 2:20500 3:21000 4:21500]\nfan cur_state=4/4 rpm=4859\nbenchmode: ON (saved state in /run/pinfer-benchmode.state)"
+      },
+      "firmware": {
+        "source": "vcio",
+        "throttled": "0x0",
+        "vcgencmd_throttled": "0x0",
+        "arm_hz": 2400020480,
+        "vcgencmd_arm_hz": 2400030464
+      },
+      "env_snapshot_file": "env/s01.txt",
+      "thermal_file": "thermal/s01.csv",
+      "flags": [
+        "pilot"
+      ],
+      "status": "ended",
+      "ceilings_start": [
+        {
+          "tool": "membw",
+          "phase": "start",
+          "file": "ceilings/s01-start-membw.jsonl",
+          "cooldown_wait_s": 100.00643007,
+          "start_temp_c": 54.0,
+          "throttled_pre": "0x0",
+          "throttled_post": "0x0",
+          "thermal": {
+            "n": 35,
+            "temp_c_max": 72.7,
+            "temp_c_median": 63.9,
+            "arm_ghz_min": 2.400017408,
+            "fan_state_min": 4,
+            "fan_rpm_min": 8101,
+            "volt_lcrit_alarm_max": 0,
+            "throttled_or": "0x0"
+          },
+          "measure": {
+            "argv": [
+              "/home/akksh/pi-infer/bin/membw",
+              "--kernel",
+              "all",
+              "--threads",
+              "1,2,3,4",
+              "--sizes",
+              "32k,256k,1m,512m",
+              "--reps",
+              "5"
+            ],
+            "cpus": [
+              0
+            ],
+            "pid": 3896,
+            "start_unix_ms": 1798559465377,
+            "end_unix_ms": 1798559500841,
+            "wall_s": 35.464489608,
+            "exit_code": 0,
+            "signal": null,
+            "timed_out": false,
+            "stopped": false,
+            "maxrss_kb": 525248,
+            "utime_s": 83.516078,
+            "stime_s": 2.938595,
+            "rss": {
+              "samples": 35,
+              "peak_resident_kb": 525184,
+              "peak_anon_kb": 524592,
+              "peak_file_kb": 592
+            },
+            "pmu": {}
+          }
+        },
+        {
+          "tool": "peakops",
+          "phase": "start",
+          "file": "ceilings/s01-start-peakops.jsonl",
+          "cooldown_wait_s": 30.002160723,
+          "start_temp_c": 54.55,
+          "throttled_pre": "0x0",
+          "throttled_post": "0x0",
+          "thermal": {
+            "n": 33,
+            "temp_c_max": 63.9,
+            "temp_c_median": 60.6,
+            "arm_ghz_min": 2.40002048,
+            "fan_state_min": 4,
+            "fan_rpm_min": 8161,
+            "volt_lcrit_alarm_max": 0,
+            "throttled_or": "0x0"
+          },
+          "measure": {
+            "argv": [
+              "/home/akksh/pi-infer/bin/peakops",
+              "--kernel",
+              "all",
+              "--threads",
+              "1,2,3,4",
+              "--ms",
+              "300",
+              "--reps",
+              "5"
+            ],
+            "cpus": [
+              0
+            ],
+            "pid": 4018,
+            "start_unix_ms": 1798559530844,
+            "end_unix_ms": 1798559563592,
+            "wall_s": 32.747919036,
+            "exit_code": 0,
+            "signal": null,
+            "timed_out": false,
+            "stopped": false,
+            "maxrss_kb": 512,
+            "utime_s": 80.540696,
+            "stime_s": 0.007996,
+            "rss": {
+              "samples": 32,
+              "peak_resident_kb": 704,
+              "peak_anon_kb": 144,
+              "peak_file_kb": 560
+            },
+            "pmu": {}
+          }
+        }
+      ],
+      "ceilings_end": [
+        {
+          "tool": "membw",
+          "phase": "end",
+          "file": "ceilings/s01-end-membw.jsonl",
+          "cooldown_wait_s": 27.001871299,
+          "start_temp_c": 54.55,
+          "throttled_pre": "0x0",
+          "throttled_post": "0x0",
+          "thermal": {
+            "n": 36,
+            "temp_c_max": 71.05,
+            "temp_c_median": 62.8,
+            "arm_ghz_min": 2.400017408,
+            "fan_state_min": 4,
+            "fan_rpm_min": 8094,
+            "volt_lcrit_alarm_max": 0,
+            "throttled_or": "0x0"
+          },
+          "measure": {
+            "argv": [
+              "/home/akksh/pi-infer/bin/membw",
+              "--kernel",
+              "all",
+              "--threads",
+              "1,2,3,4",
+              "--sizes",
+              "32k,256k,1m,512m",
+              "--reps",
+              "5"
+            ],
+            "cpus": [
+              0
+            ],
+            "pid": 4844,
+            "start_unix_ms": 1798561105466,
+            "end_unix_ms": 1798561141377,
+            "wall_s": 35.911163404,
+            "exit_code": 0,
+            "signal": null,
+            "timed_out": false,
+            "stopped": false,
+            "maxrss_kb": 525264,
+            "utime_s": 85.509462,
+            "stime_s": 2.821236,
+            "rss": {
+              "samples": 35,
+              "peak_resident_kb": 525168,
+              "peak_anon_kb": 524576,
+              "peak_file_kb": 592
+            },
+            "pmu": {}
+          }
+        },
+        {
+          "tool": "peakops",
+          "phase": "end",
+          "file": "ceilings/s01-end-peakops.jsonl",
+          "cooldown_wait_s": 14.000985492,
+          "start_temp_c": 54.55,
+          "throttled_pre": "0x0",
+          "throttled_post": "0x0",
+          "thermal": {
+            "n": 32,
+            "temp_c_max": 64.45,
+            "temp_c_median": 60.599999999999994,
+            "arm_ghz_min": 2.40002048,
+            "fan_state_min": 4,
+            "fan_rpm_min": 8141,
+            "volt_lcrit_alarm_max": 0,
+            "throttled_or": "0x0"
+          },
+          "measure": {
+            "argv": [
+              "/home/akksh/pi-infer/bin/peakops",
+              "--kernel",
+              "all",
+              "--threads",
+              "1,2,3,4",
+              "--ms",
+              "300",
+              "--reps",
+              "5"
+            ],
+            "cpus": [
+              0
+            ],
+            "pid": 5030,
+            "start_unix_ms": 1798561155379,
+            "end_unix_ms": 1798561188033,
+            "wall_s": 32.654503406,
+            "exit_code": 0,
+            "signal": null,
+            "timed_out": false,
+            "stopped": false,
+            "maxrss_kb": 640,
+            "utime_s": 80.394674,
+            "stime_s": 0.003998,
+            "rss": {
+              "samples": 32,
+              "peak_resident_kb": 704,
+              "peak_anon_kb": 144,
+              "peak_file_kb": 560
+            },
+            "pmu": {}
+          }
+        }
+      ],
+      "stop_reason": "complete",
+      "end": {
+        "pi_unix_ms": 1798561188036,
+        "pi_iso": "2026-12-29T16:19:48.036+00:00",
+        "laptop_utc_est": "2026-12-29T16:19:45.416+00:00"
+      },
+      "elapsed_s": 1822.66989545,
+      "runs_valid": 36,
+      "runs_invalid": 0
+    }
+  ],
+  "valid_runs": 36,
+  "planned_runs": 36,
+  "complete": true
+}
