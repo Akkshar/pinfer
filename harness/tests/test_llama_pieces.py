@@ -56,3 +56,11 @@ def test_the_document_shows_what_the_data_says(capsys, monkeypatch):
     assert lines[-1] == "the explanation is supported"
     doc = (root / "docs/llama-four-threads.md").read_text(encoding="utf-8").splitlines()
     assert [s for s in lines[:-1] if s not in doc] == []
+
+
+def test_no_facts_for_the_texts_unless_the_explanation_is_supported(tmp_path):
+    (tmp_path / "good").mkdir()
+    (tmp_path / "bad").mkdir()
+    assert P.facts(campaign(tmp_path / "good"))[f"pieces_tok_s/{P.Q8}/4/T4"] == pytest.approx(40.1)
+    with pytest.raises(ValueError, match="explanation is wrong"):
+        P.facts(campaign(tmp_path / "bad", {(P.Q8, 16, 4): SLOW4}))

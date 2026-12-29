@@ -1,6 +1,6 @@
 # Why does llama.cpp read 8-bit prompts more slowly on four threads?
 
-Exploratory. Everything above the result was written on 29 December 2026, before the test ran (commit 6aa1497).
+Exploratory. The plan and the predictions were written on 29 December 2026, before the test ran (commit 6aa1497). The short answer and the result were added afterwards.
 
 **Short answer:** its pieces of the matrices are too large for the caches. Cut into 16 pieces per thread instead of 4, the same prompt runs at 79.1 tok/s on four threads instead of 41.9.
 
@@ -72,7 +72,7 @@ These speeds don't go into any table of results, and llama.cpp's published speed
 
 All four hold, so the explanation counts as supported. 8 pieces already remove most of the slowdown.
 
-**What it means for the comparison.** pinfer's lead over llama.cpp with this file compares pinfer on four threads with llama.cpp on three, because upstream's four pieces make four threads slower. With 16 pieces llama.cpp's best would be 79.1 tok/s instead of about 59.5. Against the 93.9 tok/s that pinfer reached in [campaign v4p](campaign-v4p.md), the lead would be about 1.19 instead of 1.57. That is a rough figure, because the two speeds come from different sessions. pinfer would still be faster, but about two thirds of its lead comes from one constant in llama.cpp.
+**What it means for the comparison.** pinfer's lead over llama.cpp with this file compares pinfer on four threads with llama.cpp on three, because upstream's four pieces make four threads slower. With 16 pieces llama.cpp's best would be 79.1 tok/s instead of about 59.5. Against the 93.9 tok/s that pinfer reached in [campaign v4p](campaign-v4p.md), the lead would be about 1.19 instead of 1.57. For the older engine in the README's table it would be about 1.09 instead of 1.47. Both are rough figures, because the speeds come from different sessions. pinfer would still be ahead, but most of its lead comes from one constant in llama.cpp.
 
 **What stays open.** On three threads the pieces are larger and still cost little: 16 pieces make three threads only 5 % faster. The test shows that the size of the pieces causes the slowdown on four threads, not why it sets in between three and four. It covers one model size, one prompt length, one llama.cpp version and one kind of processor.
 

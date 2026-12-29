@@ -5,7 +5,7 @@ This post is about an engine that runs language models, written from scratch in 
 The short version:
 
 1. Generating text is limited by memory bandwidth. Reading the prompt is limited by arithmetic. They need different optimisations and different thread counts.
-2. At their best thread counts, my engine generates text with the 1.7B model at 0.90 times llama.cpp's speed in 4-bit form and at 1.03 times in 8-bit form, which a later repeat put at 1.00. It reads prompts at 1.47 times llama.cpp's speed in 8-bit, but only at 0.90 times in 4-bit.
+2. At their best thread counts, my engine generates text with the 1.7B model at 0.90 times llama.cpp's speed in 4-bit form and at 1.03 times in 8-bit form, which a later repeat put at 1.00. It reads prompts at 1.47 times llama.cpp's speed in 8-bit, but only at 0.90 times in 4-bit. Much of the 8-bit lead comes from one constant in llama.cpp (section 4).
 3. On the 1.7B model it predicts a test text as well as llama.cpp does, within half a percent, by a rule that I fixed before seeing the result.
 4. After a prompt of 2,048 tokens it generates text 1.03 to 1.26 times as fast as llama.cpp with its better setting, both on three threads. I left out four threads, and that favours my engine.
 
@@ -69,7 +69,11 @@ The comparison with llama.cpp depends on the format, and both halves belong in t
 
 With the same number of threads on both sides, one to three, the 8-bit lead on the 1.7B model is only 1.09 to 1.15 times. The rest comes from the fourth thread, which helps pinfer but not llama.cpp.
 
-There is a flattering number that I don't use as a headline. At four threads in 8-bit form, pinfer is 2.14 times as fast as llama.cpp on the 1.7B model. But llama.cpp gets *slower* there when it goes from three threads to four, and I don't know why. The fair comparison lets each engine use its best thread count.
+There is a flattering number that I don't use as a headline. At four threads in 8-bit form, pinfer is 2.14 times as fast as llama.cpp on the 1.7B model. But llama.cpp gets *slower* there when it goes from three threads to four. The fair comparison lets each engine use its best thread count.
+
+I didn't know why, so I tested it. llama.cpp cuts each weight matrix into four pieces per thread. With this model and four threads, those pieces are too large for the Pi's caches, and the cores wait for memory. I changed one line so that it cuts 16 pieces. On four threads it then read the prompt at 79.1 tokens per second instead of 41.9. Its best without the change was 59.5, on three threads.
+
+**That takes away most of my 8-bit lead.** Against the changed version it would be roughly 1.09 times instead of 1.47. The newer engine in the repository would be at about 1.19 times instead of 1.57. Both are rough figures, because the speeds come from different sessions. The test was a small one, with one model size and one prompt length ([llama-four-threads.md](llama-four-threads.md)). Everywhere else in this article, llama.cpp is the version as it ships.
 
 ## 5. One thread count is wrong for both
 

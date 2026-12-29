@@ -61,6 +61,14 @@ def judge(cells: dict) -> tuple[dict[str, tuple[bool, str]], str]:
     return p, said
 
 
+def facts(raw: Path) -> dict[str, float]:
+    """For claims.toml: pieces_tok_s/<model>/<pieces>/T<threads>. The texts call the piece size the cause, so nothing else may come out."""
+    cells = read(raw)
+    if (said := judge(cells)[1]) != "the explanation is supported":
+        raise ValueError(f"{raw}: {said}")
+    return {f"pieces_tok_s/{m}/{p}/T{t}": st.median(x["ts"] for x in v) for (m, p, t), v in cells.items()}
+
+
 def main() -> None:
     cells = read(Path(sys.argv[1]))
     print("| Model | Pieces | Threads | tok/s (each run) | Instructions per cycle | L2 refills (GB) | L3 refills (GB) |\n|" + "---|" * 7)

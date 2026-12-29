@@ -13,6 +13,8 @@ fa_test = "results-v3e-fa-d2048"
 fa_short = { tg128 = "results-v3f-fa-tg128", pp512 = "results-v3g-fa-pp512" }
 # Campaign v4p: the engine on main (fused multiply-add), prompts only: its own section, never in the other tables (METHOD.md §12).
 v4p = ["results-v4p-day1", "results-v4p-day2"]
+# Exploratory: why llama.cpp slows down on four threads (docs/llama-four-threads.md). Only for the texts, never in a table.
+pieces = "explore-llama-pieces"
 # Where llama.cpp spends the extra time after a long prompt: one sampled run per case, no speeds (harness/llama_profile.py).
 llama_profile = "data/raw/m9v3-extras/llama-profile"
 # The same cells on the build before the prompt kernel and the cache layout changed: shown as "before", never as a ratio.
@@ -1115,4 +1117,112 @@ fact = "fa_ratio/pinfer_off/qwen3-0.6b-q4_0"
 value = 1.26
 tol = 0.005
 text = "to 1.26 times as fast as llama.cpp with"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "pieces-before"
+fact = "pieces_tok_s/qwen3-1.7b-q8_0/4/T3"
+value = 59.5
+tol = 0.05
+text = "best rose from 59.5"
+files = ["README.md"]
+
+[[claim]]
+id = "pieces-after"
+fact = "pieces_tok_s/qwen3-1.7b-q8_0/16/T4"
+value = 79.1
+tol = 0.05
+text = "to 79.1 tok/s"
+files = ["README.md"]
+
+[[claim]]
+id = "pieces-lead-table"
+fact = "pieces_lead/table"
+value = 1.09
+tol = 0.005
+text = "roughly 1.09×"
+files = ["README.md"]
+
+[[claim]]
+id = "pieces-lead-table-now"
+fact = "ratio/qwen3-1.7b-q8_0/pp512/best"
+value = 1.47
+tol = 0.005
+words = "pinfer faster"
+text = "instead of 1.47×"
+files = ["README.md"]
+
+[[claim]]
+id = "pieces-lead-main"
+fact = "pieces_lead/main"
+value = 1.19
+tol = 0.005
+text = "about 1.19×"
+files = ["README.md"]
+
+[[claim]]
+id = "pieces-lead-main-now"
+fact = "v4p_ratio/new_llama/qwen3-1.7b-q8_0"
+value = 1.57
+tol = 0.005
+words = "pinfer faster"
+text = "instead of 1.57×"
+files = ["README.md"]
+
+[[claim]]
+id = "post-pieces-after"
+fact = "pieces_tok_s/qwen3-1.7b-q8_0/16/T4"
+value = 79.1
+tol = 0.05
+text = "at 79.1 tokens per second"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-pieces-four"
+fact = "pieces_tok_s/qwen3-1.7b-q8_0/4/T4"
+value = 41.9
+tol = 0.05
+text = "instead of 41.9"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-pieces-before"
+fact = "pieces_tok_s/qwen3-1.7b-q8_0/4/T3"
+value = 59.5
+tol = 0.05
+text = "without the change was 59.5"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-pieces-lead-table"
+fact = "pieces_lead/table"
+value = 1.09
+tol = 0.005
+text = "roughly 1.09 times"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-pieces-lead-table-now"
+fact = "ratio/qwen3-1.7b-q8_0/pp512/best"
+value = 1.47
+tol = 0.005
+words = "pinfer faster"
+text = "instead of 1.47"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-pieces-lead-main"
+fact = "pieces_lead/main"
+value = 1.19
+tol = 0.005
+text = "about 1.19 times"
+files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "post-pieces-lead-main-now"
+fact = "v4p_ratio/new_llama/qwen3-1.7b-q8_0"
+value = 1.57
+tol = 0.005
+words = "pinfer faster"
+text = "instead of 1.57"
 files = ["docs/writeup-1.md"]

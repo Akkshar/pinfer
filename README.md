@@ -34,6 +34,8 @@ Prefill is reading the prompt, and decode is generating text. The tests are call
 
 Prefill of the 1.7B model, each engine at its best thread count, runs at 1.47× llama.cpp for Q8_0 and 0.90× for Q4_0. The Q8_0 ratio is 2.14× at four threads, but much of that is llama.cpp slowing down there; its best is at three threads. With one to three threads each, pinfer is ahead, at 1.09× to 1.15×.
 
+**Much of the Q8_0 lead comes from one constant in llama.cpp.** It cuts each matrix into four pieces per thread, and with this model those are too large for the Pi's caches once four threads run. In an exploratory test with 16 pieces, llama.cpp's best rose from 59.5 to 79.1 tok/s. Against that, the lead would be roughly 1.09× instead of 1.47×, or about 1.19× instead of 1.57× for the newer engine on `main`. Both are rough, because the speeds come from different sessions ([llama-four-threads.md](docs/llama-four-threads.md)). All other figures here are for llama.cpp as it ships.
+
 With each engine at its best thread count, the other results are:
 
 - Prefill of the 0.6B model: 1.00× in Q8_0 and 0.86× in Q4_0.

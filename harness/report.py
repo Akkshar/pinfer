@@ -39,6 +39,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).parent / "analysis"))
 import fa_test  # noqa: E402
+import llama_pieces  # noqa: E402
 import v4_report  # noqa: E402
 import llama_profile  # noqa: E402
 from baseline_table import (  # noqa: E402
@@ -113,6 +114,7 @@ class Data:
     fa: dict | None = None  # extra test E, which no other table reads
     fa_short: list[dict] = field(default_factory=list)  # extra tests F and G, likewise
     v4p: dict | None = None  # campaign v4p, the newer engine's prompts, likewise
+    pieces: dict = field(default_factory=dict)  # facts of the exploratory test in docs/llama-four-threads.md, for the texts only
     llama_prof: dict = field(default_factory=dict)  # llama_profile.py's facts, for the write-up's section 9
 
 
@@ -165,6 +167,8 @@ def gather(root: Path = ROOT) -> Data:
     d.fa_short = [fa_test.short_read(root, n, test) for test, n in cfg.get("fa_short", {}).items()]
     if cfg.get("v4p"):
         d.v4p = v4_report.read(root, cfg["v4p"])
+    if cfg.get("pieces"):
+        d.pieces = llama_pieces.facts(root / "data" / "raw" / cfg["pieces"])
     for p in cfg.get("prof_logs", []):
         d.profs += read_prof_log(root / p)
     for p in cfg.get("load_logs", []):
@@ -372,6 +376,15 @@ def facts(d: Data) -> dict[str, float | str]:
                    if size in m and (test, rec["n_threads"]) == (rec["test"], f.get(f"best_t/pinfer/{m}/{test}"))]
             if got:
                 f[f"attention_pct/{size}/{test}"] = sum(got) / len(got)
+    # pinfer's lead if llama.cpp cut 16 pieces per thread: rough, because the speeds come from different sessions.
+    if d.pieces:
+        m = llama_pieces.Q8
+        f |= d.pieces
+        top = max(d.pieces[f"pieces_tok_s/{m}/16/T{t}"] for t in llama_pieces.THREADS)
+        if mine := best(d, [PINFER], m, "pp512"):
+            f["pieces_lead/table"] = med(ts(d, mine[0], m, "pp512", mine[1])) / top
+        if d.v4p and m in d.v4p["cells"]:
+            f["pieces_lead/main"] = math.prod(d.v4p["cells"][m]["ts"]["new"]) ** 0.5 / top
     v = validity(d)
     f |= {"gemm_nc": nc(d)}
     f |= {"attempts": v["attempts"], "invalid_pct": 100 * v["invalid"], "max_temp_c": v["max_temp"]}

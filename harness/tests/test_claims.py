@@ -28,7 +28,7 @@ def repo(tmp_path):
         raw = report.ROOT / "data" / "raw" / name
         paths += [f"data/raw/{name}/{p}" for p in ("manifest.json", "runs.jsonl")]
         paths += [p.relative_to(report.ROOT).as_posix() for p in (raw / "ceilings").glob("*.jsonl")]
-    paths += [report.v4_report.LOG] * ("v4p" in rep)
+    paths += [report.v4_report.LOG] * ("v4p" in rep) + [f"data/raw/{rep['pieces']}"] * ("pieces" in rep)
     for p in paths:
         (tmp_path / p).parent.mkdir(parents=True, exist_ok=True)
         (shutil.copytree if (report.ROOT / p).is_dir() else shutil.copy)(report.ROOT / p, tmp_path / p)
@@ -495,3 +495,14 @@ def test_the_figures_show_the_numbers_of_the_tables(repo):
     # Each bar of the time split adds up to the whole run.
     shares = [float(x) for x in re.findall(r": ([\d.]+) %</title>", svg["docs/fig-time.svg"])]
     assert len(shares) == 24 and all(abs(sum(shares[i:i + 3]) - 100) < 0.2 for i in range(0, 24, 3))
+
+
+def test_changed_data_of_the_four_thread_test_fails(repo):
+    p = repo / "data" / "raw" / "explore-llama-pieces" / "runs.jsonl"
+    runs = [json.loads(x) for x in p.read_text(encoding="utf-8").splitlines()]
+    for r in runs:
+        if r.get("engine") == "llama-pieces-16":
+            r["results"][0]["avg_ts"] *= 1.02
+    p.write_text("".join(json.dumps(r) + "\n" for r in runs), encoding="utf-8")
+    bad = {e.split()[1].rstrip(":") for e in claims.check(repo) if e.startswith("claim ")}
+    assert bad == {f"{x}pieces-{y}" for x in ("", "post-") for y in ("after", "lead-table", "lead-main")}
