@@ -57,7 +57,7 @@ Without a long prompt, pinfer's peak memory is higher in all four models, at 1.0
 
 On the 1.7B model and the whole wikitext-2 test set, the perplexity of both formats stays within half a percent of llama.cpp's, by a rule fixed before the test ([METHOD.md](docs/METHOD.md)).
 
-All speeds here belong to engine commit 891e21e. Since then the engine uses fused multiply-add, which changes the last digits of its output. The speed of that version hasn't been measured in a campaign yet. It passes the same perplexity test, but failed one smaller check because of a single token: [docs/fast-math.md](docs/fast-math.md).
+The speeds in the table below belong to engine commit 891e21e. Since then the engine uses fused multiply-add, which changes the last digits of its output. I measured its prompt speed in a second, smaller campaign: see the last paragraph under the table. Its generation speed wasn't measured again. It passes the same perplexity test, but failed one smaller check because of a single token: [docs/fast-math.md](docs/fast-math.md).
 
 The table is generated from raw data by `harness/report.py`, and the `claims` CI job recomputes the table and every ratio in this section.
 
@@ -81,6 +81,8 @@ Results campaign v3 of pinfer's engine commit 891e21e: `results-v3a` (complete),
 | Qwen3-1.7B | Q4_0 | tg128@d2048 | 7.80 (3) | 4.24 (pthread, 3) | 1.840 [1.834, 1.846] | – | 74 % / 40 % | 2218 / 2434 |
 
 Medians. The ratio is pinfer / the faster llama.cpp b13385 build (OpenMP `default` or `pthread`). The ceiling is measured memory read bandwidth for tg and the measured SDOT peak for pp, at the same thread count. tg128@d2048 generates after a 2048-token prompt; its share counts the KV cache that it reads as well. **tg128@d2048 compares with llama.cpp's default, flash attention on. With it off, llama.cpp is faster there, and pinfer's ratio is only 1.197 (Qwen3-0.6B Q8_0), 1.262 (Qwen3-0.6B Q4_0), 1.032 (Qwen3-1.7B Q8_0), 1.075 (Qwen3-1.7B Q4_0), at T=3.** In tg128, turning it off doesn't make llama.cpp faster. In pp512, turning it off doesn't make llama.cpp faster. Every cell: [docs/RESULTS.md](docs/RESULTS.md). Method: [docs/METHOD.md](docs/METHOD.md).
+
+**The engine on `main` is newer (190508b, with fused multiply-add).** Ratios of its pp512 speed, measured in two sessions, the second 13 h after the first. To the engine in the table: 1.109 (Qwen3-0.6B Q8_0), 1.118 (Qwen3-0.6B Q4_0), 1.076 (Qwen3-1.7B Q8_0), 1.074 (Qwen3-1.7B Q4_0). To llama.cpp: 1.113 (Qwen3-0.6B Q8_0), 0.962 (Qwen3-0.6B Q4_0), 1.573 (Qwen3-1.7B Q8_0), 0.969 (Qwen3-1.7B Q4_0). Generation was not measured again. Fused multiply-add changes the last digits of the output. It passed both full-text accuracy checks and failed one smaller check, because of a single token ([fast-math.md](docs/fast-math.md)).
 
 <!-- results:end -->
 

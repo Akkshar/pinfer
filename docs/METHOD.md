@@ -756,3 +756,46 @@ build before measuring depth 2048, and to repeat blocks A and B on it. §9 and
 - **C and D of v2 were never run.** Their specs stay in the repository, frozen
   and unused: no data was discarded.
 - **Binaries** go to `~/pi-infer/m9v3`; v1's and v2's stay where they are.
+
+## 12. The next engine version's prompt speed: campaign v4p (2026-12-28)
+
+Written before any v4p data; the user approved the campaign on 2026-12-28. It
+measures one change: fused multiply-add in the f32 kernels
+([fast-math.md](fast-math.md)), which the engine on `main` has since 190508b.
+The reasons and the way it is started are in [campaign-v4p.md](campaign-v4p.md).
+Everything not named here is as in §11.
+
+- **Frozen with this section:** `pilot-v4p`, `results-v4p-day1` and
+  `results-v4p-day2`. Only pp512 is measured. Generation speeds stay those of
+  891e21e (§11), and the report says that they were not measured again.
+- **Engines:** pinfer 891e21e (`~/pi-infer/m9v3`, v3's own file, checked by its
+  sha256), pinfer 190508b (`~/pi-infer/m9v4`), and both llama.cpp builds with
+  v3's settings, flash attention on.
+- **Cells:** 0.6B and 1.7B, Q8_0 and Q4_0, T = 3 and 4, five rounds a day on two
+  days: 320 runs. The days start at least 12 h apart. A day whose runs span more
+  than 14 h is not evaluated.
+- **Before the pilot:** the Pi's logits and greedy tokens on 1 to 4 threads are
+  byte-identical to the laptop's for the same commit, for all four models (16 of
+  16). §11's comparison with the previous binary can't be used, because the last
+  digits change on purpose.
+- **Before each day:** throttle word 0x0, and fewer than 30 kernel log lines in
+  the last five minutes. The lines logged during the runs are reported.
+- **Pilot:** 1.7B at T = 4 on both pinfer builds, 24 runs. One heat, throttle or
+  clock reason and no day starts. What follows is the user's decision, written
+  here before any further run. Pilot numbers are never reported as results.
+- **Ratios:** medians inside one day. Each pinfer build is taken at the thread
+  count, and llama.cpp at the build and thread count, that is fastest over both
+  days together, so that both days compare the same thing. The published ratio is
+  the geometric mean of the two days' ratios, with a 95 % bootstrap interval that
+  resamples runs inside each day. Both days' ratios are printed beside it.
+- **Words:** "faster" and "slower" need the 3 % of §4 and an interval without 1,
+  and both days on their own on the same side of 1. If the two days' ratios
+  differ by more than 3 %, the report says so and makes no claim for that cell.
+- **Validity:** an invalid run is repeated as in §2. Unless both days are complete
+  with all 320 runs valid, at most 10 % of each day's attempts invalid, and the
+  same engine files on both days, no number is published.
+- **Reported with it, whatever the outcome:** fused multiply-add failed accuracy
+  gate G1 for 1.7B Q8_0 on one token (1.178, limit 1.05), and passed both
+  full-text checks.
+- `harness/analysis/v4_prompt.py` applies these rules. It was committed with its
+  tests before any run.

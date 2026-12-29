@@ -109,7 +109,7 @@ The prompt looks different. There attention takes about 14 % of the time on the 
 
 A fast engine that computes something slightly different is not an achievement. I compared the two engines' predictions in two ways, on the 1.7B model. These tests ran on an earlier build. The engine measured in this post is a later one, and on the Pi its output for two short prompts was byte-identical to the earlier one's.
 
-The engine in the repository has changed since. It now uses fused multiply-add, which changes the last digits of its output. It passed the perplexity test below in both formats, but it failed one of the smaller accuracy checks on the 8-bit model, because of a single token. The details are in [fast-math.md](fast-math.md).
+All speeds in this article belong to the engine I measured then. The one in the repository has changed since. It now uses fused multiply-add, which changes the last digits of its output. I measured its prompt speed separately: [RESULTS.md](RESULTS.md) has the figures. It passed the perplexity test below in both formats, but it failed one of the smaller accuracy checks on the 8-bit model, because of a single token. The details are in [fast-math.md](fast-math.md).
 
 **Perplexity** says how well a model predicts the next token of a real text. Lower is better. I measured it on the whole wikitext-2 test set, 148,920 scored tokens. My rule was that the entire 95 % confidence interval of the ratio must lie between 0.995 and 1.005.
 

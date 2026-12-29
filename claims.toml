@@ -11,6 +11,8 @@ campaigns = ["results-v3a", "results-v3b", "results-v3d-d2048", "results-v3c-d20
 fa_test = "results-v3e-fa-d2048"
 # Extra tests F and G: the same setting without a long prompt.
 fa_short = { tg128 = "results-v3f-fa-tg128", pp512 = "results-v3g-fa-pp512" }
+# Campaign v4p: the engine on main (fused multiply-add), prompts only: its own section, never in the other tables (METHOD.md §12).
+v4p = ["results-v4p-day1", "results-v4p-day2"]
 # Where llama.cpp spends the extra time after a long prompt: one sampled run per case, no speeds (harness/llama_profile.py).
 llama_profile = "data/raw/m9v3-extras/llama-profile"
 # The same cells on the build before the prompt kernel and the cache layout changed: shown as "before", never as a ratio.

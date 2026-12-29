@@ -296,6 +296,43 @@ The last column wasn't part of the plan. It repeats the comparison of the main t
 
 Off counts as faster if the whole interval of off / on lies above 1 (METHOD.md §11, tests F and G). Then the README and the write-up give pinfer's ratio against that setting too.
 
+## The engine on main: pp512 with fused multiply-add
+
+`results-v4p-day1` and `results-v4p-day2`, pp512 at T=3 and 4, 5 runs per cell on each day, all engines in the same campaign. Before: engine commit 891e21e, the one measured above. With: 190508b, which uses fused multiply-add in its f32 code. Each engine is taken at the build and thread count that is fastest over both days (in brackets). A day here is a session: day 2 began 13 h after day 1 had ended.
+
+Median tok/s, day 1 / day 2:
+
+| Model | before | with | llama.cpp |
+|---|---|---|---|
+| Qwen3-0.6B Q8_0 | 196.09 / 195.96 (4) | 217.73 / 216.97 (4) | 195.27 / 195.25 (default, 4) |
+| Qwen3-0.6B Q4_0 | 193.54 / 193.62 (4) | 216.46 / 216.54 (4) | 224.89 / 225.16 (default, 4) |
+| Qwen3-1.7B Q8_0 | 87.35 / 87.04 (4) | 93.76 / 93.94 (4) | 59.67 / 59.63 (pthread, 3) |
+| Qwen3-1.7B Q4_0 | 85.66 / 85.64 (4) | 92.18 / 91.84 (4) | 94.92 / 94.97 (pthread, 4) |
+
+Ratios of medians, taken inside each day. Both days: their geometric mean, with a bootstrap 95 % CI (10,000 resamples inside each day) that does not include the choice of T. A cell counts as faster or slower only if both days show it, and gets no claim if the days' ratios differ by more than 3% (METHOD.md §12).
+
+| Model | Comparison | Both days | Day 1 | Day 2 | In words |
+|---|---|---|---|---|---|
+| Qwen3-0.6B Q8_0 | with / before | 1.109 [1.105, 1.117] | 1.110 [1.105, 1.118] | 1.107 [1.100, 1.122] | with fused multiply-add faster |
+| Qwen3-0.6B Q8_0 | with / llama.cpp | 1.113 [1.110, 1.121] | 1.115 [1.110, 1.126] | 1.111 [1.104, 1.120] | pinfer faster |
+| Qwen3-0.6B Q8_0 | before / llama.cpp | 1.004 [0.999, 1.009] | 1.004 [0.997, 1.014] | 1.004 [0.994, 1.008] | parity |
+| Qwen3-0.6B Q4_0 | with / before | 1.118 [1.113, 1.125] | 1.118 [1.115, 1.126] | 1.118 [1.107, 1.127] | with fused multiply-add faster |
+| Qwen3-0.6B Q4_0 | with / llama.cpp | 0.962 [0.957, 0.969] | 0.963 [0.960, 0.975] | 0.962 [0.952, 0.970] | pinfer slower |
+| Qwen3-0.6B Q4_0 | before / llama.cpp | 0.860 [0.855, 0.866] | 0.861 [0.854, 0.871] | 0.860 [0.854, 0.868] | pinfer slower |
+| Qwen3-1.7B Q8_0 | with / before | 1.076 [1.071, 1.082] | 1.073 [1.066, 1.079] | 1.079 [1.071, 1.088] | with fused multiply-add faster |
+| Qwen3-1.7B Q8_0 | with / llama.cpp | 1.573 [1.568, 1.579] | 1.571 [1.560, 1.579] | 1.575 [1.568, 1.585] | pinfer faster |
+| Qwen3-1.7B Q8_0 | before / llama.cpp | 1.462 [1.455, 1.468] | 1.464 [1.459, 1.469] | 1.460 [1.448, 1.473] | pinfer faster |
+| Qwen3-1.7B Q4_0 | with / before | 1.074 [1.072, 1.115] | 1.076 [1.073, 1.156] | 1.072 [1.069, 1.080] | with fused multiply-add faster |
+| Qwen3-1.7B Q4_0 | with / llama.cpp | 0.969 [0.967, 0.974] | 0.971 [0.967, 0.976] | 0.967 [0.964, 0.974] | pinfer slower |
+| Qwen3-1.7B Q4_0 | before / llama.cpp | 0.902 [0.870, 0.905] | 0.902 [0.840, 0.907] | 0.902 [0.897, 0.905] | pinfer slower |
+
+| Day | Runs, IST | Attempts | Invalid | Hottest | Kernel log lines meanwhile |
+|---|---|---|---|---|---|
+| 1 | 2026-12-29 00:08 to 2026-12-29 01:27 | 160 | 0 | 73.2 °C | 1 in 84 min |
+| 2 | 2026-12-29 14:48 to 2026-12-29 16:11 | 160 | 0 | 73.2 °C | 0 in 88 min |
+
+Both days ran without a reboot in between. Generation was not measured again. Fused multiply-add changes the last digits of the output. It passed both full-text accuracy checks and failed one smaller check, because of a single token ([fast-math.md](fast-math.md)).
+
 ## Load time
 
 Process start to the end of a one-token prompt, T=4, no warm-up; median ms (n). Cold: the file's pages were dropped from the page cache first.

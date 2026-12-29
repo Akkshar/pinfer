@@ -1,0 +1,15 @@
+pi-lock: acquired: pi-infer 2026-12-28T18:12:23+00:00 v4p tests
+-- ./test-pinfer-kernels NEON
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.52s
+-- ./test-pinfer-kernels scalar
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.51s
+-- ./test-pinfer-model NEON
+test result: ok. 39 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 20.70s
+-- ./test-pinfer-model scalar
+test result: ok. 39 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 21.46s
+-- ./test-pinfer-pool NEON
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+-- ./test-pinfer-pool scalar
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+6 test runs passed
+pi-lock: released (pi-infer)

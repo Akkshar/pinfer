@@ -1,0 +1,72 @@
+# FROZEN: once committed this file is never edited; a changed spec is a new
+# campaign with a new name (METHOD.md §12).
+# Pilot for campaign v4p: its hottest cells (1.7B, T=4) on both pinfer builds, six
+# rounds, 24 runs. A heat, throttle or clock reason stops the campaign. Never
+# reported as a result.
+
+[campaign]
+name = "pilot-v4p"
+kind = "pilot"
+description = "heat check for pp512 with fused multiply-add: 1.7B, T=4, both pinfer builds, six rounds"
+n = 6
+order_seed = 20270330
+expect_kernel = "6.12.105-lab+"
+max_block_minutes = 170
+run_timeout_s = 900
+max_attempts = 3
+session_warmups = 1
+
+# The same gates as baseline-v1 (METHOD.md §2).
+[gates]
+max_temp_c = 75.0
+start_temp_c = 55.0
+cooldown_cap_s = 600
+canary_min_ghz = 2.35
+min_sample_clock_ghz = 2.35
+max_busy_cpus = 0.5
+max_proc_pct = 5.0
+busy_window_s = 2.0
+busy_wait_cap_s = 60
+
+[matrix]
+threads = [4]
+tests = ["pp512"]
+cpusets = { "4" = [0, 1, 2, 3] }
+
+[ceilings]
+membw_bin = "~/pi-infer/bin/membw"
+membw_args = ["--kernel", "all", "--threads", "1,2,3,4", "--sizes", "32k,256k,1m,512m", "--reps", "5"]
+peakops_bin = "~/pi-infer/bin/peakops"
+peakops_args = ["--kernel", "all", "--threads", "1,2,3,4", "--ms", "300", "--reps", "5"]
+
+# Campaign v3's binary (891e21e), unchanged: the engine before fused multiply-add.
+[[engine]]
+name = "pinfer-v3"
+kind = "llama-bench"
+bin = "~/pi-infer/m9v3/pinfer-musl-bench"
+build = "pinfer (commit in ~/pi-infer/m9v3/COMMIT), aarch64-unknown-linux-musl, target-cpu=cortex-a76, release"
+pinning = "omp"
+args = ["-r", "1", "--fuse", "all"]
+
+# The next engine version: main after the merge, with fused multiply-add.
+[[engine]]
+name = "pinfer-v4"
+kind = "llama-bench"
+bin = "~/pi-infer/m9v4/pinfer-musl-bench"
+build = "pinfer (commit in ~/pi-infer/m9v4/COMMIT), aarch64-unknown-linux-musl, target-cpu=cortex-a76, release"
+pinning = "omp"
+args = ["-r", "1", "--fuse", "all"]
+
+[[model]]
+name = "qwen3-1.7b-q8_0"
+file = "~/pi-infer/models/qwen3-1.7b-q8_0.gguf"
+sha256 = "837f9c8bb0a1ff24f899b3fdb0978eb62f789a2b88713be54c4099cb886a6fd4"
+size = 2165045376
+quant = "Q8_0"
+
+[[model]]
+name = "qwen3-1.7b-q4_0"
+file = "~/pi-infer/models/qwen3-1.7b-q4_0.gguf"
+sha256 = "537b105946889c2ca081c5c7f763649f83f65356aa0d30d0ee6efd785d889217"
+size = 1149237376
+quant = "Q4_0"

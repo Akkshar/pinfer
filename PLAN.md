@@ -670,6 +670,12 @@ The user chose the passwordless helper and took the defaults for everything else
    - From W8 on, pi-infer runs in daytime and evening blocks; nights go to another project.
    - In W12, pi-infer runs Fri–Sun.
 
+**Decisions of 28 December 2026 (the user):**
+
+- Fused multiply-add stays in the engine from the version after M9's on, although gate G1 failed for 1.7B Q8_0 on one token (1.178, limit 1.05); both full-text checks passed. The failed gate is always reported with it ([fast-math.md](docs/fast-math.md)). The vector exponential was dropped.
+- Merged into `main` the same day (190508b): `m9-campaign`, `m8-quality`, `gemm-test-gaps`, `fast-math-fused`. The published speeds are still those of 891e21e, without fused multiply-add.
+- The write-up says that AI sessions wrote the code.
+
 ### 9.3 Still open
 
 - ~~When the shared lab kernel lands and whether it qualifies (§3.8).~~ **Answered in W2:** K-lab `6.12.105-lab+` (PREEMPT, 16K pages, HZ 250, PMU exposed) qualifies. baseline-v1 ran on it, and it is frozen through M9 (§3.8).
