@@ -77,3 +77,16 @@ All four hold, so the explanation counts as supported. 8 pieces already remove m
 **What stays open.** On three threads the pieces are larger and still cost little: 16 pieces make three threads only 5 % faster. The test shows that the size of the pieces causes the slowdown on four threads, not why it sets in between three and four. It covers one model size, one prompt length, one llama.cpp version and one kind of processor.
 
 **Notes on the run.** The kernel logged two lines during the runs, both saying that it lowered the highest sampling rate of `perf`. The build took 313 s (`llama-bench` sha256 `0819266c5afd016e…`). Data: `data/raw/explore-llama-pieces`. `pi/llama-pieces.sh` ended `launch` and `pull` with an error after their work was done, because it cleaned up its temporary folder too late; that was fixed after the run.
+
+## The newest version
+
+Exploratory. This plan was written on 29 December 2026, before the test ran.
+
+All of the above is about b13385 of 16 December. In llama.cpp's newest version of 29 December (7bbd213072) the file that cuts the matrices is the same, byte for byte, but other parts have changed. So the same question again, on that version: 1.7B in Q8_0, three and four threads, three rounds, 18 runs. Spec: `campaigns/explore-llama-newest.toml`, evaluation: `harness/analysis/llama_newest.py`. Three variants: the unchanged version, and a build with the same patch set to 4 and to 16 pieces per thread.
+
+1. **The newest version still has it:** unchanged, four threads reach at most 0.80 of the speed of three.
+2. **The patch itself changes nothing:** set to 4 pieces, it is within 5 % of the unchanged version, on three and on four threads.
+3. **Smaller pieces still remove it:** with 16 pieces, every run on four threads is faster than every run on three.
+4. **Still through the cache:** on four threads, 16 pieces at least halve the L3 refills of 4 pieces.
+
+If 1 fails, the newest version doesn't have the problem and there is nothing to report to llama.cpp. If 1 holds and any other fails, that is reported as it is. Each cell needs three valid runs.
