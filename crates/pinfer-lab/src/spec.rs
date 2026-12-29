@@ -365,6 +365,10 @@ mod tests {
         let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../campaigns");
         for entry in std::fs::read_dir(dir).unwrap() {
             let path = entry.unwrap().path();
+            // The folder also holds an output check's prompts (JSON).
+            if path.extension().is_none_or(|e| e != "toml") {
+                continue;
+            }
             let text = std::fs::read_to_string(&path).unwrap();
             if let Err(e) = Spec::parse(&text) {
                 panic!("{}: {e}", path.display());
