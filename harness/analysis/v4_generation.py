@@ -17,6 +17,7 @@ import v4_prompt as V
 from baseline_table import cells, load
 
 LONG = "tg128@d2048"
+MIN_GAP_H = 0  # campaign v4p's 12 h, until the user dropped them on 2026-12-31, during day 1 and before any speed had been read (§13)
 PINFER = (V.OLD, V.NEW)
 # test: (folder suffix, thread counts, {name of a comparison partner: its engines})
 PARTS = {
@@ -63,8 +64,8 @@ def problems(got: dict[str, list[tuple[dict, list[dict]]]], v4p: dict) -> list[s
         out.append("the pinfer builds are not the ones that campaign v4p measured")
     a, b = (V._start_h([r for days in got.values() for r in days[d][1]]) for d in (0, 1))
     out += [f"day {i} took {max(h) - min(h):.1f} h, {V.MAX_DAY_H} allowed" for i, h in ((1, a), (2, b)) if max(h) - min(h) > V.MAX_DAY_H]
-    if (gap := min(b) - max(a)) < V.MIN_GAP_H:
-        out.append(f"only {gap:.1f} h between the days, {V.MIN_GAP_H} needed")
+    if (gap := min(b) - max(a)) < MIN_GAP_H:
+        out.append(f"day 2 began {-gap:.1f} h before day 1's last run")
     return out
 
 

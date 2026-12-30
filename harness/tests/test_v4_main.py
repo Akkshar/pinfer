@@ -3,6 +3,7 @@
 import json
 import re
 import shutil
+from datetime import timedelta
 
 import claims
 import pytest
@@ -56,6 +57,19 @@ def test_the_table_shows_one_engine_and_both_leads_after_the_long_prompt(tmp_pat
     assert results.count("| with / before | 1.005 ") == 8 and "| 14.00 / 14.00 (pthread, 3) |" in results
     assert "| 2 | tg128@d2048 | " in results and "| 2 in 100 min |" in results and "without a reboot" in results
     assert "| – / – |" in readme and "Neither drifted" in results and "other readings" not in results
+    for page in (readme, results):  # the made-up days lie 21 h apart
+        assert "day 2 began 21 h after day 1's last run had started." in page and "The plan had asked" not in page
+
+
+@pytest.mark.parametrize(("h", "words"), [(0.1, "day 2 began directly after day 1. So"), (5, "day 2 began only 5 h after day 1. So"), (12, "day 2 began 12 h after")])
+def test_days_closer_than_planned_are_named_on_both_pages(tmp_path, h, words):
+    v4p, x = made_up(tmp_path)
+    last = max(d["last"] for d in x["days"] if d["day"] == 1)
+    for d in x["days"]:
+        if d["day"] == 2:
+            d["first"] = last + timedelta(hours=h)
+    for page in pages(v4p, x):
+        assert words in page and ("changed during day 1, before any speed had been read" in page) == (h < 12)
 
 
 def test_the_ceilings_come_from_the_same_session(tmp_path):

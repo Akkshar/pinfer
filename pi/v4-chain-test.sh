@@ -163,7 +163,7 @@ go g-first-part-cut-off 400 "$S1" "chain end" day1 $G PILOT=12 NO_TIME=1 TWICE=1
 go g-day1-complete 400 "" "results-v4g-day1 is already complete" day1 $G PILOT=12 DAY1=160+80
 go g-day1-stale 400 "" "no longer be one day" day1 $G PILOT=12 DAY1=160+40 AGO1=11
 go g-second-day 400 "$S2 $L2" "chain end" day2 $G PILOT=12 DAY1=160+80 AGO1=12
-go g-second-day-too-soon 400 "" "day 2 can start at" day2 $G PILOT=12 DAY1=160+80 AGO1=11
+go g-second-day-directly 400 "$S2 $L2" "chain end" day2 $G PILOT=12 DAY1=160+80 AGO1=0
 go g-second-day-without-long-prompts 400 "" "day 1 has 239 of 240" day2 $G PILOT=12 DAY1=160+79
 go g-extra-short-runs-dont-count-as-long 400 "" "day 1 has 170 of 240" day2 $G PILOT=12 DAY1=200+10
 wait

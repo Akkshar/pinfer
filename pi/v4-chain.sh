@@ -10,7 +10,8 @@
 #          it has passed for exactly the binary that is installed.
 #   pilot  pilot-v4p. A heat, throttle or clock reason, or an incomplete pilot, ends the campaign here.
 #   day1   results-v4p-day1, only after a clean pilot.
-#   day2   results-v4p-day2, at least 12 h after day 1's last run, so never in the same chain.
+#   day2   results-v4p-day2, at least 12 h after day 1's last run, so never in the same chain. v4g's may follow
+#          directly, in a chain of its own (METHOD.md §13, changed on 2026-12-31).
 # v4g measures the binaries that v4p installed and checked. Its check stage compares generation with the fusions on
 # (v4-check.sh fused), and each of its days has two parts, -tg128 and then -d2048.
 # A day starts only on a quiet kernel log, and one that was cut off can go on only within 12 h of its first run.
@@ -28,13 +29,13 @@ V4=pi-infer/m9v4 V3=pi-infer/m9v3
 # Campaign v3's pinfer-musl, as every v3 manifest records it. Its COMMIT file says a2f0660, the commit that froze v3's
 # specs: the engine source there is 891e21e's, byte for byte.
 OLD_SHA=${OLD_SHA:-66e0ca1d36f2b219983bebb29c9b6d5ea8a3beda588d7f63b3d4d99b2f553d7d}
-GAP_S=$((12 * 3600))
+GAP_S=$((12 * 3600)) DAY_GAP_S=$GAP_S
 # HERE: this script and v4-check.sh. PARTS, RUNS, NEED: a day's specs, their runs, and the minutes a fresh one needs.
 C=${CAMPAIGN:-v4p}
 case $C in
 v4p) HERE=$V4 L=pi-infer/logs/v4-chain.log CHECKS=(tests same) PILOT_RUNS=24 PARTS=("") RUNS=(160) NEED=("${NEED_DAY:-125}") ;;
 # The first part needs the time of the whole day; the second may start late, and go on in a later slot.
-v4g) HERE=pi-infer/v4g L=pi-infer/logs/v4g-chain.log CHECKS=(fused) PILOT_RUNS=12 PARTS=(-tg128 -d2048) RUNS=(160 80) NEED=("${NEED_DAY:-310}" 20) ;;
+v4g) HERE=pi-infer/v4g L=pi-infer/logs/v4g-chain.log CHECKS=(fused) PILOT_RUNS=12 PARTS=(-tg128 -d2048) RUNS=(160 80) NEED=("${NEED_DAY:-310}" 20) DAY_GAP_S=0 ;;
 *) echo "unknown campaign: $C" >&2; exit 2 ;;
 esac
 declare -A GIT BLOB
@@ -90,7 +91,7 @@ day_started() {
 # wrong queue shows at once, and again right before each campaign.
 rules() {
   local d t
-  want day1 && want day2 && stop "GIVE UP: day 1 and day 2 can't share a chain; they must lie 12 h apart"
+  want day1 && want day2 && stop "GIVE UP: day 1 and day 2 can't share a chain; queue day 2 once day 1 is complete"
   want check || checked || stop "GIVE UP: the installed binary has no passed output check; queue the check stage first"
   # The engine before the change is campaign v3's own binary, the one that passed M9's output check.
   [[ $(sha "$V3/pinfer-musl") == "$OLD_SHA" && $(cat "$V3/SAME" 2>/dev/null) == "$OLD_SHA" ]] ||
@@ -110,7 +111,7 @@ rules() {
   if want day2; then
     (($(day_valid day1) >= DAY_RUNS)) || stop "GIVE UP: day 1 has $(day_valid day1) of $DAY_RUNS valid runs; day 2 comes after it"
     t=$(day_started day1 last)
-    (($1 - t >= GAP_S)) || stop "GIVE UP: day 1's last run was at $(iso "$t"); day 2 can start at $(iso $((t + GAP_S)))"
+    (($1 - t >= DAY_GAP_S)) || stop "GIVE UP: day 1's last run was at $(iso "$t"); day 2 can start at $(iso $((t + DAY_GAP_S)))"
   fi
 }
 rules "$START_S"

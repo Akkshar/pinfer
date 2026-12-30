@@ -125,9 +125,14 @@ def _speeds(w: dict, off: bool = False, long: bool = False) -> str:
 
 
 def _pause(x: dict) -> str:
-    """From the start of day 1's last run to day 2's first: a day is a session here and may share a date with the other."""
+    """How far apart the two days were. The 12 h between them were dropped during day 1 (METHOD.md §13), and the report says so."""
     a, b = (([d[k] for d in x["days"] if d["day"] == n]) for n, k in ((1, "last"), (2, "first")))
-    return f"{(min(b) - max(a)).total_seconds() / 3600:.0f} h"
+    h = (min(b) - max(a)).total_seconds() / 3600
+    if h >= V.MIN_GAP_H:
+        return f"A day here is a session: day 2 began {h:.0f} h after day 1's last run had started."
+    return (f"A day here is a session, and day 2 began {'directly' if h < 1 else f'only {h:.0f} h'} after day 1. So the two show less about how much a speed "
+            f"changes from one day to the next than campaign v4p's, which lay at least {V.MIN_GAP_H} h apart. The plan had asked for that here too; it was "
+            "changed during day 1, before any speed had been read (METHOD.md §13).")
 
 
 def readme_table(x: dict, v4p: dict, name) -> list[str]:
@@ -142,7 +147,7 @@ def readme_table(x: dict, v4p: dict, name) -> list[str]:
     L = [
         f"The engine on `main`, commit {W.WITH}, measured on two days with {V.N} valid runs per cell on each: prompts in campaign v4p "
         f"({' and '.join(f'`{n}`' for n in v4p['names'])}), generation in campaign v4g (`results-v4g-day1-*` and `results-v4g-day2-*`). "
-        f"At most {invalid:.1%} of a part's attempts were invalid. "
+        f"At most {invalid:.1%} of a part's attempts were invalid. In campaign v4g, a{_pause(x)[1:]} "
         "pp512 ran on 3 and 4 threads, tg128 on 1 and 2, and tg128@d2048 on 3: where campaign v3 had found every engine's best speed. The "
         "other thread counts were not measured again. Four threads after the long prompt were never measured in a full campaign, and that "
         "favours pinfer: [docs/RESULTS.md](docs/RESULTS.md) says why.", "",
@@ -178,8 +183,7 @@ def section(x: dict, order, name) -> list[str]:
         return [*L, f"{_why_not(x)}.", "", gate, ""]
     L += [f"Campaign v4g, five runs per cell on each of two days, all engines in the same campaign. Before: engine commit {W.BEFORE}, the one "
           f"in the tables above. With: {W.WITH}, which uses fused multiply-add in its f32 code. Each engine is taken at the build and thread "
-          f"count that is fastest over both days (in brackets). A day here is a session: day 2 began {_pause(x)} after day 1's last run had "
-          "started.", ""]
+          f"count that is fastest over both days (in brackets). {_pause(x)}", ""]
     for test, (_, threads, partners) in G.PARTS.items():
         rows = [m for m in order if (test, m) in x["cells"]]
         keys = ["old", "new", *partners]

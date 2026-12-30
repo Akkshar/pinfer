@@ -1,6 +1,7 @@
 """v4_generation.py: all 480 runs or nothing, both parts of a day together, and llama.cpp with and without flash attention."""
 
 import json
+import shutil
 import sys
 import tomllib
 from pathlib import Path
@@ -79,7 +80,7 @@ def late(runs):
         ({"edit": lambda r: r[0]["results"][0]["raw"].update(flash_attn=0)}, "does not report flash_attn 1"),
         ({"edit": lambda r: [r.append(r[0] | {"run_id": f"x{i}", "verdict": {"valid": False}}) for i in range(9)]}, "9 of 89 attempts invalid"),
         ({"edit": late}, "day 2 took 15"),
-        ({"start_h": 27}, "h between the days"),
+        ({"start_h": 23}, "day 2 began 1.1 h before day 1's last run"),
         ({"files": SHAS | {OFF: {"bin": "other"}}}, "engine files differ between the days"),
     ],
 )
@@ -90,7 +91,16 @@ def test_one_bad_part_publishes_nothing_at_all(tmp_path, last, why):
 
 
 def test_the_days_in_the_wrong_order_publish_nothing(tmp_path):
-    assert any("h between the days" in p for p in campaign(tmp_path, {"start_h": -40})["problems"])
+    assert any("before day 1's last run" in p for p in campaign(tmp_path, {"start_h": -40})["problems"])
+
+
+def test_day_2_may_follow_directly(tmp_path):
+    """Changed on 2026-12-31, during day 1 (METHOD.md §13). Day 1's last run starts at 27.07 h."""
+    campaign(tmp_path)
+    for test in G.PARTS:
+        shutil.rmtree(G.folders(tmp_path, test)[1])
+        write(tmp_path, 2, test, start_h=27.1)
+    assert G.read(tmp_path)["problems"] == []
 
 
 def test_another_build_than_v4ps_publishes_nothing(tmp_path):

@@ -849,3 +849,18 @@ days, ratios inside one day, the words, the quiet kernel log, throttle word 0x0.
   shown with those words. RESULTS.md keeps §11's tables beside it.
 - `harness/analysis/v4_generation.py` applies these rules. It was committed with
   its tests before any run.
+
+**Changed on 2026-12-31, 02:47 IST, during day 1 and before any speed of
+this campaign had been read:** day 2 follows day 1 directly, in a session of its
+own. §12's 12 h between the days no longer apply to v4g. The user decided this.
+
+- **What is lost:** the 12 h were there because earlier campaigns differed by up
+  to 3 % between days. Two sessions in a row share the boot and much the same room
+  temperature, so they can miss such a shift. Agreement between them is
+  weaker evidence than campaign v4p's, and the README and RESULTS.md say so beside
+  the numbers.
+- **What stays:** everything else, with the specs unedited: 480 valid runs or no
+  number, both days needed for a claim, the 3 % rule, at most 14 h per day, the
+  gates, the attempts, and that the README's table changes whatever comes out.
+- **No choice by result:** these two sessions are the campaign. A later session on
+  another day would be a new campaign with rules of its own.

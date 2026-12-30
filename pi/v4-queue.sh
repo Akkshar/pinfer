@@ -2,7 +2,7 @@
 # From the laptop (Git Bash), after pi/v4-deploy.sh: queue pi/v4-chain.sh on the Pi.
 #
 #   STAGES="check pilot day1" pi/v4-queue.sh <start> <latest start> <stop by>
-#   STAGES="day2"             pi/v4-queue.sh ...        at least 12 h after day 1's last run
+#   STAGES="day2"             pi/v4-queue.sh ...        at least 12 h after day 1's last run (v4g: any time after it)
 #   CAMPAIGN=v4g STAGES=...   the generation campaign (docs/campaign-v4g.md), after pi/v4g-push.sh; same stages
 #   e.g. pi/v4-queue.sh "2027-01-04 13:00 +0530" "2027-01-04 13:30 +0530" "2027-01-04 16:30 +0530"
 #
