@@ -51,5 +51,7 @@ Those of v4p ([METHOD.md §12](METHOD.md)), with these points for two tests:
 3. `CAMPAIGN=v4g STAGES="check pilot day1" pi/v4-queue.sh <start> <latest start> <stop by>`. A day that is cut off can go on within 12 h of its first run.
 4. At least 12 h after day 1's last run: the same with `STAGES=day2`.
 5. `CAMPAIGN=v4g pi/v4-pull.sh`, then `harness/analysis/v4_generation.py`.
+6. `v4g = true` under `[report]` in `claims.toml`, then `harness/report.py`. If the campaign is valid, the README's table shows 190508b only, and `docs/RESULTS.md` keeps the earlier campaign's tables and gets a section for this one. If not, the README keeps its table and says why. `harness/analysis/v4_main.py` words both; it was written with its tests during day 1, before any speed had been read.
+7. The README's own text, by hand. `harness/claims.py` fails as long as a sentence there still quotes the engine before.
 
 Slots: about 6 h 15 min for the check, the pilot and day 1, and 5 h 30 min for day 2.

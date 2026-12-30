@@ -12,6 +12,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import claims  # noqa: E402
 import report  # noqa: E402
+import v4_generation  # noqa: E402
 
 CAMPAIGN = "m7-prefill"
 FIGURES = [f"docs/fig-{x}.svg" for x in ("roofline", "threads", "time", "perplexity")]
@@ -24,11 +25,12 @@ def repo(tmp_path):
     paths = ["claims.toml", "README.md", "docs/RESULTS.md", "docs/ROOFLINE.md", "docs/roofline.svg", "docs/repro-cells.json", "docs/writeup-1.md", *FIGURES]
     paths += re.findall(r'"(data/(?:raw|derived)/[^"]+)"', cfg)
     rep = report.tomllib.loads(cfg)["report"]
-    for name in rep["campaigns"] + rep.get("before", []) + [rep["fa_test"]] * ("fa_test" in rep) + list(rep.get("fa_short", {}).values()) + rep.get("v4p", []):
+    v4g = [p.name for t in v4_generation.PARTS for p in v4_generation.folders(report.ROOT, t)] if rep.get("v4g") else []
+    for name in v4g + rep["campaigns"] + rep.get("before", []) + [rep["fa_test"]] * ("fa_test" in rep) + list(rep.get("fa_short", {}).values()) + rep.get("v4p", []):
         raw = report.ROOT / "data" / "raw" / name
         paths += [f"data/raw/{name}/{p}" for p in ("manifest.json", "runs.jsonl")]
         paths += [p.relative_to(report.ROOT).as_posix() for p in (raw / "ceilings").glob("*.jsonl")]
-    paths += [report.v4_report.LOG] * ("v4p" in rep) + [f"data/raw/{rep['pieces']}"] * ("pieces" in rep)
+    paths += [report.v4_main.LOG] * bool(v4g) + [report.v4_report.LOG] * ("v4p" in rep) + [f"data/raw/{rep['pieces']}"] * ("pieces" in rep)
     for p in paths:
         (tmp_path / p).parent.mkdir(parents=True, exist_ok=True)
         (shutil.copytree if (report.ROOT / p).is_dir() else shutil.copy)(report.ROOT / p, tmp_path / p)
@@ -506,3 +508,26 @@ def test_changed_data_of_the_four_thread_test_fails(repo):
     p.write_text("".join(json.dumps(r) + "\n" for r in runs), encoding="utf-8")
     bad = {e.split()[1].rstrip(":") for e in claims.check(repo) if e.startswith("claim ")}
     assert bad == {f"{x}pieces-{y}" for x in ("", "post-") for y in ("after", "lead-table", "lead-main")}
+
+
+def test_a_valid_v4g_makes_the_readme_text_give_up_the_old_engines_numbers(repo):
+    """METHOD.md §13: the table shows the engine on main, so no sentence beside it may still quote the engine before."""
+    from test_v4_generation import OFF, SHAS, V, write
+
+    own = json.loads((repo / "data/raw/results-v4p-day1/manifest.json").read_text(encoding="utf-8"))["sessions"][0]["engine_files"]
+    log = ""
+    for d in (1, 2):
+        for test in v4_generation.PARTS:
+            write(repo / "data" / "raw", d, test, files=SHAS | own | {OFF: own["llama-pthread"]})
+            folder = v4_generation.folders(repo / "data" / "raw", test)[d - 1]
+            edit(folder / "manifest.json", '"sessions": [{', '"sessions": [{"boot_id": "b", ')
+            log += f"x {folder.name}: kernel lines: 0 in 60 s\n"
+    (repo / report.v4_main.LOG).parent.mkdir()
+    (repo / report.v4_main.LOG).write_text(log, encoding="utf-8")
+    edit(repo / "claims.toml", "\nv4p = ", "\nv4g = true\nv4p = ")
+    assert report.main(["--root", str(repo)]) == 0
+    errors = claims.check(repo)
+    old = [e for e in errors if "the README's table shows the engine on main, but ratio/" in e]
+    assert old and errors == [e for e in errors if "is the engine before it" in e]  # nothing else went wrong
+    readme = (repo / "README.md").read_text(encoding="utf-8")
+    assert V.OLD not in readme and "| 20.10 / 20.10 (3) |" in readme

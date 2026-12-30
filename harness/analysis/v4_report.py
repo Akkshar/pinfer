@@ -76,10 +76,10 @@ def _pause(x: dict) -> str:
     return f"{(x['days'][1]['first'] - x['days'][0]['last']).total_seconds() / 3600:.0f} h"
 
 
-def note(x: dict, order, name) -> str:
+def note(x: dict, order, name, again: str = AGAIN) -> str:
     """A paragraph under the README's table: how the engine on main reads prompts, compared with the one in the table."""
     lead = f"**The engine on `main` is newer ({WITH}, with fused multiply-add).** "
-    end = f"{AGAIN}. {GATE.format(fast_math='docs/fast-math.md')}"
+    end = f"{again}. {GATE.format(fast_math='docs/fast-math.md')}"
     if x["problems"]:
         return lead + _why_not(x) + " " + end
 
@@ -95,10 +95,10 @@ def note(x: dict, order, name) -> str:
             f"To llama.cpp: {each('new_llama')}. " + end)
 
 
-def section(x: dict, order, name) -> list[str]:
+def section(x: dict, order, name, again: str = AGAIN) -> list[str]:
     """The lines for RESULTS.md."""
     L = [f"## The engine on main: {V.TEST} with fused multiply-add", ""]
-    tail = [f"{AGAIN}. " + GATE.format(fast_math="fast-math.md"), ""]
+    tail = [f"{again}. " + GATE.format(fast_math="fast-math.md"), ""]
     if x["problems"]:
         return [*L, _why_not(x), "", *tail]
     n1, n2 = x["names"]

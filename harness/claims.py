@@ -32,6 +32,8 @@ MEASURED = re.compile(
     r"|\b(?:twice|half as|double|triple|faster|slower|beats|outperforms)\b",
     re.IGNORECASE,
 )
+# Facts about the engine before the one on main. Once the README's table shows main's (METHOD.md §13), its text may not use them.
+BEFORE_MAIN = ("ratio/", "rss_ratio/", "tok_s/", "ceiling_pct/", "best_t/", "lost_at_4/", "extra_ms/", "fa_ratio/pinfer", "fa_tok_s/pinfer", "pieces_lead/table")
 
 
 def flat(s: str) -> str:
@@ -125,16 +127,18 @@ def words_fact(fact: str) -> str:
 def sentences(root: Path, cfg: dict, d: report.Data) -> list[str]:
     """What the write-up says without a number: its campaigns, and the comparisons that m9_results.py tests."""
     import m9_results
+    import v4_generation
 
     rep = cfg["report"]
+    v4g = {p.name for t in v4_generation.PARTS for p in v4_generation.folders(root, t)} if rep.get("v4g") else set()
     errors, names = [], rep["campaigns"] + ([rep["fa_test"]] if rep.get("fa_test") else []) + list(rep.get("fa_short", {}).values())
     for f in cfg["report"].get("sources", []):
         text = prose(root, f)
         for want in [f"results campaign {cfg['report'].get('version', 'v1')} ", *(f"`{n}`" for n in names)]:
             if want not in text:
                 errors.append(f"{f}: does not name its source {want.strip()!r}")
-        for n in sorted(set(re.findall(r"`(results-v[\w-]+)`", text)) - set(names) - set(rep.get("v4p", []))):
-            errors.append(f"{f}: names `{n}`, which is not in [report].campaigns, fa_test or v4p")
+        for n in sorted(set(re.findall(r"`(results-v[\w-]+)`", text)) - set(names) - set(rep.get("v4p", [])) - v4g):
+            errors.append(f"{f}: names `{n}`, which is not in [report].campaigns, fa_test, v4p or v4g")
         errors += [f"no longer true: {s} ({numbers})" for s, holds, numbers in m9_results.expectations(d) if not holds]
     return errors
 
@@ -164,6 +168,8 @@ def check(root: Path = report.ROOT) -> list[str]:
             errors.append(f"{who}: its text does not hold the value {shown} (tol {c['tol']}) exactly once")
         if "words" in c and facts.get(words_fact(c["fact"])) != c["words"]:
             errors.append(f"{who}: the CI does not allow the words {c['words']!r}")
+        if "README.md" in c["files"] and c["fact"].startswith(BEFORE_MAIN) and report.main_engine(d):
+            errors.append(f"{who}: the README's table shows the engine on main, but {c['fact']} is the engine before it")
         for f in c["files"]:
             n = prose(root, f).count(flat(c["text"]))
             if n != 1:
