@@ -1,6 +1,6 @@
 # Why does llama.cpp read 8-bit prompts more slowly on four threads?
 
-Exploratory. The plan and the predictions were written on 29 December 2026, before the test ran (commit 6aa1497). The short answer and the result were added afterwards.
+Exploratory. The plan and the predictions were written on 29 December 2026, before the test ran (commit 6aa1497). The short answer and the result were added afterwards. A [second test](#the-newest-version) on 30 December repeated it with the newest llama.cpp.
 
 **Short answer:** its pieces of the matrices are too large for the caches. Cut into 16 pieces per thread instead of 4, the same prompt runs at 79.1 tok/s on four threads instead of 41.9.
 
@@ -80,7 +80,7 @@ All four hold, so the explanation counts as supported. 8 pieces already remove m
 
 ## The newest version
 
-Exploratory. This plan was written on 29 December 2026, before the test ran.
+Exploratory. The plan and the predictions were written on 29 December 2026, before the test ran (commit 9f0b8b0). The result is below them.
 
 All of the above is about b13385 of 16 December. In llama.cpp's newest version of 29 December (7bbd213072) the file that cuts the matrices is the same, byte for byte, but other parts have changed. So the same question again, on that version: 1.7B in Q8_0, three and four threads, three rounds, 18 runs. Spec: `campaigns/explore-llama-newest.toml`, evaluation: `harness/analysis/llama_newest.py`. Three variants: the unchanged version, and a build with the same patch set to 4 and to 16 pieces per thread.
 
@@ -90,3 +90,25 @@ All of the above is about b13385 of 16 December. In llama.cpp's newest version o
 4. **Still through the cache:** on four threads, 16 pieces at least halve the L3 refills of 4 pieces.
 
 If 1 fails, the newest version doesn't have the problem and there is nothing to report to llama.cpp. If 1 holds and any other fails, that is reported as it is. Each cell needs three valid runs.
+
+### Result
+
+30 December 2026, 22:20 to 22:45 IST, 18 of 18 runs valid, the clock never throttled, 73.3 °C at most. Medians of three runs.
+
+| Variant | Threads | tok/s (each run) | L3 refills (GB) |
+|---|---|---|---|
+| unchanged | 3 | 59.4 (59.1, 59.4, 59.8) | 88 |
+| unchanged | 4 | 42.2 (42.0, 42.2, 42.5) | 226 |
+| patched, 4 pieces | 3 | 59.5 (59.4, 59.5, 59.9) | 92 |
+| patched, 4 pieces | 4 | 43.1 (42.0, 43.1, 43.2) | 218 |
+| patched, 16 pieces | 3 | 62.3 (62.3, 62.3, 62.5) | 23 |
+| patched, 16 pieces | 4 | 79.3 (79.5, 79.3, 79.2) | 23 |
+
+- 1 the newest version still has it: holds. Unchanged, four threads / three: 0.710 (at most 0.80)
+- 2 the patch itself changes nothing: holds. 4 pieces / unchanged: 1.002 on three threads, 1.023 on four (0.95 to 1.05)
+- 3 smaller pieces remove it: holds. 16 pieces: slowest on four 79.2, fastest on three 62.5 tok/s
+- 4 through the cache: holds. L3 refills on four threads, 16 pieces / 4: 0.10 (at most 0.50)
+
+All four hold. llama.cpp of 29 December slows down on four threads as b13385 does, and the same change of one constant removes it. This test covered neither Q4_0 nor 8 pieces, and it doesn't explain either why the slowdown sets in between three and four threads.
+
+**Notes on the run.** The kernel logged two lines during the runs. The last two lines in its log afterwards both said that it lowered the highest sampling rate of `perf`. `llama-bench` sha256: unchanged `6b1af2696a9cd17d…`, patched `c3d9c1626b78b891…`. Data: `data/raw/explore-llama-newest`.
