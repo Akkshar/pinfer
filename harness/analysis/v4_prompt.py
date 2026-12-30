@@ -27,23 +27,23 @@ MAX_DAY_H = 14  # a day resumed later than that is no longer one day (pi/v4-chai
 DIFFER = "differs between the days"
 
 
-def problems(man: dict, runs: list[dict]) -> list[str]:
+def problems(man: dict, runs: list[dict], engines: tuple = ENGINES, threads: tuple = THREADS, test: str = TEST) -> list[str]:
     """Why no number may be published from this day; empty if all its runs are valid and are what they claim to be."""
     real = [r for r in runs if not r.get("warmup") and not (r.get("measure") or {}).get("stopped")]
     good = list({r["run_id"]: r for r in real if r["verdict"]["valid"]}.values())
     count = Counter((r["engine"], r["model"], r["threads"]) for r in good)
     models = sorted({m for _, m, _ in count})
     out = [] if len(models) == MODEL_COUNT else [f"{len(models)} of {MODEL_COUNT} models"]
-    out += [f"{e} {m} T={t}: {count[(e, m, t)]} of {N} valid runs" for m in models for e in ENGINES for t in THREADS if count[(e, m, t)] != N]
-    if other := sorted({e for e, _, _ in count} - set(ENGINES)):
+    out += [f"{e} {m} T={t}: {count[(e, m, t)]} of {N} valid runs" for m in models for e in engines for t in threads if count[(e, m, t)] != N]
+    if other := sorted({e for e, _, _ in count} - set(engines)):
         out.append(f"unexpected engines: {', '.join(other)}")
     if not man.get("complete"):
         out.append("the campaign is not complete")
     if (bad := len(real) - sum(r["verdict"]["valid"] for r in real)) > INVALID_LIMIT * len(real):
         out.append(f"{bad} of {len(real)} attempts invalid, over {INVALID_LIMIT:.0%}")
     for r in good:
-        if r["threads"] not in THREADS or [x["test"] for x in r["results"]] != [TEST]:
-            out.append(f"{r['run_id']}: not {TEST} at T={' or '.join(map(str, THREADS))}")
+        if r["threads"] not in threads or [x["test"] for x in r["results"]] != [test]:
+            out.append(f"{r['run_id']}: not {test} at T={' or '.join(map(str, threads))}")
         if ((r.get("thermal") or {}).get("temp_c_max") or 0) >= GATE_C:
             out.append(f"{r['run_id']}: counted as valid at {GATE_C:.0f} °C or more")
     return out
