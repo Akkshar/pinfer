@@ -1,19 +1,24 @@
 #!/usr/bin/env bash
-# The two checks campaign v4p needs before it starts (docs/campaign-v4p.md).
+# The checks campaigns v4p and v4g need before they start (docs/campaign-v4p.md, docs/campaign-v4g.md).
 #
 #   refs <pinfer> <commit> <out>  on the laptop: checksums of the logits, layer outputs and greedy
 #                      tokens of this build for all four models. Written only if 1 and 4 threads agree.
 #   tests              on the Pi: the unit-test binaries on the A76, NEON and forced scalar.
 #   same               on the Pi, under the pi-lock: the installed binary on 1-4 threads against
 #                      those checksums (REFS). Only 16 of 16 write SAME with the binary's sha256.
+#   fused              on the Pi, under the pi-lock, for v4g: generation with the fusions on (`--fuse all`, what a
+#                      campaign measures) against the same binary without them, on 1-4 threads and after a long
+#                      prompt. Only 20 of 20 write SAME-FUSED, beside this script. Estimated at 15 to 20 minutes.
 #   quiet              on the Pi: exit 0 only if the kernel logged fewer than 30 lines in the last five
 #                      minutes. During M9's tests F and G a Wi-Fi driver logged about one per second.
 #   count <uptime_s>   on the Pi: the kernel lines since that second after boot, for the report.
 #
 # M9 compared with the previous campaign's binary. That can't work here: fused multiply-add changes the
-# last digits on purpose. `pinfer dump` runs without the decode fusions; campaign v4p measures prompts only.
+# last digits on purpose. `pinfer dump` runs without the decode fusions, which is enough for v4p: it measures
+# prompts only. `same` ties the binary without fusions to the laptop's, `fused` ties the fusions to that.
 set -euo pipefail
 export LC_ALL=C
+here=$(cd "$(dirname "$0")" && pwd)
 cd "${CHECK_DIR:-$HOME/pi-infer/m9v4}"
 MODELS=${MODELS_DIR:-$HOME/pi-infer/models}
 PROMPTS=${PROMPTS:-prompts.json}  # campaigns/prompts-v4p.json, copied by pi/v4-deploy.sh
@@ -116,8 +121,18 @@ same)
   echo "$bin" >SAME
   echo "16 of 16 identical"
   ;;
+fused)
+  : >"$here/SAME-FUSED"
+  bin=$(sha pinfer-musl)
+  [[ -s SAME && $(cat SAME) == "$bin" ]] || { echo "the binary hasn't passed 'same'"; exit 3; }
+  # The long prompts start at up to 52 °C: from 60 °C one of M9's reached the script's own limit of 77.5 °C.
+  CHECK_DIR=$PWD OLD_BIN=./pinfer-musl OLD_FUSE=none PROMPTS=$here/prompts-v4g.json TEXT=$here/long.txt COOL=52000 "$here/m9-fused-check.sh"
+  [[ $(sha pinfer-musl) == "$bin" ]] || { echo "the binary changed during the check"; exit 3; }
+  echo "$bin" >"$here/SAME-FUSED"
+  echo "fusions: identical output"
+  ;;
 *)
-  sed -n '2,12p' "$0" >&2
+  sed -n '2,15p' "$0" >&2
   exit 2
   ;;
 esac

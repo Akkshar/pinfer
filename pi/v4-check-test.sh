@@ -108,6 +108,27 @@ echo '{"prompts": []}' >"$T/m9v4/prompts.json"
 grep -v qwen3-0.6b-q4_0 "$R" >"$T/r" && cp "$T/r" "$R"
 try "a model without checksums fails" 3 "no checksums for qwen3-0.6b-q4_0" same
 is "nothing is left behind" "$(find "$T/m9v4" -maxdepth 1 -name 'v4-check.*' | wc -l | tr -d ' ')" 0
+# fused: a copy beside a stand-in for m9-fused-check.sh, which has to be called with the fusions off on the old side.
+mkdir -p "$T/v4g"; cp "$here/v4-check.sh" "$T/v4g/"
+cat >"$T/v4g/m9-fused-check.sh" <<'X'
+#!/usr/bin/env bash
+cd "$CHECK_DIR" || exit 2
+[[ $OLD_BIN == ./pinfer-musl && $OLD_FUSE == none && $COOL == 52000 && $PROMPTS == */v4g/prompts-v4g.json && $TEXT == */v4g/long.txt && -s SAME ]] || { echo "wrong settings"; exit 2; }
+[[ -n ${SWAP:-} ]] && echo x >>pinfer-musl
+echo "result: ${GOOD:-20} of 20 identical"; ((${GOOD:-20} == 20))
+X
+chmod +x "$T/v4g/"*.sh
+own=$here here=$T/v4g F=$T/v4g/SAME-FUSED
+: >"$T/m9v4/SAME"
+try "fused wants the output check first" 3 "hasn't passed 'same'" fused
+sha256sum <"$T/m9v4/pinfer-musl" | cut -c1-64 >"$T/m9v4/SAME"
+try "fused passes with 20 of 20" 0 "fusions: identical output" fused
+is "and notes the binary" "$(cat "$F")" "$(cat "$T/m9v4/SAME")"
+try "one difference fails" 1 "19 of 20" fused GOOD=19
+is "and takes the note back" "$(cat "$F")" ""
+try "a binary swapped meanwhile fails" 3 "changed during the check" fused SWAP=1
+is "without a note" "$(cat "$F")" ""
+here=$own
 try "no argument shows the usage" 2 "refs <pinfer>" ""
 echo "$((n - fails)) of $n ok"
 ((fails == 0))

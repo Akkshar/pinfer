@@ -45,5 +45,13 @@ printf 'cmdline\ta=1 smsc95xx.macaddr=xx:xx:xx:xx:xx:xx b=2\r\nbios 12:34:56\n' 
 ok "masks the hardware address in the copy only" 'cmp -s "$T/want" "$T/raw/results-v4p-day1/env/s 01.txt" && grep -q "$A" "$P/runs/results-v4p-day1/env/s 01.txt" && grep -q "masked in 1$" "$T/out"'
 rm -r "$T/raw"; echo "eth0 $A" >>"$P/runs/results-v4p-day1/env/s 01.txt"; pull; rc=$?
 ok "keeps nothing if an address is left elsewhere" '((rc != 0)) && grep -q "address is left in: runs/results-v4p-day1/env/s 01.txt" "$T/out" && ! grep -q "$A" "$T/out" && [[ ! -e $T/raw ]]'
+# Campaign v4g: its own runs, logs and folder.
+G=$P/runs/results-v4g-day1-d2048
+mkdir -p "$G"; printf '{"g":1}\n' >"$G/runs.jsonl"
+for f in v4-check-fused-20261230T000000Z results-v4g-day1-d2048-20261230T010000Z results-v4p-day1-20261228T000000Z; do echo x >"$P/logs/$f.log"; done
+echo "log=pi-infer/logs/v4-check-fused-20261230T000000Z.log log=pi-infer/logs/results-v4g-day1-d2048-20261230T010000Z.log" >"$P/logs/v4g-chain.log"
+export CAMPAIGN=v4g; pull; rc=$?
+ok "copies v4g's runs, not v4p's" '((rc == 0)) && [[ $(ls "$T/raw" | tr "\n" " ") == "results-v4g-day1-d2048 v4g-logs " ]] && grep -q "missing results-v4g-day2-tg128" "$T/out"'
+ok "and the logs of its chain" '[[ $(ls "$T/raw/v4g-logs" | tr "\n" " ") == "results-v4g-day1-d2048-20261230T010000Z.log v4-check-fused-20261230T000000Z.log v4g-chain.log " ]]'
 ((fail)) && cat "$T/out"
 exit $fail

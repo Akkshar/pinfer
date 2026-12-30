@@ -29,7 +29,9 @@ thr() { vcgencmd get_throttled | cut -d= -f2; }
 want() { [[ " $STAGES " == *" $1 "* ]]; }
 cool() { for _ in $(seq 120); do (($(temp) <= COOL)) && return 0; sleep 2; done; echo "warning: still $(temp) mC"; }
 
-PROMPTS=${PROMPTS:-../ab-prefill/prompts.json} wiki=$DATA/wiki.test.raw
+# OLD_FUSE=none turns the fusions off on the old side: with OLD_BIN=./pinfer-musl it checks the fusions alone (campaign v4g).
+OLD_FUSE=${OLD_FUSE:-all}
+PROMPTS=${PROMPTS:-../ab-prefill/prompts.json} wiki=${TEXT:-$DATA/wiki.test.raw}
 for f in "$PROMPTS" "$wiki" "$OLD" ./pinfer-musl; do [[ -r $f ]] || { echo "missing: $f"; exit 2; }; done
 for m in "${NAMES[@]}"; do [[ -r $MODELS/$m.gguf ]] || { echo "missing: $m"; exit 2; }; done
 [[ $(thr) == 0x0 ]] || { echo "throttled before the start"; exit 4; }
@@ -40,7 +42,7 @@ trap 'exit 143' INT TERM HUP
 sudo -n /usr/local/sbin/pinfer-benchmode on
 uname -r; date -Is
 echo "new $(cat COMMIT) $(sha256sum <pinfer-musl | cut -c1-64)"
-echo "old $(cat "$(dirname "$OLD")/COMMIT") $(sha256sum <"$OLD" | cut -c1-64)"
+echo "old $(cat "$(dirname "$OLD")/COMMIT") $(sha256sum <"$OLD" | cut -c1-64), --fuse $OLD_FUSE"
 
 # start <slot> <cpus> <command...>: pinned, in the background; output in $w/<slot>.*
 start() {
@@ -66,8 +68,8 @@ finish() {
   [[ $(thr) == 0x0 ]] || { echo "THROTTLE BIT SET, stopping"; exit 4; }
   ((bad == 0)) || exit 3
 }
-step() { # <slot> <cpus> <binary> <model> <threads>
-  start "$1" "$2" "$3" eval kld "$MODELS/$4.gguf" --base "$w/base" --stepwise --fuse all \
+step() { # <slot> <cpus> <binary> <model> <threads> [fusions]
+  start "$1" "$2" "$3" eval kld "$MODELS/$4.gguf" --base "$w/base" --stepwise --fuse "${6:-all}" \
     -t "$5" --save-logits "$w/$1.logits" --json "$w/$1.json"
 }
 sum() { # <slot>: what is compared of a step run
@@ -76,9 +78,9 @@ sum() { # <slot>: what is compared of a step run
   { sha256sum <"$w/$1.logits"; python3 -c 'import json,sys; print(json.dumps(json.load(open(sys.argv[1]))["summary"], sort_keys=True))' "$w/$1.json"; } >"$w/$1.sum"
   rm -f "$w/$1.logits" "$w/$1.json"
 }
-long() { # <slot> <binary> <model>
+long() { # <slot> <binary> <model> [fusions]
   cool
-  start "$1" 1-3 "$2" run "$MODELS/$3.gguf" --file "$w/prompt" -n 32 --temp 0 --ignore-eos --fuse all -t 3
+  start "$1" 1-3 "$2" run "$MODELS/$3.gguf" --file "$w/prompt" -n 32 --temp 0 --ignore-eos --fuse "${4:-all}" -t 3
   finish
   grep -oE '[0-9]+ prompt tokens' "$w/$1.err" || { echo "no token count"; exit 3; }
   [[ -s $w/$1.out ]] || { echo "no text"; exit 3; }
@@ -105,7 +107,7 @@ with open(sys.argv[2], "wb") as f:
     f.write(bytes(2 * (vocab + 4) * (n - 1 - n // 2)))
 P
   for m in "${NAMES[@]}"; do
-    cool; step old 0 "$OLD" "$m" 1; step new3 1-3 ./pinfer-musl "$m" 3; finish
+    cool; step old 0 "$OLD" "$m" 1 "$OLD_FUSE"; step new3 1-3 ./pinfer-musl "$m" 3; finish
     cool; step new1 0 ./pinfer-musl "$m" 1; step new2 1,2 ./pinfer-musl "$m" 2; finish
     cool; step new4 0-3 ./pinfer-musl "$m" 4; finish
     sum old
@@ -115,7 +117,7 @@ fi
 if want long; then
   python3 -c 'import sys; sys.stdout.write(open(sys.argv[1], encoding="utf-8").read()[:int(sys.argv[2])])' "$wiki" "${CHARS:-8700}" >"$w/prompt"
   for m in "${NAMES[@]}"; do
-    long old "$OLD" "$m"
+    long old "$OLD" "$m" "$OLD_FUSE"
     long new ./pinfer-musl "$m"
     verdict new "long $m T=3"
   done
