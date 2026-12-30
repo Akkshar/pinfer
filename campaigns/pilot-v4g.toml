@@ -1,4 +1,4 @@
-# DRAFT: becomes FROZEN with the commit before the first run; from then on never edited (METHOD.md §13).
+# FROZEN: once committed this file is never edited (METHOD.md §13).
 # Pilot for campaign v4g: 1.7B after a 2048-token prompt, T=3, on both pinfer builds,
 # three rounds, 12 runs. A heat, throttle or clock reason stops the campaign. Never
 # reported as a result.

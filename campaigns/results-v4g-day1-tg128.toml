@@ -1,4 +1,4 @@
-# DRAFT: becomes FROZEN with the commit before the first run; from then on never edited (METHOD.md §13).
+# FROZEN: once committed this file is never edited (METHOD.md §13).
 # Campaign v4g, day 1 of 2, short prompt: generation speed of the engine on main.
 # 4 engines x 4 models x T=1, 2 = 32 runs per round, N=5: 160 runs. The two days
 # differ only in name, description and order seed.
