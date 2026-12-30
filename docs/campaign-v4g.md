@@ -1,6 +1,6 @@
 # Campaign v4g: generation speed of the engine on `main`
 
-Proposal, 30 December 2026. **Not approved and not frozen; nothing has run.** The specs and the evaluation are written only after the user's yes.
+Planned and approved by the user on 30 December 2026, before anything had run. The binding rules are in [METHOD.md §13](METHOD.md); this file explains them and says how the campaign is started.
 
 **The question.** The engine on `main` (190508b, with fused multiply-add) is newer than the one in the README's table (891e21e). Campaign [v4p](campaign-v4p.md) measured its prompt speed. Its generation speed was never measured for publication: a small exploratory test found no change (0.998 and 1.001), and such a test may not be quoted as a result.
 
@@ -11,7 +11,7 @@ Proposal, 30 December 2026. **Not approved and not frozen; nothing has run.** Th
 
 **What it is not.** No speed-up is expected. The likely answer is "unchanged", and some cells may end without a claim because the days differ.
 
-## What would run
+## What runs
 
 | | Short prompt | Long prompt |
 |---|---|---|
@@ -20,6 +20,7 @@ Proposal, 30 December 2026. **Not approved and not frozen; nothing has run.** Th
 | pinfer | 891e21e and 190508b | the same two |
 | llama.cpp b13385 | OpenMP and pthread build | pthread build, flash attention on and off |
 | Models | 0.6B and 1.7B, Q8_0 and Q4_0 | the same four |
+| Specs | `results-v4g-day1-tg128`, `-day2-tg128` | `results-v4g-day1-d2048`, `-day2-d2048` |
 | Runs per day (five rounds) | 160 | 80 |
 | Pi time per day, estimated | 2 h 40 min | 2 h 15 min |
 
@@ -31,27 +32,24 @@ Two days, about 5 h each, 480 runs altogether, after a pilot of about 20 min. Th
 
 ## Rules
 
-Those of v4p ([METHOD.md §12](METHOD.md)), unchanged:
+Those of v4p ([METHOD.md §12](METHOD.md)), with these points for two tests:
 
-- Ratios are taken inside one day. The published ratio is the geometric mean of both days, with a bootstrap that resamples inside each day.
-- "Faster" and "slower" need 3 %, an interval without 1, and both days on the same side of 1.
-- If the days differ by more than 3 %, the report says so and makes no claim.
-- The days start at least 12 h apart, with the same files, compared by checksum.
-- Unless all 480 runs are valid, no number is published.
-- The same gates, clocks and quiet-log check, and throttled=0x0 before each day.
+- **All or nothing.** Unless all 480 runs are valid, no number is published. If they are, the table's generation rows for both tests are replaced together, whatever comes out.
+- **Two ratios after a long prompt,** against llama.cpp with flash attention on and off, always together. The claim is the smaller lead.
+- **Up to five attempts per run in the long-prompt part,** instead of three. The hottest cell isn't pinfer's: llama.cpp without flash attention, on 1.7B Q8_0, peaked at a median of 74.9 °C in test E, and one of its six attempts went over the limit of 75 °C. With three attempts, one unlucky run could void both days. The limit itself stays, and so does the rule that more than 10 % invalid attempts end a part.
 
-One rule is new, because the outcome could tempt: **whatever comes out replaces the table's generation rows for both tests together.** Rows are not picked one by one.
+## Before the first run
 
-## Still to do after a yes
+1. **Check of the generation path** (15 to 20 min). v4p compared the installed build with the laptop without the decode fusions, because it measured prompts only. Generation uses them, so the same file is compared with and without them: 20 comparisons, all identical, or nothing is measured (`pi/v4-check.sh fused`).
+2. **Pilot** (about 20 min): the long prompt on 3 threads, 1.7B in both formats, both pinfer engines, three rounds. In campaign v3, pinfer's hottest run in these cells was 73.8 °C, and the engine on `main` does more work per second while it reads the prompt. One heat, throttle or clock reason and no day starts; the user decides what happens then.
+3. **A quiet kernel log and throttle word 0x0** before each day, as in v4p.
 
-1. Specs for both tests and days, METHOD.md §13, and the evaluation with its tests: `harness/analysis/v4_prompt.py` extended to these tests. All committed before the first run.
-2. A pilot of about 20 min: the long prompt on 3 threads, 1.7B in both formats, both pinfer engines, three rounds. In campaign v3 these runs reached 74.9 °C, and the gate is 75. The engine on `main` does more work per second while it reads the prompt, so it may get hotter. One heat, throttle or clock reason and the campaign doesn't start; the user decides what happens then.
-3. Two booked slots of 5 h 30 min.
+## How it is started
 
-## Cheaper versions
+1. The five specs say FROZEN, METHOD.md §13 is written, and `harness/analysis/v4_generation.py` has its tests, all in a commit pushed before the first run.
+2. In the booked slot, `pi/v4g-push.sh` copies the scripts. It copies no program: v4g measures the files that v4p installed, and stops if they differ from v4p's record.
+3. `CAMPAIGN=v4g STAGES="check pilot day1" pi/v4-queue.sh <start> <latest start> <stop by>`. A day that is cut off can go on within 12 h of its first run.
+4. At least 12 h after day 1's last run: the same with `STAGES=day2`.
+5. `CAMPAIGN=v4g pi/v4-pull.sh`, then `harness/analysis/v4_generation.py`.
 
-| Version | Pi time in total | What is lost |
-|---|---|---|
-| Both tests | about 10 h | nothing |
-| Only tg128 | about 5 h 20 min | the long-prompt rows stay with the old engine |
-| None | 0 | the table stays with the old engine, as it says today |
+Slots: about 6 h 15 min for the check, the pilot and day 1, and 5 h 30 min for day 2.

@@ -801,3 +801,51 @@ Everything not named here is as in §11.
   full-text checks.
 - `harness/analysis/v4_prompt.py` applies these rules. It was committed with its
   tests before any run.
+
+## 13. The engine on `main`, generation speed: campaign v4g (2026-12-30)
+
+Written before any v4g data; the user approved the campaign on 2026-12-30. It
+measures what §12 left out: tg128 and tg128@d2048 with the engine on `main`
+(190508b). The reasons and the way it is started are in
+[campaign-v4g.md](campaign-v4g.md). Everything not named here is as in §12: two
+days, ratios inside one day, the words, the quiet kernel log, throttle word 0x0.
+
+- **Frozen with this section:** `pilot-v4g`, `results-v4g-day1-tg128`,
+  `results-v4g-day1-d2048`, `results-v4g-day2-tg128`, `results-v4g-day2-d2048`.
+- **Files:** the pinfer builds and llama.cpp builds that v4p measured, compared
+  by sha256. The evaluation refuses others, because the README shows both
+  campaigns as one engine.
+- **Cells:** 0.6B and 1.7B, Q8_0 and Q4_0, five rounds a day on two days.
+
+  | Part | Threads | Engines | Runs a day |
+  |---|---|---|---|
+  | tg128 | 1, 2 | pinfer 891e21e and 190508b, llama.cpp OpenMP and pthread | 160 |
+  | tg128@d2048 | 3 | pinfer 891e21e and 190508b, llama.cpp pthread with flash attention on and off | 80 |
+
+  The thread counts are those where §11's campaign found every engine's best
+  speed. Others are not measured, and the report says so.
+- **A day** is both parts, tg128 first. §12's 12 h between the days and 14 h
+  inside one count from the first to the last run of both parts together.
+- **Before the pilot:** §12's 16 comparisons with the laptop, which this build
+  has passed, ran without the decode fusions. So generation with `--fuse all` is
+  compared with `--fuse none` of the same file: all log-probabilities one token
+  at a time on 1 to 4 threads, and 32 greedy tokens after a long prompt. All 20
+  comparisons must be identical (`pi/v4-check.sh fused`).
+- **Pilot:** tg128@d2048 on 3 threads, 1.7B, both pinfer builds, 12 runs, with
+  §12's rule: one heat, throttle or clock reason and no day starts.
+- **Up to five attempts per run in tg128@d2048**, instead of §2's three. In
+  §11's test E, llama.cpp without flash attention on 1.7B Q8_0 peaked at a median
+  of 74.9 °C, and one of its six attempts was invalid at 75.5 °C. One run that
+  fails three times would void all 480. No gate moves: a run at 75 °C or more
+  stays invalid, and more than 10 % invalid attempts still end a part.
+- **Ratios after the long prompt:** pinfer against llama.cpp's default, flash
+  attention on, and against flash attention off, always given together, because
+  §11 found llama.cpp faster there without it. The claim is the smaller lead.
+- **Validity:** unless all 480 runs are valid, no number of either part is
+  published, and the README keeps §11's.
+- **What is replaced:** if they are valid, the README's table shows 190508b
+  only: pp512 from v4p, both generation tests from v4g, whatever comes out. No
+  row is picked by its result. A cell whose days differ by more than 3 % is
+  shown with those words. RESULTS.md keeps §11's tables beside it.
+- `harness/analysis/v4_generation.py` applies these rules. It was committed with
+  its tests before any run.
