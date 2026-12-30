@@ -126,7 +126,8 @@ fused)
   bin=$(sha pinfer-musl)
   [[ -s SAME && $(cat SAME) == "$bin" ]] || { echo "the binary hasn't passed 'same'"; exit 3; }
   # The long prompts start at up to 52 °C: from 60 °C one of M9's reached the script's own limit of 77.5 °C.
-  CHECK_DIR=$PWD OLD_BIN=./pinfer-musl OLD_FUSE=none PROMPTS=$here/prompts-v4g.json TEXT=$here/long.txt COOL=52000 "$here/m9-fused-check.sh"
+  # STAGES: the chain exports its own, and with that one the script would compare nothing.
+  STAGES="step long" CHECK_DIR=$PWD OLD_BIN=./pinfer-musl OLD_FUSE=none PROMPTS=$here/prompts-v4g.json TEXT=$here/long.txt COOL=52000 "$here/m9-fused-check.sh"
   [[ $(sha pinfer-musl) == "$bin" ]] || { echo "the binary changed during the check"; exit 3; }
   echo "$bin" >"$here/SAME-FUSED"
   echo "fusions: identical output"

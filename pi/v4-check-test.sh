@@ -113,7 +113,7 @@ mkdir -p "$T/v4g"; cp "$here/v4-check.sh" "$T/v4g/"
 cat >"$T/v4g/m9-fused-check.sh" <<'X'
 #!/usr/bin/env bash
 cd "$CHECK_DIR" || exit 2
-[[ $OLD_BIN == ./pinfer-musl && $OLD_FUSE == none && $COOL == 52000 && $PROMPTS == */v4g/prompts-v4g.json && $TEXT == */v4g/long.txt && -s SAME ]] || { echo "wrong settings"; exit 2; }
+[[ ${STAGES:-step long} == "step long" && $OLD_BIN == ./pinfer-musl && $OLD_FUSE == none && $COOL == 52000 && $PROMPTS == */v4g/prompts-v4g.json && $TEXT == */v4g/long.txt && -s SAME ]] || { echo "wrong settings"; exit 2; }
 [[ -n ${SWAP:-} ]] && echo x >>pinfer-musl
 echo "result: ${GOOD:-20} of 20 identical"; ((${GOOD:-20} == 20))
 X
@@ -124,6 +124,7 @@ try "fused wants the output check first" 3 "hasn't passed 'same'" fused
 sha256sum <"$T/m9v4/pinfer-musl" | cut -c1-64 >"$T/m9v4/SAME"
 try "fused passes with 20 of 20" 0 "fusions: identical output" fused
 is "and notes the binary" "$(cat "$F")" "$(cat "$T/m9v4/SAME")"
+try "the chain's own STAGES don't reach the comparison" 0 "fusions: identical output" fused STAGES="check pilot day1"
 try "one difference fails" 1 "19 of 20" fused GOOD=19
 is "and takes the note back" "$(cat "$F")" ""
 try "a binary swapped meanwhile fails" 3 "changed during the check" fused SWAP=1
