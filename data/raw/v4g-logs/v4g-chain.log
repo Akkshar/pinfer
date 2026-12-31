@@ -1,0 +1,29 @@
+2026-12-30T17:15:31Z chain start, pid 238402; start 2026-12-30T17:17:00Z, latest 2026-12-30T17:47:00Z, stop by 2026-12-31T07:45:00Z; stages: check pilot day1
+2026-12-30T17:17:00Z pre-flight ok, starting; commit 190508b0957a7f6f152cac4c6069d9c077727b6a, boot f4de55c0-ce9c-40b6-aaa2-b383fe59cc02
+2026-12-30T17:17:00Z check fused rc=1 log=pi-infer/logs/v4-check-fused-20261230T171658Z.log: pi-lock: released (pi-infer)
+2026-12-30T17:17:00Z STOP: the check did not pass; nothing was measured
+2026-12-30T17:19:56Z chain start, pid 239320; start 2026-12-30T17:20:55Z, latest 2026-12-30T17:50:00Z, stop by 2026-12-31T07:45:00Z; stages: check pilot day1
+2026-12-30T17:20:55Z pre-flight ok, starting; commit 190508b0957a7f6f152cac4c6069d9c077727b6a, boot f4de55c0-ce9c-40b6-aaa2-b383fe59cc02
+2026-12-30T17:51:46Z check fused rc=0 log=pi-infer/logs/v4-check-fused-20261230T172053Z.log: pi-lock: released (pi-infer)
+2026-12-30T18:23:57Z pilot-v4g rc=0 1931s log=pi-infer/logs/pilot-v4g-20261230T175143Z.log: pilot-v4g s01: ended (complete); this session 12 valid / 0 invalid; campaign 12/12 valid, complete
+2026-12-30T18:23:57Z pilot-v4g: kernel lines: 0 in 1932 s
+2026-12-30T18:23:57Z quiet: 0 kernel lines in the last 300 s
+2026-12-30T19:26:29Z results-v4g-day1-tg128 rc=0 3752s log=pi-infer/logs/results-v4g-day1-tg128-20261230T182355Z.log: results-v4g-day1-tg128 s01: ended (complete); this session 160 valid / 0 invalid; campaign 160/160 valid, complete
+2026-12-30T19:26:29Z results-v4g-day1-tg128: kernel lines: 1 in 3752 s
+2026-12-30T19:26:29Z results-v4g-day1-tg128 so far: 0 invalid of 160 attempts
+2026-12-30T19:26:30Z quiet: 0 kernel lines in the last 300 s
+2026-12-30T22:00:11Z results-v4g-day1-d2048 rc=0 9221s log=pi-infer/logs/results-v4g-day1-d2048-20261230T192627Z.log: results-v4g-day1-d2048 s01: ended (complete); this session 80 valid / 3 invalid; campaign 80/80 valid, complete
+2026-12-30T22:00:11Z results-v4g-day1-d2048: kernel lines: 0 in 9221 s
+2026-12-30T22:00:11Z results-v4g-day1-d2048 so far: 3 invalid of 83 attempts
+2026-12-30T22:00:11Z chain end
+2026-12-30T22:00:24Z chain start, pid 256203; start 2026-12-30T22:03:23Z, latest 2026-12-31T02:35:00Z, stop by 2026-12-31T07:50:00Z; stages: day2
+2026-12-30T22:03:23Z pre-flight ok, starting; commit 190508b0957a7f6f152cac4c6069d9c077727b6a, boot f4de55c0-ce9c-40b6-aaa2-b383fe59cc02
+2026-12-30T22:03:23Z quiet: 0 kernel lines in the last 300 s
+2026-12-30T22:59:59Z results-v4g-day2-tg128 rc=0 3396s log=pi-infer/logs/results-v4g-day2-tg128-20261230T220321Z.log: results-v4g-day2-tg128 s01: ended (complete); this session 160 valid / 0 invalid; campaign 160/160 valid, complete
+2026-12-30T22:59:59Z results-v4g-day2-tg128: kernel lines: 0 in 3396 s
+2026-12-30T22:59:59Z results-v4g-day2-tg128 so far: 0 invalid of 160 attempts
+2026-12-30T22:59:59Z quiet: 0 kernel lines in the last 300 s
+2026-12-31T01:24:03Z results-v4g-day2-d2048 rc=0 8644s log=pi-infer/logs/results-v4g-day2-d2048-20261230T225957Z.log: results-v4g-day2-d2048 s01: ended (complete); this session 80 valid / 0 invalid; campaign 80/80 valid, complete
+2026-12-31T01:24:03Z results-v4g-day2-d2048: kernel lines: 0 in 8644 s
+2026-12-31T01:24:03Z results-v4g-day2-d2048 so far: 0 invalid of 80 attempts
+2026-12-31T01:24:03Z chain end

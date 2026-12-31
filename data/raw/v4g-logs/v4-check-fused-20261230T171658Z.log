@@ -1,0 +1,17 @@
+pi-lock: acquired: pi-infer 2026-12-30T17:16:58+00:00 v4g fused
+on: governor=performance, fan=max, active trips lowered (saved to /run/pinfer-benchmode.state)
+policy0 cpus=[0 1 2 3] governor=performance cur_khz=2400000
+thermal policy=step_wise temp_mC=55650 active_trips=[1:20000 2:20500 3:21000 4:21500]
+fan cur_state=4/4 rpm=2394
+benchmode: ON (saved state in /run/pinfer-benchmode.state)
+6.12.105-lab+
+2026-12-30T17:16:58+00:00
+new 190508b0957a7f6f152cac4c6069d9c077727b6a 92cf65e7105b4f25dc783b0c2117550f56e3cbf1988ed686a8beb9d7d0c20073
+old 190508b0957a7f6f152cac4c6069d9c077727b6a 92cf65e7105b4f25dc783b0c2117550f56e3cbf1988ed686a8beb9d7d0c20073, --fuse none
+result: 0 of 0 identical
+off: governor, trip points and fan restored
+policy0 cpus=[0 1 2 3] governor=ondemand cur_khz=2400000
+thermal policy=step_wise temp_mC=56200 active_trips=[1:50000 2:60000 3:67500 4:75000]
+fan cur_state=1/4 rpm=2394
+benchmode: off
+pi-lock: released (pi-infer)
