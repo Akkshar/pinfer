@@ -1,0 +1,25 @@
+lock: pi-infer 2026-12-30T16:49:37+00:00 campaign:explore-llama-newest:s01
+r01-llama-newest-16-qwen3-1.7b-q8_0-t3 a1: valid []
+r01-llama-newest-4-qwen3-1.7b-q8_0-t4 a1: valid []
+r01-llama-newest-16-qwen3-1.7b-q8_0-t4 a1: valid []
+r01-llama-newest-unchanged-qwen3-1.7b-q8_0-t3 a1: valid []
+r01-llama-newest-4-qwen3-1.7b-q8_0-t3 a1: valid []
+r01-llama-newest-unchanged-qwen3-1.7b-q8_0-t4 a1: valid []
+r02-llama-newest-4-qwen3-1.7b-q8_0-t3 a1: valid []
+r02-llama-newest-unchanged-qwen3-1.7b-q8_0-t4 a1: valid []
+r02-llama-newest-16-qwen3-1.7b-q8_0-t4 a1: valid []
+r02-llama-newest-4-qwen3-1.7b-q8_0-t4 a1: valid []
+r02-llama-newest-unchanged-qwen3-1.7b-q8_0-t3 a1: valid []
+r02-llama-newest-16-qwen3-1.7b-q8_0-t3 a1: valid []
+r03-llama-newest-4-qwen3-1.7b-q8_0-t3 a1: valid []
+r03-llama-newest-16-qwen3-1.7b-q8_0-t3 a1: valid []
+r03-llama-newest-16-qwen3-1.7b-q8_0-t4 a1: valid []
+r03-llama-newest-unchanged-qwen3-1.7b-q8_0-t4 a1: valid []
+r03-llama-newest-4-qwen3-1.7b-q8_0-t4 a1: valid []
+r03-llama-newest-unchanged-qwen3-1.7b-q8_0-t3 a1: valid []
+benchmode off: ok=true off: governor, trip points and fan restored
+policy0 cpus=[0 1 2 3] governor=ondemand cur_khz=2400000
+thermal policy=step_wise temp_mC=58400 active_trips=[1:50000 2:60000 3:67500 4:75000]
+fan cur_state=3/4 rpm=8196
+benchmode: off
+explore-llama-newest s01: ended (complete); this session 18 valid / 0 invalid; campaign 18/18 valid, complete

@@ -1,0 +1,79 @@
+# FROZEN: once committed this file is never edited; a changed spec is a new
+# campaign with a new name.
+# Exploratory test (docs/llama-four-threads.md, "The newest version"): does the
+# newest llama.cpp still read 8-bit prompts more slowly on four threads than on
+# three, and do smaller pieces still remove that? The unchanged build, and one
+# with pi/llama-pieces.patch set to 4 (as upstream) and 16 pieces per thread.
+# 3 engines x 1 model x T=3, 4 = 6 runs per round, N=3: 18 runs. Its numbers
+# never go into a table of results.
+
+[campaign]
+name = "explore-llama-newest"
+kind = "pilot"
+description = "exploratory: newest llama.cpp (7bbd213072, pthread) unchanged and with 4 and 16 pieces per thread x Qwen3-1.7B Q8_0 x T=3,4, pp512, N=3 interleaved"
+n = 3
+order_seed = 20270401
+expect_kernel = "6.12.105-lab+"
+max_block_minutes = 45
+run_timeout_s = 900
+max_attempts = 3
+session_warmups = 1
+
+# The same gates as baseline-v1 (METHOD.md §2).
+[gates]
+max_temp_c = 75.0
+start_temp_c = 55.0
+cooldown_cap_s = 600
+canary_min_ghz = 2.35
+min_sample_clock_ghz = 2.35
+max_busy_cpus = 0.5
+max_proc_pct = 5.0
+busy_window_s = 2.0
+busy_wait_cap_s = 60
+
+[matrix]
+threads = [3, 4]
+tests = ["pp512"]
+cpusets = { "3" = [1, 2, 3], "4" = [0, 1, 2, 3] }
+
+[ceilings]
+membw_bin = "~/pi-infer/bin/membw"
+membw_args = ["--kernel", "all", "--threads", "1,2,3,4", "--sizes", "32k,256k,1m,512m", "--reps", "5"]
+peakops_bin = "~/pi-infer/bin/peakops"
+peakops_args = ["--kernel", "all", "--threads", "1,2,3,4", "--ms", "300", "--reps", "5"]
+
+[[engine]]
+name = "llama-newest-unchanged"
+kind = "llama-bench"
+bin = "~/pi-infer/llama-newest/build-unchanged/bin/llama-bench"
+build = "llama.cpp 7bbd213072 unchanged, GGML_OPENMP=OFF (pthread), GGML_NATIVE=ON, Release"
+# The runner adds -C <mask of the T CPUs> --cpu-strict 1 and pins the process.
+pinning = "cpumask"
+args = ["-fa", "on", "-ctk", "f16", "-ctv", "f16", "-b", "2048", "-ub", "512", "-r", "1"]
+
+[[engine]]
+name = "llama-newest-4"
+kind = "llama-bench"
+bin = "~/pi-infer/llama-newest/build-pieces/bin/llama-bench"
+build = "llama.cpp 7bbd213072 with pi/llama-pieces.patch, GGML_OPENMP=OFF (pthread), GGML_NATIVE=ON, Release"
+# The runner adds -C <mask of the T CPUs> --cpu-strict 1 and pins the process.
+pinning = "cpumask"
+env = { LLAMA_PIECES = "4" }
+args = ["-fa", "on", "-ctk", "f16", "-ctv", "f16", "-b", "2048", "-ub", "512", "-r", "1"]
+
+[[engine]]
+name = "llama-newest-16"
+kind = "llama-bench"
+bin = "~/pi-infer/llama-newest/build-pieces/bin/llama-bench"
+build = "llama.cpp 7bbd213072 with pi/llama-pieces.patch, GGML_OPENMP=OFF (pthread), GGML_NATIVE=ON, Release"
+# The runner adds -C <mask of the T CPUs> --cpu-strict 1 and pins the process.
+pinning = "cpumask"
+env = { LLAMA_PIECES = "16" }
+args = ["-fa", "on", "-ctk", "f16", "-ctv", "f16", "-b", "2048", "-ub", "512", "-r", "1"]
+
+[[model]]
+name = "qwen3-1.7b-q8_0"
+file = "~/pi-infer/models/qwen3-1.7b-q8_0.gguf"
+sha256 = "837f9c8bb0a1ff24f899b3fdb0978eb62f789a2b88713be54c4099cb886a6fd4"
+size = 2165045376
+quant = "Q8_0"
