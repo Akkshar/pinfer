@@ -673,8 +673,13 @@ The user chose the passwordless helper and took the defaults for everything else
 **Decisions of 28 December 2026 (the user):**
 
 - Fused multiply-add stays in the engine from the version after M9's on, although gate G1 failed for 1.7B Q8_0 on one token (1.178, limit 1.05); both full-text checks passed. The failed gate is always reported with it ([fast-math.md](docs/fast-math.md)). The vector exponential was dropped.
-- Merged into `main` the same day (190508b): `m9-campaign`, `m8-quality`, `gemm-test-gaps`, `fast-math-fused`. The published speeds are still those of 891e21e, without fused multiply-add.
+- Merged into `main` the same day (190508b): `m9-campaign`, `m8-quality`, `gemm-test-gaps`, `fast-math-fused`. The published speeds were still those then of 891e21e, without fused multiply-add.
 - The write-up says that AI sessions wrote the code.
+
+**Decisions of 30 and 31 December 2026 (the user):**
+
+- Campaign v4g measured the generation speed of the engine on `main` (190508b), with up to five tries per run after the long prompt. Its day 2 followed day 1 directly, without the 12 hours planned between them ([METHOD.md](docs/METHOD.md) §13).
+- It is valid, so the README's table now shows 190508b. The article keeps the numbers of 891e21e and says so.
 
 ### 9.3 Still open
 

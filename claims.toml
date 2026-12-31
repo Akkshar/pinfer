@@ -4,9 +4,8 @@
 # A new campaign: set version, campaigns, before and the logs, run report.py, then claims.py --update.
 
 [report]
-v4g = true
 version = "v3"
-engine = "891e21e"  # what was measured; the engine on main may be newer
+engine = "891e21e"  # what these campaigns measured; the engine on main is newer (v4p and v4g below)
 campaigns = ["results-v3a", "results-v3b", "results-v3d-d2048", "results-v3c-d2048"]
 # Extra test E, llama.cpp with flash attention off: its own section, never in the other tables (METHOD.md §11).
 fa_test = "results-v3e-fa-d2048"
@@ -14,6 +13,8 @@ fa_test = "results-v3e-fa-d2048"
 fa_short = { tg128 = "results-v3f-fa-tg128", pp512 = "results-v3g-fa-pp512" }
 # Campaign v4p: the engine on main (fused multiply-add), prompts only: its own section, never in the other tables (METHOD.md §12).
 v4p = ["results-v4p-day1", "results-v4p-day2"]
+# Campaign v4g: the same engine's generation. Valid, so the README's table shows the engine on main (METHOD.md §13).
+v4g = true
 # Exploratory: why llama.cpp slows down on four threads (docs/llama-four-threads.md). Only for the texts, never in a table.
 pieces = "explore-llama-pieces"
 # Where llama.cpp spends the extra time after a long prompt: one sampled run per case, no speeds (harness/llama_profile.py).
@@ -1182,7 +1183,7 @@ fact = "main_before_ratio/qwen3-1.7b-q4_0/pp512"
 value = 1.07
 tol = 0.005
 words = "with fused multiply-add faster"
-text = "prefill gained 1.07×"
+text = "Prefill runs at 1.07×"
 files = ["README.md"]
 
 [[claim]]
@@ -1200,5 +1201,5 @@ fact = "main_before_ratio/qwen3-0.6b-q4_0/tg128@d2048"
 value = 1.05
 tol = 0.005
 words = "with fused multiply-add faster"
-text = "at most 1.05× after one"
+text = "up to 1.05× after one"
 files = ["README.md"]

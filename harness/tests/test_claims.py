@@ -94,16 +94,29 @@ def test_a_claim_and_its_prose_changed_together_still_fail(repo):
     assert any("the claim says 9.99" in e for e in claims.check(repo))
 
 
-def test_changed_raw_data_fails(repo):
-    p = repo / "data" / "raw" / report.tomllib.loads((repo / "claims.toml").read_text(encoding="utf-8"))["report"]["campaigns"][0]
-    runs = [json.loads(x) for x in (p / "runs.jsonl").read_text(encoding="utf-8").splitlines()]
-    for r in runs:
-        if r["engine"] == "pinfer":
-            for x in r["results"]:
-                x["avg_ts"] *= 1.1
-    (p / "runs.jsonl").write_text("".join(json.dumps(r) + "\n" for r in runs), encoding="utf-8")
+def scale(folder: Path, engine: str, speed: float = 1.0, rss: float = 1.0) -> None:
+    """The runs of one engine in one campaign folder, `speed` times as fast and with `rss` times the memory."""
+    p = folder / "runs.jsonl"
+    runs = [json.loads(x) for x in p.read_text(encoding="utf-8").splitlines()]
+    mine = [r for r in runs if r.get("engine") == engine]
+    assert mine
+    for r in mine:
+        r["measure"]["maxrss_kb"] *= rss
+        for x in r["results"]:
+            x["avg_ts"] *= speed
+    p.write_text("".join(json.dumps(r) + "\n" for r in runs), encoding="utf-8")
+
+
+@pytest.mark.parametrize("name, engine, page, text", [
+    ("results-v3a", "pinfer", "docs/RESULTS.md", "docs/writeup-1.md"),  # the article keeps the engine before
+    ("results-v4p-day1", v4_generation.V.NEW, "README.md", "README.md"),
+    ("results-v4g-day1-tg128", v4_generation.V.NEW, "README.md", "README.md"),
+])
+def test_changed_raw_data_fails(repo, name, engine, page, text):
+    scale(repo / "data" / "raw" / name, engine, speed=1.1)
     errors = claims.check(repo)
-    assert any("README.md: differs" in e for e in errors) and any(e.startswith("claim ") for e in errors)
+    broken = {e.split()[1].rstrip(":") for e in errors if e.startswith("claim ")}
+    assert any(f"{page}: differs" in e for e in errors) and any(text in claim(repo, c)["files"] for c in broken)
 
 
 def test_an_unclaimed_number_and_unearned_words_fail(repo):
@@ -195,7 +208,18 @@ def test_update_asks_for_the_memory_sentences_when_pinfer_needs_less(repo):
     rewrite, left = updated(repo)
     asked = {x.split()[2].rstrip(':') for x in rewrite}
     # After a long prompt only the upper end said "more"; the lower end already said "less".
-    assert asked == {f"{p}memory-{e}" for p in ("", "post-") for e in ("min", "max", "long-max")}
+    assert asked == {f"post-memory-{e}" for e in ("min", "max", "long-max")}
+    assert sum("does not allow the words" in x for x in left) == len(asked)
+
+
+def test_update_asks_for_the_readmes_memory_sentences_too(repo):
+    """The README's are about the engine on main, so they follow campaigns v4p and v4g, not the article's."""
+    raw = repo / "data" / "raw"
+    for folder in [raw / n for n in cfg_of(repo)["report"]["v4p"]] + [x for t in v4_generation.PARTS for x in v4_generation.folders(raw, t)]:
+        scale(folder, v4_generation.V.NEW, rss=0.89)
+    rewrite, left = updated(repo)
+    asked = {x.split()[2].rstrip(":") for x in rewrite}
+    assert asked == {f"memory-{e}" for e in ("min", "max", "long-max")}
     assert sum("does not allow the words" in x for x in left) == len(asked)
 
 
@@ -203,7 +227,7 @@ def test_a_slower_thread_count_inside_a_range_is_seen(repo):
     # "With one to three threads each, pinfer is ahead": two threads have no number of their own in the text.
     switch(repo, lambda r, test: 0.9 if (r["model"], test, r["threads"]) == ("qwen3-1.7b-q8_0", "pp512", 2) else 1)
     rewrite, left = updated(repo)
-    assert {x.split()[2].rstrip(':') for x in rewrite} >= {"q8-prefill-t1", "q8-prefill-t3"}
+    assert {x.split()[2].rstrip(':') for x in rewrite} >= {"post-q8-prefill-t13-low", "post-q8-prefill-t13-high"}
     assert any("does not allow the words" in x for x in left)
 
 
@@ -507,27 +531,21 @@ def test_changed_data_of_the_four_thread_test_fails(repo):
             r["results"][0]["avg_ts"] *= 1.02
     p.write_text("".join(json.dumps(r) + "\n" for r in runs), encoding="utf-8")
     bad = {e.split()[1].rstrip(":") for e in claims.check(repo) if e.startswith("claim ")}
-    assert bad == {f"{x}pieces-{y}" for x in ("", "post-") for y in ("after", "lead-table", "lead-main")}
+    assert bad == {"pieces-after", "pieces-lead-main"} | {f"post-pieces-{y}" for y in ("after", "lead-table", "lead-main")}
 
 
-def test_a_valid_v4g_makes_the_readme_text_give_up_the_old_engines_numbers(repo):
+def test_no_readme_sentence_may_quote_the_engine_before(repo):
     """METHOD.md §13: the table shows the engine on main, so no sentence beside it may still quote the engine before."""
-    from test_v4_generation import OFF, SHAS, V, write
-
-    own = json.loads((repo / "data/raw/results-v4p-day1/manifest.json").read_text(encoding="utf-8"))["sessions"][0]["engine_files"]
-    log = ""
-    for d in (1, 2):
-        for test in v4_generation.PARTS:
-            write(repo / "data" / "raw", d, test, files=SHAS | own | {OFF: own["llama-pthread"]})
-            folder = v4_generation.folders(repo / "data" / "raw", test)[d - 1]
-            edit(folder / "manifest.json", '"sessions": [{', '"sessions": [{"boot_id": "b", ')
-            log += f"x {folder.name}: kernel lines: 0 in 60 s\n"
-    (repo / report.v4_main.LOG).parent.mkdir()
-    (repo / report.v4_main.LOG).write_text(log, encoding="utf-8")
-    edit(repo / "claims.toml", "\nv4p = ", "\nv4g = true\nv4p = ")
-    assert report.main(["--root", str(repo)]) == 0
+    assert "| 891e21e" not in (repo / "README.md").read_text(encoding="utf-8").split(report.BEGIN)[1].split(report.END)[0]
+    f = report.facts(report.gather(repo))
+    old = "ratio/qwen3-1.7b-q8_0/pp512/best"
+    now, before = "1.57× llama.cpp for Q8_0", f"{f[old]:.2f}× llama.cpp for Q8_0"
+    assert now != before
+    # The older engine's number, right by its own campaign, in the README's sentence and in its claim.
+    edit(repo / "README.md", now, before)
+    edit_claim(repo, "q8-prefill-best", 'fact = "main_ratio/qwen3-1.7b-q8_0/pp512"', f'fact = "{old}"')
+    edit_claim(repo, "q8-prefill-best", "value = 1.57", f"value = {f[old]:.2f}")
+    edit_claim(repo, "q8-prefill-best", now, before)
     errors = claims.check(repo)
-    old = [e for e in errors if "the README's table shows the engine on main, but ratio/" in e]
-    assert old and errors == [e for e in errors if "is the engine before it" in e]  # nothing else went wrong
-    readme = (repo / "README.md").read_text(encoding="utf-8")
-    assert V.OLD not in readme and "| 20.10 / 20.10 (3) |" in readme
+    assert len(errors) == 1 and f"the README's table shows the engine on main, but {old} is the engine before it" in errors[0]
+

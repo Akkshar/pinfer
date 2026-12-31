@@ -122,6 +122,7 @@ def test_no_prompt_speeds_no_table(tmp_path):
 
 def test_the_report_switches_table_and_the_readme_text_must_follow(tmp_path):
     d = R.gather()
+    d.v4g = None  # as before the campaign
     before = R.results_md(d)
     assert not R.main_engine(d) and "891e21e" in R.readme_table(d)
     d.v4p, d.v4g = made_up(tmp_path)

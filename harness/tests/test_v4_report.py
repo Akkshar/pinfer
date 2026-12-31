@@ -88,7 +88,7 @@ def test_two_days_are_named():
 
 def test_the_report_shows_it_only_when_claims_toml_names_it(tmp_path):
     d = R.gather()
-    d.v4p = None
+    d.v4p, d.v4g = None, None  # with v4g the table shows the engine on main anyway
     without = R.results_md(d), R.readme_table(d)
     d.v4p = campaign(tmp_path)
     for old, new in zip(without, (R.results_md(d), R.readme_table(d)), strict=True):

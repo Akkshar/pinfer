@@ -61,7 +61,7 @@ Without a long prompt, pinfer's peak memory is higher in all four models, at 1.0
 
 On the 1.7B model and the whole wikitext-2 test set, the perplexity of both formats stays within half a percent of llama.cpp's, by a rule fixed before the test ([METHOD.md](docs/METHOD.md)).
 
-The engine on `main` uses fused multiply-add, which changes the last digits of its output. It passes the same perplexity test, but failed one smaller check because of a single token: [docs/fast-math.md](docs/fast-math.md). Compared with the engine before it (891e21e), prefill gained 1.07× to 1.12×. Decode is unchanged without a long prompt and gained at most 1.05× after one.
+The engine on `main` uses fused multiply-add, which changes the last digits of its output. It passes the same perplexity test, but failed one smaller check because of a single token: [docs/fast-math.md](docs/fast-math.md). Prefill runs at 1.07× to 1.12× the speed of the engine before it (891e21e). Decode is unchanged without a long prompt and runs at up to 1.05× after one.
 
 The table is generated from raw data by `harness/report.py`, and the `claims` CI job recomputes the table and every ratio in this section.
 
