@@ -47,6 +47,20 @@ Later work is carried over from the private repository commit by commit. The raw
 | `6aa1497733` | `0c43754405` | 2026-12-29 | Exploratory test: is llama.cpp's slowdown on four threads a matter of piece size? Plan, predictions, patch, spec and evaluation, before any run |
 | `21dd4fb633` | `4b9fed43f8` | 2026-12-29 | Four-thread test of llama.cpp: 36 of 36 runs valid, all four predictions hold; the piece size causes the slowdown |
 | `1a8b77a145` | `ef1399b336` | 2026-12-29 | README and article: why llama.cpp slows down on four threads, and how much of the 8-bit lead that explains [skip ci] |
+| `12923cc44b` | `57086357ea` | 2026-12-30 | Proposal: campaign v4g, generation speed of the engine on main (not approved, nothing frozen) [skip ci] |
+| `192e9a3ee7` | `96270e4341` | 2026-12-30 | Campaign v4g: draft specs, and v4p's scripts for it (check of the fusions, days in two parts) [skip ci] |
+| `68de46a375` | `32085d6b07` | 2026-12-30 | Campaign v4g: evaluation with tests, written before any run [skip ci] |
+| `2a4096bef2` | `278e97f359` | 2026-12-30 | Campaign v4g: rules in METHOD §13 and the plan corrected; specs stay drafts until the user confirms the five attempts [skip ci] |
+| `4052edc8b2` | `d112b9604f` | 2026-12-30 | Campaign v4g: the five specs are FROZEN; the user confirmed the start and the five attempts [skip ci] |
+| `3fa581557e` | `d054f110d7` | 2026-12-30 | Campaign v4g: the output check ignored its two parts when the chain called it (STAGES clash), so it compared nothing and stopped; fixed, with a test [skip ci] |
+| `e3a55749c5` | `0ee771db53` | 2026-12-31 | Report for campaign v4g, written before any speed was read: README table for the engine on main, a results section, and a check against numbers of the engine before [skip ci] |
+| `981fad3021` | `5ca861ae35` | 2026-12-31 | Campaign v4g: day 2 may follow day 1 directly, decided by the user during day 1, before any speed was read; the report says what that costs [skip ci] |
+| `aad16ab691` | `7fcdf17042` | 2026-12-31 | Campaign v4g, raw data: pilot and both days, 480 of 480 runs valid, committed before any speed was read [skip ci] |
+| `b76f373bd3` | `3163096d30` | 2026-12-31 | Campaign v4g is valid: the README's table shows the engine on main; its text and claims follow, RESULTS.md gets the new section [skip ci] |
+| `9f0b8b053c` | `6f9c4ee023` | 2026-12-29 | Exploratory test of the newest llama.cpp: plan, predictions, spec, script and evaluation, before any run [skip ci] |
+| `cc642c266b` | `cf0b2709cf` | 2026-12-30 | Newest llama.cpp (7bbd213072): 18 of 18 runs valid, all four predictions hold; four threads are still slower than three [skip ci] |
+| `e48d86dda7` | `216d54bffa` | 2026-12-31 | Merge main (newest llama.cpp result) into campaign-v4g [skip ci] |
+| `3a58d7495e` | `2b49c4d776` | 2026-12-31 | The tests follow the README's new table: every check now covers the README (engine on main) and the article (engine before) [skip ci] |
 
 ## All 223 commits
 
