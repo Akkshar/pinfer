@@ -146,7 +146,7 @@ It is the worst token of every run, llama.cpp's too. The old engine jumps there 
 
 **The user's decision (28 December): keep fused multiply-add,** with the failed gate and both full-text results in view. What follows from it:
 
-- It comes from the branch `fast-math-fused` and goes into the engine version after M9's. M9's campaign and every published number belong to the engine without it (891e21e).
+- It comes from the branch `fast-math-fused` and goes into the engine version after M9's. M9's campaign belongs to the engine without it (891e21e). The engine with it was measured afterwards, in campaigns v4p and v4g: the README's table shows those speeds.
 - Its speed is published only after a new campaign. That was campaign v4p, prompts only, on 29 December 2026: [RESULTS.md](RESULTS.md). The A/B on this page stays exploratory.
 - Wherever its accuracy is reported, the failed gate G1 is reported with it.
 - Merging is a separate step that still needs the user's yes.

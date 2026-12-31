@@ -24,7 +24,7 @@ The model files aren't in this repository. [models/make_models.sh](models/make_m
 ./pinfer run qwen3-1.7b-q4_0.gguf --chat -p "Why is the sky blue?" -n 128
 ```
 
-[harness/repro.sh](harness/repro.sh) repeats one of the ratios below on your own Pi 5. Use it at commit `6f5b9be`, which holds the engine measured here.
+[harness/repro.sh](harness/repro.sh) repeats one of the ratios of the engine before this one on your own Pi 5. Use it at commit `6f5b9be`, which holds that engine. Its ratios are in [docs/RESULTS.md](docs/RESULTS.md).
 
 ## Results
 
@@ -32,24 +32,26 @@ Prefill is reading the prompt, and decode is generating text. The tests are call
 
 ### Speed
 
-Prefill of the 1.7B model, each engine at its best thread count, runs at 1.47× llama.cpp for Q8_0 and 0.90× for Q4_0. The Q8_0 ratio is 2.14× at four threads, but much of that is llama.cpp slowing down there; its best is at three threads. With one to three threads each, pinfer is ahead, at 1.09× to 1.15×.
+These are the speeds of the engine on `main`, commit 190508b (this and other ids in the results are from before the history was rewritten for publishing; [docs/COMMIT-IDS.md](docs/COMMIT-IDS.md) lists the ids here), each engine at its best thread count. Prefill of the 1.7B model runs at 1.57× llama.cpp for Q8_0 and 0.97× for Q4_0.
 
-**Much of the Q8_0 lead comes from one constant in llama.cpp.** It cuts each matrix into four pieces per thread, and with this model those are too large for the Pi's caches once four threads run. In an exploratory test with 16 pieces, llama.cpp's best rose from 59.5 to 79.1 tok/s. Against that, the lead would be roughly 1.09× instead of 1.47×, or about 1.19× instead of 1.57× for the newer engine on `main`. Both are rough, because the speeds come from different sessions ([llama-four-threads.md](docs/llama-four-threads.md)). All other figures here are for llama.cpp as it ships.
+**Much of the Q8_0 lead comes from one constant in llama.cpp.** It cuts each matrix into four pieces per thread, and with this model those are too large for the Pi's caches once four threads run. In an exploratory test with 16 pieces, llama.cpp's best rose from 59.5 to 79.1 tok/s. Against that, the lead would be roughly 1.19× instead of 1.57×. That is a rough figure, because the speeds come from different sessions ([llama-four-threads.md](docs/llama-four-threads.md)). All other figures here are for llama.cpp as it ships.
 
-With each engine at its best thread count, the other results are:
+The other results without a long prompt are:
 
-- Prefill of the 0.6B model: 1.00× in Q8_0 and 0.86× in Q4_0.
-- Decode in Q4_0: 0.96× for the 0.6B model and 0.90× for the 1.7B model.
-- Decode in Q8_0: 1.05× for the 0.6B model. It is 1.03× for the 1.7B model, just over the three percent that [METHOD.md](docs/METHOD.md) requires for a gain. An extra test repeated that with five runs and one llama.cpp build and gave 1.00×, so treat the two as level there. pinfer's best Q8_0 decode is at one thread; with two or more threads each, llama.cpp's median is higher.
+- Prefill of the 0.6B model: 1.11× in Q8_0 and 0.96× in Q4_0.
+- Decode in Q8_0: 1.06× for the 0.6B model. The 1.7B model is level, at 1.01×.
+- Decode in Q4_0: 0.92× for the 1.7B model. The 0.6B model is level, at 0.98×.
+
+Level means that the difference is under three percent, too small for a claim by [METHOD.md](docs/METHOD.md).
 
 ### After a long prompt
 
 Here the engine first reads a long prompt (`tg128@d2048`, with the prompt's length in tokens after the d). The size of the lead depends on one llama.cpp setting, flash attention.
 
-- **With it off**, which is llama.cpp's better setting there, pinfer decodes faster than llama.cpp: 1.20× in Q8_0 and 1.26× in Q4_0 for the 0.6B model, 1.03× and 1.07× for the 1.7B model (the extra test in [RESULTS.md](docs/RESULTS.md), on three threads).
-- **Against llama.cpp's default**, which the table shows, it is 2.20× in Q8_0 and 2.64× in Q4_0 for the 0.6B model, 1.53× and 1.84× for the 1.7B model.
+- **With it off**, which is llama.cpp's better setting there, pinfer decodes faster than llama.cpp: 1.23× in Q8_0 and 1.32× in Q4_0 for the 0.6B model, 1.04× and 1.10× for the 1.7B model. This smaller lead is the one that counts.
+- **Against llama.cpp's default** it is 2.30× in Q8_0 and 2.81× in Q4_0 for the 0.6B model, 1.55× and 1.89× for the 1.7B model.
 
-Four threads were left out for both engines, which favours pinfer (the note above the table says why).
+Both engines ran on three threads. Four were left out for both, which favours pinfer ([RESULTS.md](docs/RESULTS.md) says why).
 
 Without a long prompt the default is llama.cpp's better setting: with flash attention off it runs at 0.46× to 0.70× its default speed in `pp512` and at 0.82× to 0.96× in `tg128`, measured with one build and two thread counts per test. So every other row compares with the default.
 
@@ -59,32 +61,36 @@ Without a long prompt, pinfer's peak memory is higher in all four models, at 1.0
 
 On the 1.7B model and the whole wikitext-2 test set, the perplexity of both formats stays within half a percent of llama.cpp's, by a rule fixed before the test ([METHOD.md](docs/METHOD.md)).
 
-The speeds in the table below belong to engine commit 891e21e (this and other ids in the results are from before the history was rewritten for publishing; [docs/COMMIT-IDS.md](docs/COMMIT-IDS.md) lists the ids here). Since then the engine uses fused multiply-add, which changes the last digits of its output. I measured its prompt speed in a second, smaller campaign: see the last paragraph under the table. Its generation speed wasn't measured again. It passes the same perplexity test, but failed one smaller check because of a single token: [docs/fast-math.md](docs/fast-math.md).
+The engine on `main` uses fused multiply-add, which changes the last digits of its output. It passes the same perplexity test, but failed one smaller check because of a single token: [docs/fast-math.md](docs/fast-math.md). Compared with the engine before it (891e21e), prefill gained 1.07× to 1.12×. Decode is unchanged without a long prompt and gained at most 1.05× after one.
 
 The table is generated from raw data by `harness/report.py`, and the `claims` CI job recomputes the table and every ratio in this section.
 
 <!-- results:begin (harness/report.py; do not edit) -->
 
-Results campaign v3 of pinfer's engine commit 891e21e: `results-v3a` (complete), `results-v3b` (complete), `results-v3d-d2048` (complete), `results-v3c-d2048` (complete), N = 10 valid runs per cell, at most 0.0% of a block's attempts invalid. Not measured: tg128@d2048 at T=4. Four threads at depth 2048 were left out of this campaign for both engines, because pinfer broke the 75 °C gate there in the first pilot, while reading the prompt. That pilot ran only the 1.7B model, with an earlier pinfer build. llama.cpp's four-thread runs passed it and were faster than its three-thread runs for both formats (one run each), so the best thread count at depth 2048 is the best of 1 to 3, and that favours pinfer.
+The engine on `main`, commit 190508b, measured on two days with 5 valid runs per cell on each: prompts in campaign v4p (`results-v4p-day1` and `results-v4p-day2`), generation in campaign v4g (`results-v4g-day1-*` and `results-v4g-day2-*`). At most 3.6% of a part's attempts were invalid. In campaign v4g, a day here is a session, and day 2 began directly after day 1. So the two show less about how much a speed changes from one day to the next than campaign v4p's, which lay at least 12 h apart. The plan had asked for that here too; it was changed during day 1, before any speed had been read (METHOD.md §13). pp512 ran on 3 and 4 threads, tg128 on 1 and 2, and tg128@d2048 on 3: where campaign v3 had found every engine's best speed. The other thread counts were not measured again. Four threads after the long prompt were never measured in a full campaign, and that favours pinfer: [docs/RESULTS.md](docs/RESULTS.md) says why.
 
-| Model | Quant | Test | pinfer tok/s (T) | llama.cpp tok/s (build, T) | Ratio, each at its best T [95 % CI] | Ratio at T=4 [95 % CI] | % of ceiling, pinfer / llama.cpp | Peak RSS MiB, pinfer / llama.cpp |
+| Model | Quant | Test | pinfer tok/s, day 1 / day 2 (T) | llama.cpp tok/s, day 1 / day 2 (build, T) | Ratio [95 % CI] | In words | % of ceiling, pinfer / llama.cpp | Peak RSS MiB, pinfer / llama.cpp |
 |---|---|---|---|---|---|---|---|---|
-| Qwen3-0.6B | Q8_0 | pp512 | 191.38 (4) | 192.02 (pthread, 4) | 0.997 [0.988, 1.007] | 0.997 [0.988, 1.007] | 27 % / 28 % | 1561 / 1438 |
-| Qwen3-0.6B | Q8_0 | tg128 | 19.20 (1) | 18.30 (default, 1) | 1.049 [1.042, 1.052] | 0.916 [0.912, 0.923] | 89 % / 84 % | 1561 / 1438 |
-| Qwen3-0.6B | Q8_0 | tg128@d2048 | 10.77 (3) | 4.89 (pthread, 3) | 2.203 [2.166, 2.233] | – | 74 % / 34 % | 1561 / 1773 |
-| Qwen3-0.6B | Q4_0 | pp512 | 190.77 (4) | 221.37 (default, 4) | 0.862 [0.858, 0.867] | 0.862 [0.858, 0.867] | 27 % / 32 % | 844 / 796 |
-| Qwen3-0.6B | Q4_0 | tg128 | 31.75 (2) | 33.18 (pthread, 2) | 0.957 [0.952, 0.960] | 0.811 [0.806, 0.815] | 83 % / 86 % | 844 / 796 |
-| Qwen3-0.6B | Q4_0 | tg128@d2048 | 14.74 (3) | 5.57 (pthread, 3) | 2.644 [2.610, 2.660] | – | 67 % / 25 % | 908 / 1207 |
-| Qwen3-1.7B | Q8_0 | pp512 | 85.99 (4) | 58.51 (pthread, 3) | 1.470 [1.466, 1.479] | 2.142 [2.130, 2.166] | 39 % / 36 % | 4155 / 3875 |
-| Qwen3-1.7B | Q8_0 | tg128 | 6.99 (1) | 6.76 (pthread, 1) | 1.034 [1.016, 1.039] | 0.914 [0.911, 0.916] | 93 % / 90 % | 4155 / 3875 |
-| Qwen3-1.7B | Q8_0 | tg128@d2048 | 4.99 (3) | 3.27 (pthread, 3) | 1.527 [1.524, 1.532] | – | 81 % / 53 % | 4155 / 4068 |
-| Qwen3-1.7B | Q4_0 | pp512 | 84.52 (4) | 93.46 (default, 4) | 0.904 [0.897, 0.910] | 0.904 [0.897, 0.910] | 39 % / 43 % | 2218 / 2085 |
-| Qwen3-1.7B | Q4_0 | tg128 | 11.32 (2) | 12.64 (pthread, 2) | 0.895 [0.888, 0.906] | 0.872 [0.868, 0.875] | 84 % / 94 % | 2218 / 2085 |
-| Qwen3-1.7B | Q4_0 | tg128@d2048 | 7.80 (3) | 4.24 (pthread, 3) | 1.840 [1.834, 1.846] | – | 74 % / 40 % | 2218 / 2434 |
+| Qwen3-0.6B | Q8_0 | pp512 | 217.73 / 216.97 (4) | 195.27 / 195.25 (default, 4) | 1.113 [1.110, 1.121] | pinfer faster | 31 % / 28 % | 1561 / 1438 |
+| Qwen3-0.6B | Q8_0 | tg128 | 19.51 / 19.50 (1) | 18.50 / 18.44 (default, 2) | 1.056 [1.052, 1.060] | pinfer faster | 90 % / 89 % | 1561 / 1438 |
+| Qwen3-0.6B | Q8_0 | tg128@d2048 | 10.99 / 10.95 (3) | 4.80 / 4.75 (pthread, 3, flash attention on) | 2.298 [2.273, 2.310] | not the claim | 75 % / 33 % | 1561 / 1773 |
+| Qwen3-0.6B | Q8_0 | tg128@d2048 | 10.99 / 10.95 (3) | 8.93 / 8.91 (pthread, 3, flash attention off) | 1.230 [1.216, 1.239] | pinfer faster | 75 % / 61 % | 1561 / 1831 |
+| Qwen3-0.6B | Q4_0 | pp512 | 216.46 / 216.54 (4) | 224.89 / 225.16 (default, 4) | 0.962 [0.957, 0.969] | pinfer slower | 31 % / 32 % | 844 / 796 |
+| Qwen3-0.6B | Q4_0 | tg128 | 32.78 / 32.83 (2) | 33.45 / 33.42 (pthread, 2) | 0.981 [0.978, 0.983] | parity | 84 % / 86 % | 844 / 796 |
+| Qwen3-0.6B | Q4_0 | tg128@d2048 | 15.28 / 15.24 (3) | 5.43 / 5.45 (pthread, 3, flash attention on) | 2.806 [2.748, 2.825] | not the claim | 69 % / 25 % | 908 / 1206 |
+| Qwen3-0.6B | Q4_0 | tg128@d2048 | 15.28 / 15.24 (3) | 11.58 / 11.54 (pthread, 3, flash attention off) | 1.320 [1.306, 1.334] | pinfer faster | 69 % / 53 % | 908 / 1264 |
+| Qwen3-1.7B | Q8_0 | pp512 | 93.76 / 93.94 (4) | 59.67 / 59.63 (pthread, 3) | 1.573 [1.568, 1.579] | pinfer faster | 43 % / 37 % | 4155 / 3875 |
+| Qwen3-1.7B | Q8_0 | tg128 | 7.06 / 7.06 (1) | 7.02 / 7.02 (pthread, 2) | 1.006 [1.003, 1.008] | parity | 94 % / 97 % | 4155 / 3875 |
+| Qwen3-1.7B | Q8_0 | tg128@d2048 | 5.06 / 5.06 (3) | 3.27 / 3.28 (pthread, 3, flash attention on) | 1.546 [1.540, 1.551] | not the claim | 82 % / 53 % | 4155 / 4068 |
+| Qwen3-1.7B | Q8_0 | tg128@d2048 | 5.06 / 5.06 (3) | 4.85 / 4.84 (pthread, 3, flash attention off) | 1.045 [1.041, 1.052] | pinfer faster | 82 % / 78 % | 4155 / 4104 |
+| Qwen3-1.7B | Q4_0 | pp512 | 92.18 / 91.84 (4) | 94.92 / 94.97 (pthread, 4) | 0.969 [0.967, 0.974] | pinfer slower | 42 % / 44 % | 2218 / 2086 |
+| Qwen3-1.7B | Q4_0 | tg128 | 11.94 / 11.89 (2) | 12.96 / 12.89 (pthread, 2) | 0.922 [0.920, 0.926] | pinfer slower | 88 % / 95 % | 2218 / 2086 |
+| Qwen3-1.7B | Q4_0 | tg128@d2048 | 8.00 / 8.03 (3) | 4.24 / 4.25 (pthread, 3, flash attention on) | 1.888 [1.885, 1.893] | not the claim | 76 % / 40 % | 2218 / 2434 |
+| Qwen3-1.7B | Q4_0 | tg128@d2048 | 8.00 / 8.03 (3) | 7.28 / 7.29 (pthread, 3, flash attention off) | 1.100 [1.090, 1.108] | pinfer faster | 76 % / 69 % | 2218 / 2469 |
 
-Medians. The ratio is pinfer / the faster llama.cpp b13385 build (OpenMP `default` or `pthread`). The ceiling is measured memory read bandwidth for tg and the measured SDOT peak for pp, at the same thread count. tg128@d2048 generates after a 2048-token prompt; its share counts the KV cache that it reads as well. **tg128@d2048 compares with llama.cpp's default, flash attention on. With it off, llama.cpp is faster there, and pinfer's ratio is only 1.197 (Qwen3-0.6B Q8_0), 1.262 (Qwen3-0.6B Q4_0), 1.032 (Qwen3-1.7B Q8_0), 1.075 (Qwen3-1.7B Q4_0), at T=3.** In tg128, turning it off doesn't make llama.cpp faster. In pp512, turning it off doesn't make llama.cpp faster. Every cell: [docs/RESULTS.md](docs/RESULTS.md). Method: [docs/METHOD.md](docs/METHOD.md).
+Medians of each day. The ratio is pinfer / the faster llama.cpp b13385 build (OpenMP `default` or `pthread`; after the long prompt only `pthread`), each at its best T: the geometric mean of the two days' ratios. A cell counts as faster or slower only from 3% on and if both days show it, and gets no claim if the days differ too much; parity means that the difference is smaller. **After the long prompt (tg128@d2048) the claim is the smaller of two leads:** against llama.cpp's default, flash attention on, and with it off. The ceiling is measured memory read bandwidth for tg and the measured SDOT peak for pp, at the same thread count; tg128@d2048 counts the KV cache that it reads as well.
 
-**The engine on `main` is newer (190508b, with fused multiply-add).** Ratios of its pp512 speed, measured in two sessions, the second 13 h after the first. To the engine in the table: 1.109 (Qwen3-0.6B Q8_0), 1.118 (Qwen3-0.6B Q4_0), 1.076 (Qwen3-1.7B Q8_0), 1.074 (Qwen3-1.7B Q4_0). To llama.cpp: 1.113 (Qwen3-0.6B Q8_0), 0.962 (Qwen3-0.6B Q4_0), 1.573 (Qwen3-1.7B Q8_0), 0.969 (Qwen3-1.7B Q4_0). Generation was not measured again. Fused multiply-add changes the last digits of the output. It passed both full-text accuracy checks and failed one smaller check, because of a single token ([fast-math.md](docs/fast-math.md)).
+Fused multiply-add changes the last digits of the output. It passed both full-text accuracy checks and failed one smaller check, because of a single token ([fast-math.md](docs/fast-math.md)). Both days, the engine before it (891e21e) and that engine's full campaign on one to four threads: [docs/RESULTS.md](docs/RESULTS.md). Method: [docs/METHOD.md](docs/METHOD.md).
 
 <!-- results:end -->
 

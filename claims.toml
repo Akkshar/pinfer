@@ -4,6 +4,7 @@
 # A new campaign: set version, campaigns, before and the logs, run report.py, then claims.py --update.
 
 [report]
+v4g = true
 version = "v3"
 engine = "891e21e"  # what was measured; the engine on main may be newer
 campaigns = ["results-v3a", "results-v3b", "results-v3d-d2048", "results-v3c-d2048"]
@@ -29,106 +30,79 @@ not_planned = "Four threads at depth 2048 were left out of this campaign for bot
 
 [[claim]]
 id = "q8-prefill-best"
-fact = "ratio/qwen3-1.7b-q8_0/pp512/best"
-value = 1.47
+fact = "main_ratio/qwen3-1.7b-q8_0/pp512"
+value = 1.57
 tol = 0.005
 words = "pinfer faster"
-text = "1.47× llama.cpp for Q8_0"
+text = "1.57× llama.cpp for Q8_0"
 files = ["README.md"]
 
 [[claim]]
 id = "q4-prefill-best"
-fact = "ratio/qwen3-1.7b-q4_0/pp512/best"
-value = 0.90
+fact = "main_ratio/qwen3-1.7b-q4_0/pp512"
+value = 0.97
 tol = 0.005
 words = "pinfer slower"
-text = "0.90× for Q4_0"
-files = ["README.md"]
-
-[[claim]]
-id = "q8-prefill-t4"
-fact = "ratio/qwen3-1.7b-q8_0/pp512/T4"
-value = 2.14
-tol = 0.005
-words = "pinfer faster"
-text = "2.14× at four threads"
+text = "0.97× for Q4_0"
 files = ["README.md"]
 
 [[claim]]
 id = "q8-prefill-06b"
-fact = "ratio/qwen3-0.6b-q8_0/pp512/best"
-value = 1.00
+fact = "main_ratio/qwen3-0.6b-q8_0/pp512"
+value = 1.11
 tol = 0.005
-words = "parity"
-text = "1.00× in Q8_0"
+words = "pinfer faster"
+text = "1.11× in Q8_0"
 files = ["README.md"]
 
 [[claim]]
 id = "q4-prefill-06b"
-fact = "ratio/qwen3-0.6b-q4_0/pp512/best"
-value = 0.86
+fact = "main_ratio/qwen3-0.6b-q4_0/pp512"
+value = 0.96
 tol = 0.005
 words = "pinfer slower"
-text = "0.86× in Q4_0"
+text = "0.96× in Q4_0"
 files = ["README.md"]
 
 [[claim]]
 id = "q4-decode"
-fact = "ratio/qwen3-1.7b-q4_0/tg128/best"
-value = 0.90
+fact = "main_ratio/qwen3-1.7b-q4_0/tg128"
+value = 0.92
 tol = 0.005
 words = "pinfer slower"
-text = "0.90× for the 1.7B model"
+text = "0.92× for the 1.7B model"
 files = ["README.md"]
 
 [[claim]]
 id = "q4-decode-06b"
-fact = "ratio/qwen3-0.6b-q4_0/tg128/best"
-value = 0.96
+fact = "main_ratio/qwen3-0.6b-q4_0/tg128"
+value = 0.98
 tol = 0.005
-words = "pinfer slower"
-text = "0.96× for the 0.6B model"
+words = "parity"
+text = "level, at 0.98×"
 files = ["README.md"]
 
 [[claim]]
 id = "q8-decode-06b"
-fact = "ratio/qwen3-0.6b-q8_0/tg128/best"
-value = 1.05
+fact = "main_ratio/qwen3-0.6b-q8_0/tg128"
+value = 1.06
 tol = 0.005
 words = "pinfer faster"
-text = "1.05× for the 0.6B model"
+text = "1.06× for the 0.6B model"
 files = ["README.md"]
 
 [[claim]]
 id = "q8-decode"
-fact = "ratio/qwen3-1.7b-q8_0/tg128/best"
-value = 1.03
+fact = "main_ratio/qwen3-1.7b-q8_0/tg128"
+value = 1.01
 tol = 0.005
-words = "pinfer faster"
-text = "1.03× for the 1.7B model"
-files = ["README.md"]
-
-[[claim]]
-id = "q8-prefill-t3"
-fact = "ratio/qwen3-1.7b-q8_0/pp512/T1-3/high"
-value = 1.15
-tol = 0.005
-words = "pinfer faster"
-text = "to 1.15×"
-files = ["README.md"]
-
-[[claim]]
-id = "q8-prefill-t1"
-fact = "ratio/qwen3-1.7b-q8_0/pp512/T1-3/low"
-value = 1.09
-tol = 0.005
-words = "pinfer faster"
-text = "at 1.09×"
+words = "parity"
+text = "level, at 1.01×"
 files = ["README.md"]
 
 [[claim]]
 id = "memory-min"
-fact = "rss_ratio/short/min"
+fact = "main_rss_ratio/short/min"
 value = 1.06
 tol = 0.005
 words = "more"
@@ -137,7 +111,7 @@ files = ["README.md"]
 
 [[claim]]
 id = "memory-max"
-fact = "rss_ratio/short/max"
+fact = "main_rss_ratio/short/max"
 value = 1.09
 tol = 0.005
 words = "more"
@@ -581,38 +555,38 @@ files = ["docs/writeup-1.md"]
 
 [[claim]]
 id = "deep-0.6b-q8_0"
-fact = "ratio/qwen3-0.6b-q8_0/tg128@d2048/best"
-value = 2.2
+fact = "main_ratio/qwen3-0.6b-q8_0/tg128@d2048"
+value = 2.30
 tol = 0.005
 words = "pinfer faster"
-text = "it is 2.20× in Q8_0"
+text = "it is 2.30× in Q8_0"
 files = ["README.md"]
 
 [[claim]]
 id = "deep-0.6b-q4_0"
-fact = "ratio/qwen3-0.6b-q4_0/tg128@d2048/best"
-value = 2.64
+fact = "main_ratio/qwen3-0.6b-q4_0/tg128@d2048"
+value = 2.81
 tol = 0.005
 words = "pinfer faster"
-text = "and 2.64× in Q4_0"
+text = "and 2.81× in Q4_0"
 files = ["README.md"]
 
 [[claim]]
 id = "deep-1.7b-q8_0"
-fact = "ratio/qwen3-1.7b-q8_0/tg128@d2048/best"
-value = 1.53
+fact = "main_ratio/qwen3-1.7b-q8_0/tg128@d2048"
+value = 1.55
 tol = 0.005
 words = "pinfer faster"
-text = "0.6B model, 1.53×"
+text = "0.6B model, 1.55×"
 files = ["README.md"]
 
 [[claim]]
 id = "deep-1.7b-q4_0"
-fact = "ratio/qwen3-1.7b-q4_0/tg128@d2048/best"
-value = 1.84
+fact = "main_ratio/qwen3-1.7b-q4_0/tg128@d2048"
+value = 1.89
 tol = 0.005
 words = "pinfer faster"
-text = "and 1.84× for the 1.7B"
+text = "and 1.89× for the 1.7B"
 files = ["README.md"]
 
 [[claim]]
@@ -658,7 +632,7 @@ files = ["docs/writeup-1.md"]
 
 [[claim]]
 id = "memory-long-min"
-fact = "rss_ratio/long/min"
+fact = "main_rss_ratio/long/min"
 value = 0.75
 tol = 0.005
 words = "less"
@@ -676,7 +650,7 @@ files = ["docs/writeup-1.md"]
 
 [[claim]]
 id = "memory-long-max"
-fact = "rss_ratio/long/max"
+fact = "main_rss_ratio/long/max"
 value = 1.02
 tol = 0.005
 words = "more"
@@ -923,38 +897,38 @@ files = ["docs/writeup-1.md"]
 
 [[claim]]
 id = "readme-fa-0.6b-q8_0"
-fact = "fa_ratio/pinfer_off/qwen3-0.6b-q8_0"
-value = 1.2
+fact = "main_ratio/qwen3-0.6b-q8_0/tg128@d2048/fa-off"
+value = 1.23
 tol = 0.005
 words = "pinfer faster"
-text = "pinfer decodes faster than llama.cpp: 1.20× in Q8_0"
+text = "pinfer decodes faster than llama.cpp: 1.23× in Q8_0"
 files = ["README.md"]
 
 [[claim]]
 id = "readme-fa-0.6b-q4_0"
-fact = "fa_ratio/pinfer_off/qwen3-0.6b-q4_0"
-value = 1.26
+fact = "main_ratio/qwen3-0.6b-q4_0/tg128@d2048/fa-off"
+value = 1.32
 tol = 0.005
 words = "pinfer faster"
-text = "and 1.26× in Q4_0"
+text = "and 1.32× in Q4_0"
 files = ["README.md"]
 
 [[claim]]
 id = "readme-fa-1.7b-q8_0"
-fact = "fa_ratio/pinfer_off/qwen3-1.7b-q8_0"
-value = 1.03
+fact = "main_ratio/qwen3-1.7b-q8_0/tg128@d2048/fa-off"
+value = 1.04
 tol = 0.005
 words = "pinfer faster"
-text = "0.6B model, 1.03×"
+text = "0.6B model, 1.04×"
 files = ["README.md"]
 
 [[claim]]
 id = "readme-fa-1.7b-q4_0"
-fact = "fa_ratio/pinfer_off/qwen3-1.7b-q4_0"
-value = 1.07
+fact = "main_ratio/qwen3-1.7b-q4_0/tg128@d2048/fa-off"
+value = 1.10
 tol = 0.005
 words = "pinfer faster"
-text = "and 1.07× for the 1.7B"
+text = "and 1.10× for the 1.7B"
 files = ["README.md"]
 
 [[claim]]
@@ -1062,14 +1036,6 @@ text = "and 0.96 times when it generated"
 files = ["docs/writeup-1.md"]
 
 [[claim]]
-id = "repeat-1.7b-q8_0-tg128-readme"
-fact = "fa_ratio/pinfer_on/qwen3-1.7b-q8_0/tg128"
-value = 1.00
-tol = 0.005
-text = "one llama.cpp build and gave 1.00×"
-files = ["README.md"]
-
-[[claim]]
 id = "repeat-1.7b-q8_0-tg128-writeup-short"
 fact = "fa_ratio/pinfer_on/qwen3-1.7b-q8_0/tg128"
 value = 1.00
@@ -1136,28 +1102,11 @@ text = "to 79.1 tok/s"
 files = ["README.md"]
 
 [[claim]]
-id = "pieces-lead-table"
-fact = "pieces_lead/table"
-value = 1.09
-tol = 0.005
-text = "roughly 1.09×"
-files = ["README.md"]
-
-[[claim]]
-id = "pieces-lead-table-now"
-fact = "ratio/qwen3-1.7b-q8_0/pp512/best"
-value = 1.47
-tol = 0.005
-words = "pinfer faster"
-text = "instead of 1.47×"
-files = ["README.md"]
-
-[[claim]]
 id = "pieces-lead-main"
 fact = "pieces_lead/main"
 value = 1.19
 tol = 0.005
-text = "about 1.19×"
+text = "roughly 1.19×"
 files = ["README.md"]
 
 [[claim]]
@@ -1226,3 +1175,30 @@ tol = 0.005
 words = "pinfer faster"
 text = "instead of 1.57"
 files = ["docs/writeup-1.md"]
+
+[[claim]]
+id = "main-gain-prefill-min"
+fact = "main_before_ratio/qwen3-1.7b-q4_0/pp512"
+value = 1.07
+tol = 0.005
+words = "with fused multiply-add faster"
+text = "prefill gained 1.07×"
+files = ["README.md"]
+
+[[claim]]
+id = "main-gain-prefill-max"
+fact = "main_before_ratio/qwen3-0.6b-q4_0/pp512"
+value = 1.12
+tol = 0.005
+words = "with fused multiply-add faster"
+text = "to 1.12×"
+files = ["README.md"]
+
+[[claim]]
+id = "main-gain-decode-long"
+fact = "main_before_ratio/qwen3-0.6b-q4_0/tg128@d2048"
+value = 1.05
+tol = 0.005
+words = "with fused multiply-add faster"
+text = "at most 1.05× after one"
+files = ["README.md"]
